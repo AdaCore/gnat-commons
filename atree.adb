@@ -2143,12 +2143,8 @@ package body Atree is
         and then Opt.Unnest_Subprogram_Mode
         and then Present (Parameter_Associations (Source))
       then
-         declare
-            New_Assoc : constant List_Id := Parameter_Associations (Source);
-         begin
-            Set_Parent (New_Assoc, New_Node);
-            Set_Parameter_Associations (New_Node, New_Assoc);
-         end;
+         Set_Parameter_Associations
+           (New_Node, Parameter_Associations (Source));
       end if;
 
       return New_Node;
