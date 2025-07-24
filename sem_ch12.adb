@@ -7889,7 +7889,7 @@ package body Sem_Ch12 is
      (Formal_Subp       : Entity_Id;
       Unanalyzed_Formal : Node_Id) return Node_Id
    is
-      Loc : constant Source_Ptr := Sloc (Current_Scope);
+      Loc : constant Source_Ptr := Sloc (Formal_Subp);
 
       function Renew_Formal (N : Node_Id) return Traverse_Result;
       --  Give a new entity to the formal declared by N if N is a parameter
@@ -7960,7 +7960,7 @@ package body Sem_Ch12 is
       Unanalyzed_Formal : Node_Id;
       Actual_Name       : Node_Id) return Node_Id
    is
-      Loc       : constant Source_Ptr := Sloc (Current_Scope);
+      Loc       : constant Source_Ptr := Sloc (Formal_Subp);
       Ret_Type  : constant Entity_Id  := Get_Instance_Of (Etype (Formal_Subp));
       Spec_Node : constant Node_Id :=
         Specification
@@ -8028,28 +8028,30 @@ package body Sem_Ch12 is
       Unanalyzed_Formal : Node_Id;
       Renamings         : List_Id)
    is
-      function Adjust_Aspect_Sloc (N : Node_Id) return Traverse_Result;
+      function Adjust_Sloc (N : Node_Id) return Traverse_Result;
       --  Adjust Sloc so that errors will be reported on the instance rather
       --  than the generic.
 
-      ------------------------
-      -- Adjust_Aspect_Sloc --
-      ------------------------
+      -----------------
+      -- Adjust_Sloc --
+      -----------------
 
-      function Adjust_Aspect_Sloc (N : Node_Id) return Traverse_Result is
+      function Adjust_Sloc (N : Node_Id) return Traverse_Result is
       begin
          Adjust_Instantiation_Sloc (N, S_Adjustment);
          return OK;
-      end Adjust_Aspect_Sloc;
+      end Adjust_Sloc;
 
-      procedure Adjust_Aspect_Slocs is new
-        Traverse_Proc (Adjust_Aspect_Sloc);
+      procedure Adjust_Slocs is new Traverse_Proc (Adjust_Sloc);
 
       Formal : constant Entity_Id :=
         Defining_Unit_Name (Specification (Analyzed_Formal));
       Aspect_Spec : Node_Id;
-      Decl_Node   : Node_Id;
       Actual_Name : Node_Id;
+
+      Wrapper_Decl : Node_Id;
+      Wrapper_Body : Node_Id;
+      --  Wrapper declaration and body, respectively
 
    --  Start of processing for Build_Subprogram_Wrapper
 
@@ -8082,17 +8084,17 @@ package body Sem_Ch12 is
          end;
       end if;
 
-      Decl_Node := Build_Subprogram_Decl_Wrapper (Formal, Unanalyzed_Formal);
+      Wrapper_Decl :=
+        Build_Subprogram_Decl_Wrapper (Formal, Unanalyzed_Formal);
 
       --  Transfer aspect specifications from the unanalyzed formal subprogram
       --  to the wrapper for later analysis.
 
-      Set_Aspect_Specifications (Decl_Node,
+      Set_Aspect_Specifications (Wrapper_Decl,
         New_Copy_List_Tree (Aspect_Specifications (Unanalyzed_Formal)));
 
-      Aspect_Spec := First (Aspect_Specifications (Decl_Node));
+      Aspect_Spec := First (Aspect_Specifications (Wrapper_Decl));
       while Present (Aspect_Spec) loop
-         Adjust_Aspect_Slocs (Aspect_Spec);
          Set_Analyzed (Aspect_Spec, False);
          Next (Aspect_Spec);
       end loop;
@@ -8109,16 +8111,21 @@ package body Sem_Ch12 is
          Remove (Last (Renamings));
       end if;
 
-      Append_To (Renamings, Decl_Node);
+      Adjust_Slocs (Wrapper_Decl);
+
+      Append_To (Renamings, Wrapper_Decl);
 
       --  Create corresponding body, and append it to association list
       --  that appears at the head of the declarations in the instance.
       --  The subprogram may be called in the analysis of subsequent
       --  actuals.
 
-      Append_To (Renamings,
-        Build_Subprogram_Body_Wrapper
-          (Formal, Unanalyzed_Formal, Actual_Name));
+      Wrapper_Body :=
+        Build_Subprogram_Body_Wrapper (Formal, Unanalyzed_Formal, Actual_Name);
+
+      Adjust_Slocs (Wrapper_Body);
+
+      Append_To (Renamings, Wrapper_Body);
    end Build_Subprogram_Wrapper;
 
    -------------------------------------------
