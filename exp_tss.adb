@@ -422,7 +422,25 @@ package body Exp_Tss is
    begin
       Get_Name_String (Chars (Typ));
       Add_Char_To_Name_Buffer ('_');
-      Add_Nat_To_Name_Buffer (Increment_Serial_Number);
+
+      --  The caching system of local TSS makes it so that if we're anywhere in
+      --  the extended main library unit, we might be putting the subprogram at
+      --  the root of the main library unit's spec. To avoid name clashes, we
+      --  must always use the same serial number counter in those cases. We use
+      --  the one of the main compilation unit.
+      if In_Same_Extended_Unit (Cunit (Current_Sem_Unit), Cunit (Main_Unit))
+      then
+         declare
+            Temp : constant Unit_Number_Type := Current_Sem_Unit;
+         begin
+            Current_Sem_Unit := Main_Unit;
+            Add_Nat_To_Name_Buffer (Increment_Serial_Number);
+            Current_Sem_Unit := Temp;
+         end;
+      else
+         Add_Nat_To_Name_Buffer (Increment_Serial_Number);
+      end if;
+
       Add_Char_To_Name_Buffer (Nam (1));
       Add_Char_To_Name_Buffer (Nam (2));
       return Name_Find;
