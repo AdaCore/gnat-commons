@@ -1,0 +1,4 @@
+driver: gnat-diagnostics
+extra_cargs: -gnatec=pragmas.adc
+roots:
+  - ghost.adb

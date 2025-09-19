@@ -1,4 +1,3 @@
 driver: gnat-diagnostics
-
 roots:
-  - ghost.adb
+  - main.adb
