@@ -1,0 +1,4 @@
+driver: gnat-run
+issue: M312-002
+roots:
+  - loopinvariant.adb

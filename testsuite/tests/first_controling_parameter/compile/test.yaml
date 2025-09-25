@@ -1,0 +1,8 @@
+driver: gnat-diagnostics
+roots:
+  - main1.adb
+  - filename: main2.adb
+    extra_cargs: -gnatw_j
+  - main3.adb
+  - main4.adb
+  - main5.adb

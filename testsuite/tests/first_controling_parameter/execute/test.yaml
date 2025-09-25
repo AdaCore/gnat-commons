@@ -1,0 +1,7 @@
+driver: gnat-run
+roots:
+  - main.adb
+  - filename: testc05i_main.adb
+    extra_cargs: -gnatw_j -gnatX
+  - filename: testc05i2_main.adb
+    extra_cargs: -gnatw_j -gnatX

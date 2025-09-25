@@ -1,0 +1,350 @@
+#! /bin/sh
+#
+# GNAT binary distribution installation script
+# Copyright (c) 2003-2024, Free Software Foundation
+#
+
+####################
+#                  #
+# Global variables #
+#                  #
+####################
+
+basever=$(bin/gcc -dumpversion)
+machine=$(bin/gcc -dumpmachine)
+
+prefix="/usr/local/gnat"
+if [ "$TMPDIR" = "" ]; then
+  TMPDIR=/tmp
+fi
+tmpout="${TMPDIR}/install.log.$$"
+tmpvalue="${TMPDIR}/install.$$"
+doinstall_dir=$(dirname "$0")
+
+#####################################################
+#                                                   #
+# Says that a given command was not found and exits #
+#                                                   #
+#####################################################
+
+command_not_found () {
+    cmd="$1"
+    cat << EOF
+
+The $cmd command could not be found on your PATH. You must have
+it on your PATH in order to successfully install GNAT Pro. Please
+add the directory where $cmd can be found to your PATH or contact your
+system administrator to have it installed in a standard location.
+
+
+EOF
+    exit 1
+}
+
+##########################
+#                        #
+# Checks the environment #
+#                        #
+##########################
+
+check_env () {
+
+    # type returns 0 on success, >0 on failure
+    for cmd in make tee cat clear; do
+        if ! type $cmd >/dev/null 2>&1; then
+            command_not_found $cmd
+        fi
+    done
+
+    # let the Makefile do additional checks
+    # on the environment
+    make -s check-env || exit 1
+}
+
+###########################################
+#                                         #
+# Ask for the base installation directory #
+#                                         #
+###########################################
+
+ask_base_prefix () {
+
+   cat << EOF
+
+    In which directory do you want to install GNAT? [$prefix]:
+EOF
+   read -r ans_prefix
+
+   if [ -n "$ans_prefix" ]; then
+      prefix="$ans_prefix"
+   fi
+
+   if ! is_valid_prefix; then
+       return 1
+   fi
+}
+
+########################################################
+#                                                      #
+# Abort installation; tell user where to ask questions #
+#                                                      #
+########################################################
+
+abort_installation () {
+   cat <<EOF
+
+
+   An error occurred during installation:
+   $1
+
+   Do not hesitate to send a message to support@adacore.com with a
+   meaningful subject line including your account number ("#xxx")
+   if you have any question about this installation process.
+EOF
+   exit 1
+}
+
+###############################################
+#                                             #
+# Log & capture errors from GNAT installation #
+#                                             #
+###############################################
+
+logged_installation () {
+   # Use $tmpvalue to keep track of make's return code.  This is
+   # essentially 'set -o pipefail', but that is not generally
+   # available yet.
+   (
+      make ins-all prefix="$prefix" 2>&1
+      echo $? > "$tmpvalue"
+   ) | tee "$tmpout"
+   install_rc=$(cat "$tmpvalue")
+   rm -f "$tmpvalue"
+   return "$install_rc"
+}
+
+##########################################
+#                                        #
+# Install GNAT to the requested location #
+#                                        #
+##########################################
+
+standard_installation () {
+   # Abort if we cannot write the installation log file.
+   if ! touch "$tmpout"; then
+      abort_installation \
+         "The installation log file, $tmpout, could not be written."
+   fi
+
+   # Create $prefix and compute its absolute path, since some Makefile
+   # commands (e.g. mkheaders) do not support relative paths.
+   if ! mkdir -p "$prefix"; then
+      abort_installation \
+         "Cannot create installation directory $prefix."
+   fi
+   # Call realpath _after_ creating $prefix and its parents, since
+   # 'realpath /a/b/c' fails unless a/b exists.
+   prefix=$(realpath "$prefix")
+
+   # Run & log the installation.
+   if ! logged_installation; then
+      abort_installation \
+         "You can find a complete log of the installation in $tmpout."
+   fi
+
+   cat << EOF
+
+
+   GNAT Pro is now installed. To launch it, you must put
+      $prefix/bin
+   in front of your PATH environment variable. The following
+   commands enable you to do this:
+      PATH="$prefix/bin:\$PATH"; export PATH  (Bourne shell)
+      setenv PATH "$prefix/bin:\$PATH"        (C shell)
+   Thank you for installing GNAT Pro!
+
+EOF
+}
+
+########################################################################
+#                                                                      #
+# Check if the variable $prefix contains a valid installation location #
+#                                                                      #
+########################################################################
+
+is_valid_prefix () {
+   if [ "$prefix" = "$(pwd)" ]; then
+      cat << EOF
+
+    The target base directory cannot be the current directory.
+    Please enter another directory name.
+EOF
+      return 1
+   fi
+}
+
+########################################
+#                                      #
+# Ask for user input before continuing #
+#                                      #
+########################################
+
+prompt_enter () {
+   cat << EOF
+
+      Please press RETURN to continue.
+
+EOF
+   read -r _
+}
+
+######################
+#                    #
+# Start installation #
+#                    #
+######################
+
+check_env
+
+# This avoids some problems when cd prints the new directory when CDPATH
+# is defined
+unset CDPATH
+
+# If a directory is specified, run unattended
+if [ $# -eq 1 ]; then
+  if [ "$1" = "--help" ]; then
+    cat << EOF
+   Usage: $0 [install_dir]
+
+   When no argument is specified, runs the GNAT Pro installer
+   interactively, otherwise installs automatically under install_dir.
+
+EOF
+    exit 0
+  fi
+
+  prefix="$1"
+  if ! is_valid_prefix; then
+      cat << EOF
+
+    ERROR: Headless installation failed. Fix the installation path and relaunch.
+
+EOF
+      exit 1
+  fi
+
+  echo "installing GNAT Pro under $prefix"
+  cd "$doinstall_dir" && standard_installation
+  exit 0
+fi
+
+# Otherwise perform interactive install
+
+clear
+cat << EOF
+
+
+   This script is provided to simplify the installation of the $machine
+   binary version of the GNAT Pro environment maintained by AdaCore.
+   For information on commercial support please contact sales@adacore.com.
+
+   This script will ask you how you would like to configure GNAT.
+   Confirmation is required before any write action is taken.
+EOF
+
+prompt_enter
+
+# Ask information for non-standard installation
+confirm="KO"
+while [ "$confirm" != "OK" ]; do
+
+    # Ask the base directory for installation
+    clear
+    cat << EOF
+
+
+    To install GNAT, you need to specify a base directory.
+    All the files will be installed in subdirectories
+    that are created under this directory.
+
+    NB: shell expansions (~user, \$parameter) are not performed.
+EOF
+    while ! ask_base_prefix; do
+       prompt_enter
+    done
+
+    # Ask confirmation
+    cat << EOF
+
+
+    The GNAT Pro installation directory will be:
+      $prefix
+    Is this correct ? Type 'Y' if so, otherwise type 'N' and you'll
+    be prompted for another directory name.
+
+    Do you want to continue ? [yY|nN]:
+
+EOF
+    read -r confirm
+    case "$confirm" in
+    [yY])
+        confirm="OK"
+        ;;
+    *)
+        confirm="KO"
+        ;;
+    esac
+done
+
+# Ask confirmation
+clear
+cat << EOF
+
+
+   GNAT Pro is now about to be installed in
+      $prefix.
+   Type 'Y' if you want to proceed with installation or any other key
+   if you wish to abort.
+
+   Do you want to proceed with installation ? [yY|nN]:
+
+EOF
+read -r proceed
+case "$proceed" in
+[yY]*)
+    ;;
+*)
+    echo "Aborting installation on user request"
+    exit 0
+    ;;
+esac
+
+# Check if there's a former installation of GNAT
+if [ -d "$prefix/lib/gcc-lib/$machine/$basever" ] || \
+   [ -d "$prefix/lib/gcc/$machine/$basever" ]; then
+   clear
+   cat << EOF
+
+
+Some gcc-$basever files were found in
+   $prefix
+If you want to exit the installation process and cleanup this
+directory manually, press 'N'. If you want to proceed with
+installation, press 'Y'.
+
+Do you want to proceed anyway ? [yY|Nn]:
+
+EOF
+   read -r carryon
+   case "$carryon" in
+   [yY]*)
+       ;;
+   *)
+       echo "  Installation interrupted on user's request"
+       exit 1
+       ;;
+   esac
+fi
+
+# Do the real installation
+cd "$doinstall_dir" && standard_installation

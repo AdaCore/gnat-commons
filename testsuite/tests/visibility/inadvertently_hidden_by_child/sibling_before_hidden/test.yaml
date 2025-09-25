@@ -1,0 +1,4 @@
+driver: gnat-diagnostics
+issue: eng/toolchain/gnat#1485
+roots:
+  - p-main.ads

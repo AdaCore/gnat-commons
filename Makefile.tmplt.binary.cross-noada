@@ -1,0 +1,53 @@
+SHELL=/bin/sh
+# This makefile is used for installing the binary distribution of GNAT cross.
+# The installation script resulting from configuration consists
+# of make commands using this makefile.  The options allowed by setting
+# the directories by hand are greater than those allowed in the
+# configuration script.
+
+version	    = `./xgcc -dumpversion`
+machine	    = `./xgcc -dumpmachine`
+canonical_target =
+prefix      = /usr/local/gnat
+libsubdir   = $(prefix)/lib/gcc/$(machine)/$(version)
+libexecsubdir = $(prefix)/libexec/gcc/$(machine)/$(version)
+
+ins-all: ins-basic
+
+ins-basic: cleandirs copydirs fixincludes
+
+check-env:
+	@case $(canonical_target) in \
+	   ppc-vx6) \
+	      if [ x"$(WIND_BASE)" = x ]; then \
+	         echo "Error: you need to call doinstall from within a" \
+	              "VxWorks 6.9 environment."; \
+	         echo "Please run wrenv first and then install GNAT Pro"; \
+	          exit 1; \
+	      fi; \
+	      ;; \
+	esac
+
+copydirs:
+	for d in bin lib libexec lib32 lib64 include \
+	         share etc DLLs $(machine) $(canonical_target); do \
+	   if [ -d "$$d" ]; then \
+	      tar cf - "$$d" | (cd "$(prefix)" && tar xf - --no-same-owner); \
+	   fi \
+	done
+
+fixincludes:
+	-rm -rf "$(libsubdir)"/include-fixed
+	-mkdir -p "$(libsubdir)"/include-fixed
+	case $(canonical_target) in \
+           ppc-vx6) \
+	      if [ x$(OS) != xWindows_NT ]; then \
+	         "$(libexecsubdir)"/install-tools/mkheaders -v -v "$(prefix)"; \
+              fi;; \
+	   *-lynxos* | *-vx6) : Consider fixincludes/mkfixinc.sh instead ;; \
+	   *) "$(libexecsubdir)"/install-tools/mkheaders -v -v "$(prefix)";; \
+        esac
+
+cleandirs: ; # Nothing to clean.
+
+.NOTPARALLEL:

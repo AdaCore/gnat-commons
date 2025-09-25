@@ -1,0 +1,71 @@
+SHELL=/bin/sh
+# This makefile is used for installing the binary distribution of GNAT.
+# The installation script resulting from configuration consists
+# of make commands using this makefile.  The options allowed by setting
+# the directories by hand are greater than those allowed in the
+# configuration script.
+
+version	  =
+machine	  =
+canonical_target =
+gcc_lib   = gcc-lib
+prefix    = /usr/local/gnat
+libsubdir = $(prefix)/lib/$(gcc_lib)/$(machine)/$(version)
+libexecsubdir = $(prefix)/libexec/$(gcc_lib)/$(machine)/$(version)
+exdir     = $(prefix)/share/examples/gnat
+gpsplugdir = $(prefix)/share/gps/plug-ins
+xmlfrags   = full_project/full.xml \
+	options/options.xml \
+	other_languages/cpp_main/cpp_main.xml \
+	other_languages/cpp_pragmas/cpp_pragmas.xml \
+	other_languages/import_from_c/import_from_c.xml \
+	plugins/plugins.xml \
+	stream_io/stream_io.xml \
+	simple_project/simple_project.xml \
+	starter/starter.xml \
+	xml_stream/xml_stream.xml \
+	containers/anagram/anagram.xml \
+	containers/genealogy/genealogy.xml \
+	containers/hash/hash.xml \
+	containers/library/library.xml \
+	containers/shapes/shapes.xml \
+	containers/spellcheck/spellcheck.xml \
+	containers/wordcount/wordcount.xml \
+	containers/wordfreq/wordfreq.xml \
+	oo_interfaces/oo_interfaces.xml \
+	oo_airline/oo_airline.xml \
+	altivec/altivec.xml
+ext=
+
+mkheaders=$(libexecsubdir)/install-tools/mkheaders
+
+ins-all: ins-basic ins-ex
+
+ins-basic: cleandirs ins-prebuilt mkheaders
+
+# Nothing specific to check for native platforms
+check-env:
+
+ins-prebuilt:
+	for d in bin lib libexec lib32 lib64 include \
+                 doc examples share etc DLLs \
+		 $(machine) $(canonical_target); do \
+	   if [ -d "$$d" ]; then \
+	      tar cf - "$$d" | (cd "$(prefix)" && tar xf - --no-same-owner); \
+	   fi \
+	done
+
+mkheaders:
+	"$(mkheaders)" -v -v "$(prefix)"
+
+cleandirs:
+	rm -fr "$(prefix)"/share/gprconfig
+
+ins-ex: ins-basic
+
+post-install: mkheaders
+	-rm -f "$(prefix)"/doinstall "$(prefix)"/README
+
+.PHONY: cleandirs ins-all ins-basic ins-ex ins-prebuilt mkheaders post-install
+
+.NOTPARALLEL:

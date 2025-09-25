@@ -1,0 +1,99 @@
+% Lastpage is a package that counts the pages of the document
+% as it being written. Note that it may print warnings since
+% the last page of the document cannot be known until it is
+% fully written.
+\usepackage{lastpage}
+
+% Fancypage is a page style that allows footers and headers
+% to be used. It also allows to mark titles and sections
+% using "marks".
+% This define fancypage as pagestyle to be used
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+% Recall and mark Chapter and Section names for "righ/left-mark" 
+% also defines format for the text for leftmark and rightmark
+\renewcommand{\sectionmark}[1]{\markright{\thesection~- ~#1}}
+\renewcommand{\chaptermark}[1]{\markboth{\chaptertitlename{}~\thechapter~-~ #1}{}    }
+
+% Define AdaCore specific maketitle function to 
+% make titlepage with titles, authors, dates, and logo.
+\renewcommand{\maketitle}{%
+  % Define titlepage
+  \begin{titlepage}%
+    \let\footnotesize\small
+    \let\footnoterule\relax
+    \rule{\textwidth}{1pt}%
+      \begingroup
+      % These \defs are required to deal with multi-line authors; it
+      % changes \\ to ', ' (comma-space), making it pass muster for
+      % generating document info in the PDF file.
+      \def\\{, }
+      \def\and{and }
+      \pdfinfo{
+        /Author (\@author)
+        /Title (\@title)
+      }
+      \endgroup
+    % Write info to titlepage
+    \begin{flushright}%
+      % Write document title
+      {\rm\Huge \@title \par}%
+      % Write release info
+      {\em\LARGE\py@HeaderFamily \py@release\releaseinfo \par}
+      \vfill
+      % Write document header
+      %{\LARGE\py@HeaderFamily \par}%
+      \vfill\vfill
+      {\large
+        % Write date
+        \@date \par
+        \vfill
+        % Add AdaCore logo using \includegraphics. 
+        % In Sphinx 4.3 does not work correctly. Instead, \sphinxlogo has
+        % been redefined in conf.py. For Sphinx 5.2+ it can be used instead.
+        %\includegraphics{../../../share/adacore_transparent.png}
+        \sphinxlogo
+        \py@authoraddress \par
+      }%
+    \end{flushright}%\par
+    \@thanks
+  \end{titlepage}%
+  \cleardoublepage%
+  \setcounter{footnote}{0}%
+  \let\thanks\relax\let\maketitle\relax
+}
+
+% AdaCore specific headers/footers
+% Redefine the 'normal' header/footer style when using "fancyhdr" package:
+\@ifundefined{fancyhf}{}{
+  % Use \pagestyle{normal} as the primary pagestyle for text.
+  \fancypagestyle{normal}{
+    \fancyhf{}
+    % Define footers
+    \fancyfoot[LE,RO]{{\py@HeaderFamily\thepage\ of \pageref*{LastPage}}}
+    \fancyfoot[LO,RE]{{\py@HeaderFamily\nouppercase{\leftmark}}}
+    % Define headers
+    \fancyhead[LE,RO]{{\py@HeaderFamily \@title, \py@release}}
+    % Change footer and header police size
+    \renewcommand{\headrulewidth}{0.4pt}
+    \renewcommand{\footrulewidth}{0.4pt}
+    % Define chaptermark with \@chappos when \@chappos is available for Japanese
+    \ifx\@chappos\undefined\else
+      \def\chaptermark##1{\markboth{\@chapapp\space\thechapter\space\@chappos\space ##1}{}}
+    \fi
+  }
+  % Update the plain style to have document title and page number.
+  % This is to keep the first page of a chapter and the blank page
+  % between chapters `clean'.
+  \fancypagestyle{plain}{
+    \fancyhf{}
+    % Define footers
+    \fancyfoot[LE,RO]{{\py@HeaderFamily\thepage\ of \pageref*{LastPage}}}
+    \fancyfoot[LO,RE]{{\py@HeaderFamily \GNATFullDocumentName}}
+    % Define headers
+    \fancyhead[LE,RO]{{\py@HeaderFamily \@title\ \GNATVersion}}
+    % Change footer and header police size
+    \renewcommand{\headrulewidth}{0.0pt}
+    \renewcommand{\footrulewidth}{0.4pt}
+  }
+}

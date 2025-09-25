@@ -1,0 +1,9 @@
+driver: gnat-diagnostics
+issue:
+  - eng/toolchain/gnat#1547
+roots:
+  - func.adb
+  - proc.adb
+control:
+  - [XFAIL, "True",
+     "incorrect ghost region applied to overloaded subprograms, see eng/toolchain/gnat#1547"]

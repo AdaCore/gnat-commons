@@ -1,0 +1,4 @@
+driver: gnat-run
+issue: M320-039
+roots:
+  - main.adb

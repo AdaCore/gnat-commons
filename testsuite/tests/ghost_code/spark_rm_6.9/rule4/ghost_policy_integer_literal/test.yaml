@@ -1,0 +1,5 @@
+driver: gnat-diagnostics
+issue: eng/toolchain/gnat#1491
+extra_cargs: -gnata
+roots:
+  - main.adb

@@ -1,0 +1,4 @@
+driver: gnat-diagnostics
+issue: eng/toolchain/gnat#1518
+roots:
+  - ghost.adb

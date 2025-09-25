@@ -1,0 +1,8 @@
+driver: gnat-diagnostics
+issue: eng/toolchain/gnat#1519
+extra_cargs: -gnat2022
+roots:
+  - p.adb
+control:
+  - [XFAIL, "True",
+     "only primitive operations should be inherited, see eng/toolchain/gnat#1519"]

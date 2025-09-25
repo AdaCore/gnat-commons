@@ -1,0 +1,4 @@
+driver: gnat-run
+roots:
+  - filename: main.adb
+    extra_cargs: -gnatX0 -gnata

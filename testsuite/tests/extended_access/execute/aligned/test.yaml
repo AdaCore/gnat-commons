@@ -1,0 +1,5 @@
+driver: gnat-run
+valgrind: true
+extra_cargs: -gnat2022
+roots:
+  - simple_aligned.adb

@@ -1,0 +1,63 @@
+pragma Assertion_Level (L1);
+pragma Assertion_Level (L2);
+pragma Assertion_Policy (L1 => Check);
+pragma Assertion_Policy (L2 => Check);
+with Ada.Assertions;
+
+procedure Main is
+   Except_Raised : Boolean;
+
+   package Pack is
+
+      procedure Proc1 (Output : out Natural);
+
+      procedure Proc2 (Output : out Natural);
+
+      function Is_Zero (Val : Natural) return Boolean
+      is (Val = 0);
+      function Is_Not_Zero (Val : Natural) return Boolean
+      is (Val /= 0);
+   end Pack;
+
+   package body Pack is
+      procedure Proc1 (Output : out Natural)
+      with Refined_Post => (L1 => Is_Zero (Output), L2 => Is_Not_Zero (Output))
+      is
+      begin
+         Output := 0;
+      end Proc1;
+
+      procedure Proc2 (Output : out Natural)
+      with Refined_Post => (L1 => Is_Not_Zero (Output), L2 => Is_Zero (Output))
+      is
+      begin
+         Output := 0;
+      end Proc2;
+   end Pack;
+begin
+   Except_Raised := False;
+   declare
+      Res : Natural;
+   begin
+      Pack.Proc1 (Res);
+   exception
+      when Ada.Assertions.Assertion_Error =>
+         Except_Raised := True;
+   end;
+   if not Except_Raised then
+      raise Program_Error;
+   end if;
+
+   Except_Raised := False;
+   declare
+      Res : Natural;
+   begin
+      Pack.Proc2 (Res);
+   exception
+      when Ada.Assertions.Assertion_Error =>
+         Except_Raised := True;
+   end;
+   if not Except_Raised then
+      raise Program_Error;
+   end if;
+end Main;

@@ -1,0 +1,7 @@
+driver: gnat-diagnostics
+
+roots:
+  - p.adb
+  - p2.adb
+  - p3.adb
+  - p4.adb

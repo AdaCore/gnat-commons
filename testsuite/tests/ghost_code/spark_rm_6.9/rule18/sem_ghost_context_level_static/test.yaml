@@ -1,0 +1,5 @@
+driver: gnat-diagnostics
+global_cargs:
+  - -gnata
+roots:
+  - main.adb

@@ -1,0 +1,7 @@
+driver: gnat-diagnostics
+issue: eng/toolchain/gnat#1540
+roots:
+  - main.adb
+control:
+  - [XFAIL, "True",
+     "missing some/all after for in quantifier, see eng/toolchain/gnat#1540"]

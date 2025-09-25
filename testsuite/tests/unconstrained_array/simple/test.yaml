@@ -1,0 +1,4 @@
+driver: gnat-run
+extra_cargs: -gnat2022
+roots:
+  - main1.adb
