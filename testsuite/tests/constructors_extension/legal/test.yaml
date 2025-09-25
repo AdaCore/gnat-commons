@@ -1,0 +1,8 @@
+driver: gnat-run
+issue: eng/toolchain/gnat#1569
+extra_cargs: -gnatX0
+roots:
+  - constructors_001.adb
+  - constructors_002.adb
+  - constructors_003.adb
+  - constructors_004.adb

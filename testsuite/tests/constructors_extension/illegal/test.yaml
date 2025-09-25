@@ -1,0 +1,14 @@
+driver: gnat-diagnostics
+issue: eng/toolchain/gnat#1569
+extra_cargs: -gnatX0
+roots:
+  - bad_first_formal.ads
+  - bad_usage.ads
+  - missing_body.adb
+  - make_without_any_constructor.ads
+  - make_without_default_constructor.ads
+  - make_with_wrong_number_of_formals.ads
+  - make_with_wrong_type_of_formals.ads
+  - make_without_proper_constructor.ads
+  - conflicting_constructors.ads
+  - no_primitive.adb

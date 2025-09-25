@@ -1,0 +1,5 @@
+driver: gnat-diagnostics
+issue: eng/toolchain/gnat#1566
+extra_cargs: -gnatX0
+roots:
+  - p.adb

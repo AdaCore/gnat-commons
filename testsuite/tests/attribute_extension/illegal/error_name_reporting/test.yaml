@@ -1,0 +1,8 @@
+driver: gnat-diagnostics
+issue: eng/toolchain/gnat#1566
+extra_cargs: -gnatX0
+roots:
+  - p1.ads
+  - p2.ads
+  - p3.ads
+  - p4.ads
