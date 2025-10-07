@@ -1,0 +1,6 @@
+driver: gnat-diagnostics
+roots:
+  - ghost.adb
+# control:
+#   - [XFAIL, "True",
+#      "ghost context checks are not ignored in disabled ghost code, see eng/toolchain/gnat#1586"]
