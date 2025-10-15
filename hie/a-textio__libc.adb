@@ -31,6 +31,7 @@
 
 --  Simplified C-based version for embedded targets not requiring file I/O.
 
+with Interfaces.C;
 with System.Text_IO;
 
 package body Ada.Text_IO with
@@ -86,7 +87,7 @@ is
    is
    begin
       System.Text_IO.Put (Item, Stdout);
-      System.Text_IO.Put (ASCII.LF, Stdout);
+      New_Line;
    end Put_Line;
 
    --------------
@@ -95,8 +96,17 @@ is
 
    procedure New_Line
    is
+      use type Interfaces.C.int;
+      function Fflush (Fp : System.Text_IO.File_Type) return Interfaces.C.int
+         with Import, Convention => C, External_Name => "fflush";
+      Result : Interfaces.C.int;
    begin
       System.Text_IO.Put (ASCII.LF, Stdout);
+
+      --  QNX stdout isn't line-buffered, hence force a flush to get a similar
+      --  behavior across targets.
+      Result := Fflush (Stdout);
+      pragma Assert (Result = 0);
    end New_Line;
 
 end Ada.Text_IO;
