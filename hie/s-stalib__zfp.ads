@@ -88,22 +88,22 @@ package System.Standard_Library is
    --    4. The construction of the exception type in Cstand
 
    type Exception_Data is record
-      Not_Handled_By_Others : Boolean;
+      Not_Handled_By_Others : aliased Boolean;
       --  Normally set False, indicating that the exception is handled in the
       --  usual way by others (i.e. an others handler handles the exception).
       --  Set True to indicate that this exception is not caught by others
       --  handlers, but must be explicitly named in a handler. This latter
       --  setting is currently used by the Abort_Signal.
 
-      Lang : Character;
+      Lang : aliased Character;
       --  A character indicating the language raising the exception.
       --  Set to "A" for exceptions defined by an Ada program.
       --  Set to "C" for imported C++ exceptions.
 
-      Name_Length : Natural;
+      Name_Length : aliased Natural;
       --  Length of fully expanded name of exception
 
-      Full_Name : System.Address;
+      Full_Name : aliased System.Address;
       --  Fully expanded name of exception, null terminated
       --  You can use To_Ptr to convert this to a string.
 
@@ -112,11 +112,11 @@ package System.Standard_Library is
       --  built (by Register_Exception in s-exctab.adb) for converting between
       --  identities and names.
 
-      Foreign_Data : Address;
+      Foreign_Data : aliased System.Address;
       --  Data for imported exceptions. Not used in the Ada case. This
       --  represents the address of the RTTI for the C++ case.
 
-      Raise_Hook : Raise_Action;
+      Raise_Hook : aliased Raise_Action;
       --  This field can be used to place a "hook" on an exception. If the
       --  value is non-null, then it points to a procedure which is called
       --  whenever the exception is raised. This call occurs immediately,
