@@ -79,13 +79,15 @@ package System.Standard_Library is
 
    --  The following record defines the underlying representation of exceptions
 
-   --  WARNING: Any changes to this may need to be reflectd in the following
+   --  WARNING: Any change to the record needs to be reflected in the following
    --  locations in the compiler and runtime code:
 
-   --    1. The Internal_Exception routine in s-exctab.adb
-   --    2. The processing in gigi that tests Not_Handled_By_Others
-   --    3. Expand_N_Exception_Declaration in Exp_Ch11
-   --    4. The construction of the exception type in Cstand
+   --    1. The construction of the exception type in Cstand
+   --    2. Expand_N_Exception_Declaration in Exp_Ch11
+   --    3. Expand_Pragma_Import_Or_Interface in Exp_Prag
+   --    4. The processing in gigi that tests Not_Handled_By_Others
+   --    5. The Internal_Exception routine in s-exctab.adb
+   --    6. The declaration of the corresponding C type in raise.h
 
    type Exception_Data is record
       Not_Handled_By_Others : aliased Boolean;
@@ -98,7 +100,8 @@ package System.Standard_Library is
       Lang : aliased Character;
       --  A character indicating the language raising the exception.
       --  Set to "A" for exceptions defined by an Ada program.
-      --  Set to "C" for imported C++ exceptions.
+      --  Set to "B" for imported C++ exceptions with base type matching.
+      --  Set to "C" for imported C++ exceptions with exact type matching.
 
       Name_Length : aliased Natural;
       --  Length of fully expanded name of exception
@@ -107,7 +110,7 @@ package System.Standard_Library is
       --  Fully expanded name of exception, null terminated
       --  You can use To_Ptr to convert this to a string.
 
-      HTable_Ptr : Exception_Data_Ptr;
+      HTable_Ptr : alised Exception_Data_Ptr;
       --  Hash table pointer used to link entries together in the hash table
       --  built (by Register_Exception in s-exctab.adb) for converting between
       --  identities and names.
