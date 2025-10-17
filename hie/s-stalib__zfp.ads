@@ -110,7 +110,7 @@ package System.Standard_Library is
       --  Fully expanded name of exception, null terminated
       --  You can use To_Ptr to convert this to a string.
 
-      HTable_Ptr : alised Exception_Data_Ptr;
+      HTable_Ptr : aliased Exception_Data_Ptr;
       --  Hash table pointer used to link entries together in the hash table
       --  built (by Register_Exception in s-exctab.adb) for converting between
       --  identities and names.
