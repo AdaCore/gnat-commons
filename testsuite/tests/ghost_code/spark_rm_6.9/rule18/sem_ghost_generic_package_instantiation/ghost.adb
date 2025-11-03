@@ -19,7 +19,7 @@ procedure Ghost is
    end P_L1;
 
    package P_L2 with Ghost => L2 is
-      package I is new G_L1; -- ERROR: incompatible ghost policies in effect
+      package I is new G_L1;
    end P_L2;
 
 begin

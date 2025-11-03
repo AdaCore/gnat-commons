@@ -15,15 +15,24 @@ procedure Main  with Spark_Mode is
       function F return Boolean is (True);
    end P1;
 
-   package P2 with Ghost,
+   package P2 with Ghost => Silver,
      Abstract_State => (State with Ghost)
    is
       function F return Boolean;
    end P2;
-   package body P2 with Refined_State => (State => (X)) is -- ERROR: incompatible ghost policies in effect
-      X : Integer with Ghost => Silver; -- ERROR: incompatible ghost policies in effect
+   package body P2 with Refined_State => (State => (X)) is
+      X : Integer with Ghost => Silver;
       function F return Boolean is (True);
    end P2;
+
+   package P3 with Abstract_State => (State with Ghost)
+   is
+      function F return Boolean;
+   end P3;
+   package body P3 with Refined_State => (State => (X)) is -- ERROR: incompatible ghost policies in effect
+      X : Integer with Ghost => Silver;
+      function F return Boolean is (True);
+   end P3;
 
 begin
    null;
