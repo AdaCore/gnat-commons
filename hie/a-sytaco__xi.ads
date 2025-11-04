@@ -38,8 +38,8 @@
 --  This package provides the functionality defined in ARM D.10 for suspending
 --  and resuming tasks. Tasks can just suspend themselves (not allowed to
 --  suspend another task), and any task can resume a suspended task. This
---  package has been specifically tailored to meet the Ravenscar Profile
---  restrictions on all bare board Ravenscar targets.
+--  package has been specifically tailored to meet the Jorvik Profile
+--  restrictions on all restricted runtimes.
 --
 --  This package provides the functionality to change and query the status
 --  of a suspension object, and to block the calling task until the state of

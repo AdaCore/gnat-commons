@@ -65,7 +65,7 @@
 --
 --  -  Displace, IW_Membership, Offset_To_Top, Set_Dynamic_Offset_To_Top,
 --     Base_Address, Register_Interface_Offset: They are used with extended
---     support for interface types that are not support by this runtime
+--     support for interface types that are not supported by this runtime
 --     (membership test applied to interfaces, tagged types with variable size
 --     components covering interfaces, explicit dereference through access to
 --     interfaces, and unchecked deallocation through access to interfaces).

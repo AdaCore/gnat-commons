@@ -39,15 +39,18 @@
 --  run-time support, which is implemented by this package.
 --
 --  The secondary stack is a contiguous memory block, whose boundaries and
---  current pointer are stored in the Task Control Block for later
---  retrieval. The secondary stack pointer is handled by increasing or
+--  current pointer are stored in the Task Control Block in tasking runtimes
+--  or in ``System.Secondary_Stack.Single_Task`` in non-tasking runtimes for
+--  later retrieval. The secondary stack pointer is handled by increasing or
 --  decreasing it (the same way as a regular stack), verifying before each
 --  allocation that the top of the memory block is not overflown.
 --
 --  This package implements the routines to allocate and release secondary
 --  stack frames, and to obtain the current secondary stack pointer. There
 --  is also an initialization phase, where the memory blocks used as
---  secondary stacks are allocated to the different tasks.
+--  secondary stacks are allocated to the different tasks in tasking runtimes.
+--  For non-tasking runtimes the secondary stack is lazily initialized on its
+--  first use.
 --
 --  The secondary stacks are retrieved by calling
 --  ``__gnat_get_secondary_stack``, that can be implemented by user
