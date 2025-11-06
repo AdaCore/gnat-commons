@@ -3,6 +3,3 @@ driver: gnat-diagnostics
 roots:
   - ghost_in_out.adb
   - ghost_out.adb
-control:
-  - [XFAIL, "True",
-     "SPARK RM 6.9(18) not implemented for calls, see eng/toolchain/gnat#701"]
