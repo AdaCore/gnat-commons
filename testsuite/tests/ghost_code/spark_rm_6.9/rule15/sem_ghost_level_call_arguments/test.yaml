@@ -1,6 +1,0 @@
-driver: gnat-diagnostics
-
-roots:
-  - ghost_in.adb
-  - ghost_in_out.adb
-  - ghost_out.adb

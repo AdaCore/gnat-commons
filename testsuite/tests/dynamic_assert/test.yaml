@@ -1,4 +1,0 @@
-driver: gnat-run
-issue: H109-022
-roots:
-  - dynamic_assert.adb

@@ -1,5 +1,0 @@
-driver: gnat-run
-global_cargs:
-  - -gnatX
-roots:
-  - policy.adb

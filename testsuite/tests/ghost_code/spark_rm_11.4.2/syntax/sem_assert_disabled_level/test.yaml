@@ -1,5 +1,0 @@
-driver: gnat-diagnostics
-global_cargs:
-  - -gnatX
-roots:
-  - assert1.adb

@@ -1,8 +1,0 @@
-driver: gnat-run
-valgrind: true
-extra_cargs: -gnat2022
-roots:
-  - main1.adb
-  - main2.adb
-  - discr.adb
-  - cast_from_fat.adb

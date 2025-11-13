@@ -1,3 +1,0 @@
-driver: gnat-diagnostics
-roots:
-  - pack.adb

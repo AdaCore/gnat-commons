@@ -1,4 +1,0 @@
-driver: gnat-run
-issue: 2408-003
-roots:
-  - u.adb

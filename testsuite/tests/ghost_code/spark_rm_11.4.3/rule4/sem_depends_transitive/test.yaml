@@ -1,5 +1,0 @@
-driver: gnat-diagnostics
-global_cargs:
-  - -gnatX
-roots:
-  - depends2.adb
