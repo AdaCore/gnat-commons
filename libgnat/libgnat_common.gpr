@@ -8,6 +8,7 @@ abstract project Libgnat_Common is
    Ada_Flags    := Common_Flags & ("-nostdinc", "-I../adainclude", "-gnatg")
                    & Split (External ("ADAFLAGS", ""), " ");
    Library_Kind := External ("LIBRARY_KIND", "static");
+   Version      := External ("LIBRARY_VERSION", "0");
 
    No_Opt      := ("-O0");
    Force_Debug := ("-g");
