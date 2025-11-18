@@ -842,7 +842,8 @@ package body Cprint is
    -----------------------
 
    procedure Cprint_Difference (Val1 : Node_Id; Val2 : Uint; B : Boolean) is
-      Modular : constant Boolean := Is_Modular_Integer_Type (Etype (Val1));
+      Modular : constant Boolean := Has_Modular_Operations (Etype (Val1));
+
    begin
       if Compile_Time_Known_Value (Val1) then
          Write_Uint (Expr_Value (Val1) - Val2, Modular => Modular);
@@ -1499,7 +1500,7 @@ package body Cprint is
             if Present (Etype (Node)) then
                Write_Uint
                  (U       => Intval (Node),
-                  Modular => Is_Modular_Integer_Type (Etype (Node)));
+                  Modular => Has_Modular_Operations (Etype (Node)));
             else
                Write_Uint (Intval (Node));
             end if;
@@ -4112,7 +4113,7 @@ package body Cprint is
 
    function Is_Unsigned_Or_Modular_Type (Typ : Entity_Id) return Boolean is
    begin
-      return Is_Unsigned_Type (Typ) or else Is_Modular_Integer_Type (Typ);
+      return Is_Unsigned_Type (Typ) or else Has_Modular_Operations (Typ);
    end Is_Unsigned_Or_Modular_Type;
 
    ----------------
