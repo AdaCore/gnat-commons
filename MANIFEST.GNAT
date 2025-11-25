@@ -113,6 +113,9 @@ env.h
 err_vars.ads
 errid.adb
 errid.ads
+errid-diagnostic_repository.ads
+errid-switch_repository.adb
+errid-switch_repository.ads
 errout.adb
 errout.ads
 erroutc.adb
@@ -121,8 +124,6 @@ erroutc-pretty_emitter.adb
 erroutc-pretty_emitter.ads
 erroutc-sarif_emitter.adb
 erroutc-sarif_emitter.ads
-errsw.adb
-errsw.ads
 errutil.adb
 errutil.ads
 eval_fat.adb
