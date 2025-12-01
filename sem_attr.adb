@@ -6175,6 +6175,7 @@ package body Sem_Attr is
                Set_Etype (N, Etype (E2));
 
             elsif not Is_Overloaded (E1)
+              and then E1 in N_Entity_Id
               and then Present (First_Formal (E1))
               and then Present (Next_Formal (First_Formal (E1)))
             then
@@ -13216,6 +13217,23 @@ package body Sem_Attr is
                                   Reducer_N);
                      return;
                   end if;
+
+               elsif not Is_Entity_Name (Reducer_N) then
+                  Error_Msg_N ("reducer must be a subprogram, an operator, " &
+                               "or an attribute",
+                               Reducer_N);
+
+                  --  If the reducer has no entity, but the initial expression
+                  --  does, then they have most likely been swapped.
+
+                  if Nkind (Init_Value_Expr) = N_Attribute_Reference
+                    or else Is_Entity_Name (Init_Value_Expr)
+                  then
+                     Error_Msg_N ("\\possible swap of reducer and initial " &
+                                  "value!",
+                                  Reducer_N);
+                  end if;
+                  return;
 
                else
                   Value_Typ := Get_Value_Subtype;
