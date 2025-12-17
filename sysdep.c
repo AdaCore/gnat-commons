@@ -242,7 +242,6 @@ __gnat_ttyname (int filedes)
 #if defined (__CYGWIN__) || defined (__MINGW32__)
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
-#include <VersionHelpers.h>
 
 int __gnat_is_windows_xp (void);
 
@@ -253,9 +252,17 @@ __gnat_is_windows_xp (void)
 
   if (!is_win_xp_checked)
     {
+      OSVERSIONINFO version;
+
       is_win_xp_checked = 1;
 
-      is_win_xp = IsWindowsXPOrGreater() ? 1 : 0;
+      memset (&version, 0, sizeof (version));
+      version.dwOSVersionInfoSize = sizeof (version);
+
+      is_win_xp = GetVersionEx (&version)
+        && version.dwPlatformId == VER_PLATFORM_WIN32_NT
+        && (version.dwMajorVersion > 5
+            || (version.dwMajorVersion == 5 && version.dwMinorVersion >= 1));
     }
   return is_win_xp;
 }
