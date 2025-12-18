@@ -3141,10 +3141,20 @@ package body Sem_Warn is
             S := F;
             while S + Tok'Length <= L loop
                declare
-                  SS : constant String :=
-                    System.Case_Util.To_Lower
-                      (String (Src (S .. S + Tok'Length - 1)));
+                  SS : String := String (Src (S .. S + Tok'Length - 1));
+
                begin
+                  --  Note that the instance of System.Case_Util.To_Lower that
+                  --  has signature
+                  --
+                  --     function To_Lower (A : String) return String
+                  --
+                  --  cannot be used here because it is not present in the
+                  --  run-time library used by the bootstrap compiler at the
+                  --  time of writing.
+
+                  System.Case_Util.To_Lower (SS);
+
                   if SS = Tok then
                      Found := True;
                      In_Out_Span := To_Span (S, S, S + Tok'Length - 1);
