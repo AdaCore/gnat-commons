@@ -6,7 +6,7 @@
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --
---           Copyright (C) 2014-2026, Free Software Foundation, Inc.        --
+--          Copyright (C) 2014-2026, Free Software Foundation, Inc.         --
 --                                                                          --
 -- GNAT is free software;  you can  redistribute it  and/or modify it under --
 -- terms of the  GNU General Public License as published  by the Free Soft- --
@@ -46,7 +46,7 @@ package System.Libm is
    Sixth_Pi   : constant := Ada.Numerics.Pi / 6.0;
 
    Max_Red_Trig_Arg : constant := 0.26 * Ada.Numerics.Pi;
-   --  This constant representing the maximum absolute value of the reduced
+   --  This constant represents the maximum absolute value of the reduced
    --  argument of the approximation functions for Sin, Cos and Tan. A value
    --  slightly larger than Pi / 4 is used. The reduction doesn't reduce to
    --  an interval strictly within +-Pi / 4, as that would complicate the

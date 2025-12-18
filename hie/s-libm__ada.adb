@@ -6,7 +6,7 @@
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --
---         Copyright (C) 2014-2026, Free Software Foundation, Inc.          --
+--          Copyright (C) 2014-2026, Free Software Foundation, Inc.         --
 --                                                                          --
 -- GNAT is free software;  you can  redistribute it  and/or modify it under --
 -- terms of the  GNU General Public License as published  by the Free Soft- --
@@ -55,16 +55,14 @@ package body System.Libm is
    package Generic_Polynomials is
 
       type Polynomial is array (Natural range <>) of T;
-      --  A value P of type PolynomialRepresents the polynomial
+      --  A value P of type Polynomial represents the polynomial
       --    P (X) = P_0 + P_1 * X + ... + P_(n-1) * X**(n-1) + P_n * X**n,
       --
       --  where n = P'Length - 1, P_0 is P (P'First) and P_n is P (P'Last)
 
-      --  P (X) = P_0 + X * (P_1 + X * (P_2 + X * (... + X * P_n)))
-
       function Compute_Horner (P : Polynomial; X : T) return T with Inline;
       --  Computes the polynomial P using the Horner scheme:
-      --     P (X) = P_0 + X * (P_1 + X * (P_2 + X * (... + X * P_n)))
+      --    P (X) = P_0 + X * (P_1 + X * (P_2 + X * (... + X * P_n)))
    end Generic_Polynomials;
 
    -------------------------

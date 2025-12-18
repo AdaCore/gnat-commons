@@ -6,7 +6,7 @@
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --
---           Copyright (C) 2014-2026, Free Software Foundation, Inc.        --
+--          Copyright (C) 2014-2026, Free Software Foundation, Inc.         --
 --                                                                          --
 -- GNAT is free software;  you can  redistribute it  and/or modify it under --
 -- terms of the  GNU General Public License as published  by the Free Soft- --
@@ -40,7 +40,6 @@
 --  "Computer Approximations" by John F. Hart, published by Krieger.
 --  Copyright 1968, Reprinted 1978 w/ corrections. ISBN 0-88275-642-7.
 
-with Ada.Numerics; use Ada.Numerics;
 with System.Libm; use System.Libm;
 with System.Libm_Long_Double.Squareroot;
 
@@ -116,10 +115,7 @@ package body System.Libm_Long_Double is
 
    procedure Reduce_Half_Pi_Large (X : in out LLF;  N : LLF; Q : out Quadrant);
 
-   procedure Split_Veltkamp
-     (X    : Long_Long_Float;
-      X_Hi : out Long_Long_Float;
-      X_Lo : out Long_Long_Float);
+   procedure Split_Veltkamp (X : LLF; X_Hi, X_Lo : out LLF);
 
    function Multiply_Add (X, Y, Z : LLF) return LLF is (X * Y + Z);
 
@@ -139,13 +135,13 @@ package body System.Libm_Long_Double is
    --  Post => abs X <= Ln_2 / 2.0 and
    --          X'Old = X + Long_Long_Float (N) * Ln_2;
 
-   --  The reduction is used by the Sin, Cos and Tan functions.
-
    procedure Reduce_Half_Pi (X : in out Long_Long_Float; Q : out Quadrant);
    --  @llr Reduce_Half_Pi Long_Long_Float
    --  The following functions reduce a positive X into the range
    --  -(Pi/4 + E) .. Pi/4 + E, with E a small fraction of Pi.
-   --
+
+   --  The reduction is used by the Sin, Cos and Tan functions
+
    --  The reason the normalization is not strict is that the computation of
    --  the number of times to subtract half Pi is not exact. The rounding
    --  error is worst for large arguments, where the number of bits behind
@@ -161,7 +157,7 @@ package body System.Libm_Long_Double is
    --  values of X for which Ada's accuracy guarantees apply:
    --     abs X <= 2.0**(T'Machine_Mantissa / 2)
    --  For values outside this range, an attempt is made to have significance
-   --  decrease only proportionally with increase of magnitued. In any case,
+   --  decrease only proportionally with increase of magnitude. In any case,
    --  for all finite arguments, the reduction will succeed, though the reduced
    --  value may not agree with the mathematically correct value in even its
    --  sign.
@@ -238,15 +234,22 @@ package body System.Libm_Long_Double is
    -- Split_Veltkamp --
    --------------------
 
-   procedure Split_Veltkamp
-     (X    : Long_Long_Float;
-      X_Hi : out Long_Long_Float;
-      X_Lo : out Long_Long_Float)
-   is
-      M : constant LLF := 0.5 + 2.0**(1 - LLF'Machine_Mantissa / 2);
+   procedure Split_Veltkamp (X : LLF; X_Hi, X_Lo : out LLF) is
+      M   : constant LLF := 1.0 + 2.0**(1 + LLF'Machine_Mantissa / 2);
+      --  The multiplier, equal to 1 + 2**33 for Long_Long_Float
+      RF  : constant LLF := 2.0**(2 + LLF'Machine_Mantissa / 2);
+      --  The reduction factor, equal to 2**34 for Long_Long_Float
+      THR : constant LLF := 2.0**LLF'Machine_Emax / RF;
+      --  The overflow threshold, equal to 2**16350 for Long_Long_Float
    begin
-      X_Hi := X * M - (X * M - X);
-      X_Lo := X - X_Hi;
+      if abs X > THR then
+         Split_Veltkamp (X / RF, X_Hi, X_Lo);
+         X_Hi := X_Hi * RF;
+         X_Lo := X_Lo * RF;
+      else
+         X_Hi := X * M - (X * M - X);
+         X_Lo := X - X_Hi;
+      end if;
    end Split_Veltkamp;
 
    -----------------
@@ -278,49 +281,15 @@ package body System.Libm_Long_Double is
       end if;
    end Reduce_Ln_2;
 
-   --------------------
-   -- Reduce_Half_Pi --
-   --------------------
-
-   procedure Reduce_Half_Pi (X : in out Long_Long_Float; Q : out Quadrant) is
-      K      : constant := Pi / 2.0;
-      Bits_N : constant := 3;
-      Max_N  : constant := 2.0**Bits_N - 1.0;
-      Max_X  : constant LLF := LLF'Pred (K * Max_N); -- About 3.5 * Pi
-
-      Bits_C : constant := LLF'Machine_Mantissa - Bits_N;
-      C1     : constant LLF := LLF'Leading_Part (K, Bits_C);
-      C2     : constant LLF := K - C1;
-
-      N : constant LLF := LLF'Machine_Rounding (X * K**(-1));
-
-   begin
-      if not X'Valid then
-         X := X - X;
-         Q := 0;
-
-      elsif abs X > Max_X then
-         Reduce_Half_Pi_Large (X, N, Q);
-
-      else
-         pragma Assert (if X'Valid then abs N <= Max_N);
-         X := (X - N * C1) - N * C2;
-         Q := Integer (N) mod 4;
-      end if;
-   end Reduce_Half_Pi;
-
    --------------------------
    -- Reduce_Half_Pi_Large --
    --------------------------
 
-   procedure Reduce_Half_Pi_Large
-     (X : in out LLF;
-      N : LLF;
-      Q : out Quadrant)
+   procedure Reduce_Half_Pi_Large (X : in out LLF; N : LLF; Q : out Quadrant)
    is
       type Int_64 is range -2**63 .. 2**63 - 1; -- used for conversions
 
-      HM : constant Positive := LLF'Machine_Mantissa / 2;
+      HM : constant     := LLF'Machine_Mantissa / 2;
       C1 : constant LLF := LLF'Leading_Part (Half_Pi, HM);
       C2 : constant LLF := LLF'Leading_Part (Half_Pi - C1, HM);
       C3 : constant LLF := LLF'Leading_Part (Half_Pi - C1 - C2, HM);
@@ -334,7 +303,7 @@ package body System.Libm_Long_Double is
       Q := 0;
 
       loop
-         Split_Veltkamp (X => K, X_Hi => K_Hi, X_Lo => K_Lo);
+         Split_Veltkamp (K, K_Hi, K_Lo);
 
          X := Multiply_Add (-K_Hi, C1, X);
          X := Multiply_Add (-K_Hi, C2, Multiply_Add (-K_Lo, C1, X));
@@ -342,15 +311,52 @@ package body System.Libm_Long_Double is
          X := Multiply_Add (-K_Hi, C4, Multiply_Add (-K_Lo, C3, X));
          X := Multiply_Add (-K_Lo, C4, X);
 
-         if abs K < 2.0**62 or else abs K_Lo <= 2.0**62 then
-            Q := Quadrant ((Int_64 (Q) + Int_64 (N)) mod 4);
+         if abs K < 2.0**62 then
+            Q := Quadrant ((Int_64 (Q) + Int_64 (K)) mod 4);
          end if;
 
-         exit when X in -0.26 * Pi .. 0.26 * Pi;
+         exit when abs X <= Max_Red_Trig_Arg;
 
          K := LLF'Machine_Rounding (X * Half_Pi**(-1));
       end loop;
    end Reduce_Half_Pi_Large;
+
+   --------------------
+   -- Reduce_Half_Pi --
+   --------------------
+
+   procedure Reduce_Half_Pi (X : in out Long_Long_Float; Q : out Quadrant) is
+      Bits_N : constant     := LLF'Machine_Mantissa / 2;
+      Bits_C : constant     := LLF'Machine_Mantissa - Bits_N;
+      Max_N  : constant     := 2.0**Bits_N - 1.0;
+      Max_X  : constant LLF := LLF'Pred (Half_Pi * Max_N);
+      C1     : constant LLF := LLF'Leading_Part (Half_Pi, Bits_C);
+      C2     : constant LLF := LLF'Leading_Part (Half_Pi - C1, Bits_C);
+      C3     : constant LLF := LLF'Leading_Part (Half_Pi - C1 - C2, Bits_C);
+      C4     : constant LLF := Half_Pi - C1 - C2 - C3;
+      N      : constant LLF := LLF'Machine_Rounding (X * Half_Pi**(-1));
+
+      type Int_64 is range -2**63 .. 2**63 - 1; -- used for conversions
+
+   begin
+      if abs X < Max_X then
+
+         --  X is in the range for which strict accuracy can be provided
+
+         X := (((X - N * C1) - N * C2) - N * C3) - N * C4;
+         Q := Quadrant (Int_64 (N) mod 4);
+
+      elsif not X'Valid then
+
+         --  X is an infinity or NaN
+
+         X := NaN;
+         Q := 0;
+
+      else
+         Reduce_Half_Pi_Large (X, N, Q);
+      end if;
+   end Reduce_Half_Pi;
 
    ----------
    -- Acos --
@@ -443,18 +449,14 @@ package body System.Libm_Long_Double is
 
       --  Math based implementation using Hart constants
 
+      Y      : LLF := abs X;
       Q      : Quadrant;
       Result : LLF;
-      Y      : LLF := abs X;
 
    begin
       Reduce_Half_Pi (Y, Q);
 
-      if Q mod 2 = 0 then
-         Result := Approx_Cos (Y);
-      else
-         Result := Approx_Sin (Y);
-      end if;
+      Result := (if Q mod 2 = 0 then Approx_Cos (Y) else Approx_Sin (Y));
 
       return (if Q = 1 or else Q = 2 then -Result else Result);
    end Cos;
@@ -480,7 +482,7 @@ package body System.Libm_Long_Double is
       --  hence the transmitted error in Cosh (X) is proportional to the
       --  magnitude of X even when X is error-free.
 
-      --  To avoid this problem, we revise the computation to
+      --  To avoid this problem, we revise the computation to:
 
       --    Cosh (X) = V/2 * exp(X - Log (V))
 
@@ -498,8 +500,8 @@ package body System.Libm_Long_Double is
 
       --  Fix me ???
       Y_Bar : constant Long_Long_Float := 11356.52340_62941_439;
-      --  Y_Bar is the last floating point for which exp (Y) does not overflow
-      --  and exp (-Y) does not underflow
+      --  The last floating point for which exp (Y) does not overflow and
+      --  exp (-Y) does not underflow.
 
       W : LLF;
       Z : LLF;
@@ -587,7 +589,6 @@ package body System.Libm_Long_Double is
       N := Integer (X);
       Y := Y - Long_Long_Float (N);
       R := Approx_Exp2 (Y);
-
       Result := Long_Long_Float'Scaling (R, N + 1);
 
       if Result /= Result then
@@ -606,11 +607,11 @@ package body System.Libm_Long_Double is
       --  Cody and Waite implementation (page 35)
 
       Exponent_X  : constant Integer := LLF'Exponent (X);
-      XN          : LLF               := LLF (Exponent_X);
-      Mantissa_X  : LLF               := LLF'Scaling (X, -Exponent_X);
+      XN          : LLF              := LLF (Exponent_X);
+      Mantissa_X  : LLF              := LLF'Scaling (X, -Exponent_X);
       HM          : constant Integer := LLF'Machine_Mantissa / 2;
-      L1          : constant LLF      := LLF'Leading_Part (Ln_2, HM);
-      L2          : constant LLF      := Ln_2 - L1;
+      L1          : constant LLF     := LLF'Leading_Part (Ln_2, HM);
+      L2          : constant LLF     := Ln_2 - L1;
       Result      : LLF;
 
    begin
@@ -621,10 +622,10 @@ package body System.Libm_Long_Double is
             return -Infinity;
          end if;
 
-         --  Making sure X is in Sqrt (0.5) .. Sqrt (2)
-
       elsif X > Long_Long_Float'Last then
          return X;
+
+      --  Make sure X is in Sqrt (0.5) .. Sqrt (2)
 
       elsif Mantissa_X <= Sqrt_Half then
          XN := XN - 1.0;
@@ -676,9 +677,11 @@ package body System.Libm_Long_Double is
    function Pow (Left, Right : LLF) return LLF is
 
       --  Cody and Waite implementation (page 84)
+      --  The implementation seems restricted to positive base, so we use
+      --  the absolute value and remember the even/oddness of the exponent.
 
       One_Over_Sixteen : constant := 0.0625;
-      Abs_Left  : constant LLF := abs Left;
+      Abs_Left         : constant LLF := abs Left;
 
       M : constant Integer := LLF'Exponent (Abs_Left);
       G : constant LLF     := LLF'Fraction (Abs_Left);
@@ -770,11 +773,7 @@ package body System.Libm_Long_Double is
    begin
       Reduce_Half_Pi (Y, Q);
 
-      if Q mod 2 = 0 then
-         Result := Approx_Sin (Y);
-      else
-         Result := Approx_Cos (Y);
-      end if;
+      Result := (if Q mod 2 = 0 then Approx_Sin (Y) else Approx_Cos (Y));
 
       return LLF'Copy_Sign (1.0, X) * (if Q >= 2 then -Result else Result);
    end Sin;
@@ -799,8 +798,9 @@ package body System.Libm_Long_Double is
       --  But because Log (2) is not an exact machine number, the finite word
       --  length of the machine implies that the absolute error in X - Log (2),
       --  hence the transmitted error in Sinh (X) is proportional to the
-      --  magnitude of X even when X is error-free. To avoid this problem, we
-      --  revise the computation to:
+      --  magnitude of X even when X is error-free.
+
+      --  To avoid this problem, we revise the computation to:
 
       --    Sinh (X) = V/2 * exp(X - Log (V))
 
@@ -857,25 +857,23 @@ package body System.Libm_Long_Double is
 
       --  Math based implementation using Hart constants
 
-      Y : LLF := abs X;
-      N : Integer;
+      Y      : LLF := abs X;
+      Q      : Quadrant;
+      Result : LLF;
 
    begin
-      if abs X < LLF'Last then
-         Reduce_Half_Pi (Y, N);
+      if Y <= LLF'Last then
+         Reduce_Half_Pi (Y, Q);
       else
-         return Infinity / Infinity;
+         return NaN;
       end if;
 
       --  The reconstruction is included in the algebraic fraction in
       --  Approx_Tan function.
 
-      if N mod 2 = 0 then
-         return Approx_Tan (Y) * LLF'Copy_Sign (1.0, X);
+      Result := (if Q mod 2 = 0 then Approx_Tan (Y) else Approx_Cot (Y));
 
-      else
-         return Approx_Cot (Y) * LLF'Copy_Sign (1.0, X);
-      end if;
+      return LLF'Copy_Sign (1.0, X) * Result;
    end Tan;
 
    ----------
@@ -886,19 +884,19 @@ package body System.Libm_Long_Double is
 
       --  Cody and Waite implementation (page 239)
 
-      F      : constant LLF := abs X;
+      Y      : constant LLF := abs X;
       Xbig   : constant := Ln_2 * LLF (1 + LLF'Machine_Mantissa);
       LN_3_2 : constant := 0.54930_61443_34054_84570;
       Result : LLF;
 
    begin
-      if F > Xbig then
+      if Y > Xbig then
          Result := 1.0;
       else
-         if F > LN_3_2 then
-            Result := 1.0 - 2.0 / (Exp (2.0 * F) + 1.0);
+         if Y > LN_3_2 then
+            Result := 1.0 - 2.0 / (Exp (2.0 * Y) + 1.0);
          else
-            Result := Approx_Tanh (F);
+            Result := Approx_Tanh (Y);
          end if;
       end if;
 
