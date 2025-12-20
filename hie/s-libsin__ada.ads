@@ -519,15 +519,9 @@ package System.Libm_Single is
    --    MRE <= 8.0 * Eps
 
 private
-   function Identity (X : Float) return Float is (X);
-
    function Infinity return Float
      with Import, Convention => Intrinsic, External_Name => "__builtin_inff";
 
    function NaN return Float is (Infinity - Infinity);
-
-   function Exact (X : Long_Long_Float) return Float is (Float (X));
-
-   function Epsilon return Float is (Float'Model_Epsilon);
 
 end System.Libm_Single;

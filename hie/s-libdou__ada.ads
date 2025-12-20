@@ -516,15 +516,9 @@ package System.Libm_Double is
    --    MRE <= 8.0 * Eps
 
 private
-   function Identity (X : Long_Float) return Long_Float is (X);
-
    function Infinity return Long_Float
      with Import, Convention => Intrinsic, External_Name => "__builtin_inf";
 
    function NaN return Long_Float is (Infinity - Infinity);
-
-   function Exact (X : Long_Long_Float) return Long_Float is (Long_Float (X));
-
-   function Epsilon return Long_Float is (Long_Float'Model_Epsilon);
 
 end System.Libm_Double;

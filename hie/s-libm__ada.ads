@@ -87,7 +87,7 @@ package System.Libm is
       Result     : out T);
 
    generic
-      type T is private;
+      type T is digits <>;
       Mantissa : Positive;
       with function "-" (X : T) return T is <>;
       with function "+" (X, Y : T) return T is <>;
@@ -96,13 +96,8 @@ package System.Libm is
       with function "/" (X, Y : T) return T is <>;
       with function "<=" (X, Y : T) return Boolean is <>;
       with function "abs" (X : T) return T is <>;
-      with function Exact (X : Long_Long_Float) return T is <>;
       with function Sqrt (X : T) return T is <>;
    package Generic_Approximations is
-      Epsilon : constant Float := 2.0**(1 - Mantissa);
-      --  The approximations in this package will work well for single
-      --  precision floating point types.
-
       function Approx_Asin (X : T) return T;
       --  @llr Approx_Asin
       --  The Approx_Asin function shallapproximate the mathematical function
