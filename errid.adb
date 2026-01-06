@@ -55,9 +55,9 @@ package body Errid is
    procedure Check_Diagnostic_To_Switch_Consistency (D_Id : Diagnostic_Id) is
       D       : constant Diagnostic_Entry_Type := Diagnostic_Entries (D_Id);
       Err_Msg : constant String :=
-        D.Switch'Image
+        Switch_Id'Image (D.Switch)
         & " should contain "
-        & D_Id'Image
+        & Diagnostic_Id'Image (D_Id)
         & " in its diagnostics";
    begin
       if D.Switch = No_Switch_Id then
@@ -93,7 +93,10 @@ package body Errid is
          D := Diagnostic_Entries (D_Id);
          if D.Switch /= S_Id then
             raise Diagnostic_Inconsistency
-              with S_Id'Image & " should be the switch for " & D_Id'Image;
+              with
+                Switch_Id'Image (S_Id)
+                & " should be the switch for "
+                & Diagnostic_Id'Image (D_Id);
          end if;
       end loop;
    end Check_Switch_To_Diagnostic_Consistency;
