@@ -1,5 +1,5 @@
 /* SJLJ exception handling and frame unwind runtime interface routines.
-   Copyright (C) 1997-2025, Free Software Foundation, Inc.
+   Copyright (C) 1997-2026, Free Software Foundation, Inc.
 
    This file is part of GCC.
 
@@ -75,7 +75,7 @@ typedef struct
   _Unwind_Personality_Fn personality;
 } _Unwind_FrameState;
 
-
+
 /* Manage the chain of registered function contexts.  */
 
 /* Single threaded fallback chain.  */
@@ -107,7 +107,7 @@ _Unwind_SjLj_Unregister (struct SjLj_Function_Context *fc)
   _Unwind_SjLj_SetContext (fc->prev);
 }
 
-
+
 /* Get/set the return data value at INDEX in CONTEXT.  */
 
 _Unwind_Word
@@ -200,7 +200,7 @@ _Unwind_GetTextRelBase (struct _Unwind_Context *context __attribute__((unused)) 
   return 0;
 }
 #endif
-
+
 static inline _Unwind_Reason_Code
 uw_frame_state_for (struct _Unwind_Context *context, _Unwind_FrameState *fs)
 {
@@ -263,4 +263,3 @@ uw_identify_context (struct _Unwind_Context *context)
 #define gcc_assert(X)
 
 #include "unwind.inc"
-
