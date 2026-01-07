@@ -114,6 +114,7 @@ err_vars.ads
 errid.adb
 errid.ads
 errid-diagnostic_repository.ads
+errid-restriction_repository.ads
 errid-switch_repository.adb
 errid-switch_repository.ads
 errout.adb
