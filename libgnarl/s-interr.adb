@@ -121,10 +121,6 @@ package body System.Interrupts is
 
       entry Unblock_Interrupt (Interrupt : Interrupt_ID);
 
-      entry Ignore_Interrupt (Interrupt : Interrupt_ID);
-
-      entry Unignore_Interrupt (Interrupt : Interrupt_ID);
-
       pragma Interrupt_Priority (System.Interrupt_Priority'Last);
    end Interrupt_Manager;
 
@@ -168,10 +164,6 @@ package body System.Interrupts is
 
    Blocked : array (Interrupt_ID'Range) of Boolean := [others => False];
    pragma Atomic_Components (Blocked);
-   --  True iff the corresponding interrupt is blocked in the process level
-
-   Ignored : array (Interrupt_ID'Range) of Boolean := [others => False];
-   pragma Atomic_Components (Ignored);
    --  True iff the corresponding interrupt is blocked in the process level
 
    Last_Unblocker : array (Interrupt_ID'Range) of Task_Id :=
@@ -423,20 +415,6 @@ package body System.Interrupts is
    end Has_Interrupt_Or_Attach_Handler;
 
    ----------------------
-   -- Ignore_Interrupt --
-   ----------------------
-
-   procedure Ignore_Interrupt (Interrupt : Interrupt_ID) is
-   begin
-      if Is_Reserved (Interrupt) then
-         raise Program_Error with
-           "interrupt" & Interrupt_ID'Image (Interrupt) & " is reserved";
-      end if;
-
-      Interrupt_Manager.Ignore_Interrupt (Interrupt);
-   end Ignore_Interrupt;
-
-   ----------------------
    -- Install_Handlers --
    ----------------------
 
@@ -520,20 +498,6 @@ package body System.Interrupts is
 
       return User_Handler (Interrupt).H /= null;
    end Is_Handler_Attached;
-
-   ----------------
-   -- Is_Ignored --
-   ----------------
-
-   function Is_Ignored (Interrupt : Interrupt_ID) return Boolean is
-   begin
-      if Is_Reserved (Interrupt) then
-         raise Program_Error with
-           "interrupt" & Interrupt_ID'Image (Interrupt) & " is reserved";
-      end if;
-
-      return Ignored (Interrupt);
-   end Is_Ignored;
 
    -------------------
    -- Is_Registered --
@@ -647,20 +611,6 @@ package body System.Interrupts is
 
       return Last_Unblocker (Interrupt);
    end Unblocked_By;
-
-   ------------------------
-   -- Unignore_Interrupt --
-   ------------------------
-
-   procedure Unignore_Interrupt (Interrupt : Interrupt_ID) is
-   begin
-      if Is_Reserved (Interrupt) then
-         raise Program_Error with
-           "interrupt" & Interrupt_ID'Image (Interrupt) & " is reserved";
-      end if;
-
-      Interrupt_Manager.Unignore_Interrupt (Interrupt);
-   end Unignore_Interrupt;
 
    -----------------------
    -- Interrupt_Manager --
@@ -816,11 +766,6 @@ package body System.Interrupts is
               "trying to detach a static interrupt handler";
          end if;
 
-         --  The interrupt should no longer be ignored if
-         --  it was ever ignored.
-
-         Ignored (Interrupt) := False;
-
          Old_Handler := User_Handler (Interrupt).H;
 
          --  The new handler
@@ -879,11 +824,6 @@ package body System.Interrupts is
                    "trying to attach procedure without " & "Interrupt_Handler";
             end if;
          end if;
-
-         --  The interrupt should no longer be ignored if
-         --  it was ever ignored.
-
-         Ignored (Interrupt) := False;
 
          --  Save the old handler
 
@@ -1036,10 +976,6 @@ package body System.Interrupts is
                        "a binding for this interrupt is already present";
                   end if;
 
-                  --  The interrupt should no longer be ignored if
-                  --  it was ever ignored.
-
-                  Ignored (Interrupt) := False;
                   User_Entry (Interrupt) := Entry_Assoc'(T => T, E => E);
 
                   --  Indicate the attachment of Interrupt Entry in ATCB.
@@ -1073,11 +1009,6 @@ package body System.Interrupts is
                   for J in Interrupt_ID'Range loop
                      if not Is_Reserved (J) then
                         if User_Entry (J).T = T then
-
-                           --  The interrupt should no longer be ignored if
-                           --  it was ever ignored.
-
-                           Ignored (J) := False;
                            User_Entry (J) := Entry_Assoc'
                              (T => Null_Task, E => Null_Task_Entry);
                            Unbind_Handler (J);
@@ -1154,54 +1085,6 @@ package body System.Interrupts is
                        Interrupt_Server_Blocked_Interrupt_Sleep);
                   end if;
                end Unblock_Interrupt;
-
-            or
-               accept Ignore_Interrupt (Interrupt : Interrupt_ID) do
-                  if Ignored (Interrupt) then
-                     return;
-                  end if;
-
-                  Ignored (Interrupt) := True;
-
-                  --  If there is a handler associated with the Interrupt,
-                  --  detach it first. In this way we make sure that the
-                  --  Server_Task is not on sigwait. This is legal since
-                  --  Unignore_Interrupt is to install the default action.
-
-                  if User_Handler (Interrupt).H /= null then
-                     Unprotected_Detach_Handler
-                       (Interrupt => Interrupt, Static => True);
-
-                  elsif User_Entry (Interrupt).T /= Null_Task then
-                     User_Entry (Interrupt) := Entry_Assoc'
-                       (T => Null_Task, E => Null_Task_Entry);
-                     Unbind_Handler (Interrupt);
-                  end if;
-
-                  IMOP.Install_Ignore_Action (IMNG.Interrupt_ID (Interrupt));
-               end Ignore_Interrupt;
-
-            or
-               accept Unignore_Interrupt (Interrupt : Interrupt_ID) do
-                  Ignored (Interrupt) := False;
-
-                  --  If there is a handler associated with the Interrupt,
-                  --  detach it first. In this way we make sure that the
-                  --  Server_Task is not on sigwait. This is legal since
-                  --  Unignore_Interrupt is to install the default action.
-
-                  if User_Handler (Interrupt).H /= null then
-                     Unprotected_Detach_Handler
-                       (Interrupt => Interrupt, Static => True);
-
-                  elsif User_Entry (Interrupt).T /= Null_Task then
-                     User_Entry (Interrupt) := Entry_Assoc'
-                       (T => Null_Task, E => Null_Task_Entry);
-                     Unbind_Handler (Interrupt);
-                  end if;
-
-                  IMOP.Install_Default_Action (IMNG.Interrupt_ID (Interrupt));
-               end Unignore_Interrupt;
             end select;
 
          exception

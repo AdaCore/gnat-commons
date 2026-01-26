@@ -147,15 +147,6 @@ package System.Interrupts is
    function Is_Blocked (Interrupt : Interrupt_ID) return Boolean;
    --  Comment needed ???
 
-   procedure Ignore_Interrupt (Interrupt : Interrupt_ID);
-   --  Set the sigaction for the interrupt to SIG_IGN
-
-   procedure Unignore_Interrupt (Interrupt : Interrupt_ID);
-   --  Comment needed ???
-
-   function Is_Ignored (Interrupt : Interrupt_ID) return Boolean;
-   --  Comment needed ???
-
    --  Note : Direct calls to sigaction, sigprocmask, thr_sigsetmask, or any
    --  other low-level interface that changes the signal action or signal mask
    --  needs careful thought.

@@ -175,16 +175,6 @@ package body System.Interrupts is
       end if;
    end Is_Handler_Attached;
 
-   ----------------
-   -- Is_Ignored --
-   ----------------
-
-   function Is_Ignored (Interrupt : Interrupt_ID) return Boolean is
-   begin
-      raise Program_Error;
-      return False;
-   end Is_Ignored;
-
    ------------------
    -- Unblocked_By --
    ------------------
@@ -194,24 +184,6 @@ package body System.Interrupts is
       raise Program_Error;
       return Null_Task;
    end Unblocked_By;
-
-   ----------------------
-   -- Ignore_Interrupt --
-   ----------------------
-
-   procedure Ignore_Interrupt (Interrupt : Interrupt_ID) is
-   begin
-      raise Program_Error;
-   end Ignore_Interrupt;
-
-   ------------------------
-   -- Unignore_Interrupt --
-   ------------------------
-
-   procedure Unignore_Interrupt (Interrupt : Interrupt_ID) is
-   begin
-      raise Program_Error;
-   end Unignore_Interrupt;
 
    -------------------------------------
    -- Has_Interrupt_Or_Attach_Handler --

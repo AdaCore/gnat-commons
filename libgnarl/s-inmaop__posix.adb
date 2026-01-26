@@ -157,17 +157,6 @@ package body System.Interrupt_Management.Operations is
       pragma Assert (Result = 0);
    end Install_Default_Action;
 
-   ---------------------------
-   -- Install_Ignore_Action --
-   ---------------------------
-
-   procedure Install_Ignore_Action (Interrupt : Interrupt_ID) is
-      Result : Interfaces.C.int;
-   begin
-      Result := sigaction (Signal (Interrupt), Ignore_Action'Access, null);
-      pragma Assert (Result = 0);
-   end Install_Ignore_Action;
-
    -------------------------
    -- Fill_Interrupt_Mask --
    -------------------------
