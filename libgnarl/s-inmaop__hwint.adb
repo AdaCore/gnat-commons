@@ -135,6 +135,18 @@ package body System.Interrupt_Management.Operations is
          "Install_Default_Action unimplemented");
    end Install_Default_Action;
 
+   ---------------------------
+   -- Install_Ignore_Action --
+   ---------------------------
+
+   procedure Install_Ignore_Action (Interrupt : Interrupt_ID) is
+      pragma Unreferenced (Interrupt);
+   begin
+      Raise_Exception
+        (Program_Error'Identity,
+         "Install_Ignore_Action unimplemented");
+   end Install_Ignore_Action;
+
    -------------------------
    -- Fill_Interrupt_Mask --
    -------------------------

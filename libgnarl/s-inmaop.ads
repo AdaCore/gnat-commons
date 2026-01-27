@@ -62,6 +62,10 @@ package System.Interrupt_Management.Operations is
    pragma Inline (Install_Default_Action);
    --  Set the sigaction of the Interrupt to default (SIG_DFL)
 
+   procedure Install_Ignore_Action (Interrupt : Interrupt_ID);
+   pragma Inline (Install_Ignore_Action);
+   --  Set the sigaction of the Interrupt to ignore (SIG_IGN)
+
    procedure Fill_Interrupt_Mask (Mask : access Interrupt_Mask);
    pragma Inline (Fill_Interrupt_Mask);
    --  Get a Interrupt_Mask with all the interrupt masked

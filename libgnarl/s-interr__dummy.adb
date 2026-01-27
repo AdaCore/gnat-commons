@@ -163,6 +163,15 @@ package body System.Interrupts is
    end Has_Interrupt_Or_Attach_Handler;
 
    ----------------------
+   -- Ignore_Interrupt --
+   ----------------------
+
+   procedure Ignore_Interrupt (Interrupt : Interrupt_ID) is
+   begin
+      Unimplemented;
+   end Ignore_Interrupt;
+
+   ----------------------
    -- Install_Handlers --
    ----------------------
 
@@ -216,6 +225,16 @@ package body System.Interrupts is
       return True;
    end Is_Handler_Attached;
 
+   ----------------
+   -- Is_Ignored --
+   ----------------
+
+   function Is_Ignored (Interrupt : Interrupt_ID) return Boolean is
+   begin
+      Unimplemented;
+      return True;
+   end Is_Ignored;
+
    -----------------
    -- Is_Reserved --
    -----------------
@@ -266,6 +285,15 @@ package body System.Interrupts is
       Unimplemented;
       return null;
    end Unblocked_By;
+
+   ------------------------
+   -- Unignore_Interrupt --
+   ------------------------
+
+   procedure Unignore_Interrupt (Interrupt : Interrupt_ID) is
+   begin
+      Unimplemented;
+   end Unignore_Interrupt;
 
    -------------------
    -- Unimplemented; --
