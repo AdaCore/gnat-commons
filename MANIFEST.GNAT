@@ -510,8 +510,6 @@ targparm.adb
 targparm.ads
 tbuild.adb
 tbuild.ads
-tempdir.adb
-tempdir.ads
 treepr.adb
 treepr.ads
 ttypes.ads
