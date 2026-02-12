@@ -543,6 +543,7 @@ widechar.adb
 widechar.ads
 xleaps.adb
 xoscons.adb
+xsintnam.sed
 xsnamest.adb
 xspack.py
 xutil.adb
