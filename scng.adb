@@ -1841,9 +1841,17 @@ package body Scng is
             --  In Ada 2022, a target name (i.e. @) is a valid prefix of an
             --  attribute, and functions like a name.
 
-            if Prev_Token in Tok_All | Tok_At_Sign | Tok_Delta | Tok_Digits |
-              Tok_Identifier | Tok_Project | Tok_Right_Paren |
-              Tok_Right_Bracket | Token_Class_Literal
+            if Prev_Token in Tok_Access
+                           | Tok_All
+                           | Tok_At_Sign
+                           | Tok_Delta
+                           | Tok_Digits
+                           | Tok_Identifier
+                           | Tok_Null
+                           | Tok_Project
+                           | Tok_Right_Bracket
+                           | Tok_Right_Paren
+                           | Token_Class_Literal
             then
                Token := Tok_Apostrophe;
 
