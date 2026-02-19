@@ -320,17 +320,18 @@ package Sem_Aux is
    function Is_Inherently_Limited_Type (Ent : Entity_Id) return Boolean;
    --  Ent is any entity. True if and only if Ent is a type such that objects
    --  of type Ent must be built in place because of RM 7.6 (17.2/3).
-   --  This is a strictly weaker predicate than Is_Immutably_Limited_Type
-   --  above, that is to say that Is_Immutably_Limited_Type (E) is always True
-   --  when Is_Inherently_Limited_Type (E) is True, but there are entities E
-   --  for which Is_Inherently_Limited_Type (E) is True and
-   --  Is_Immutably_Limited_Type (E) is False. An example is T2 in:
+   --
+   --  Note that Is_Immutably_Limited_Type => Is_Inherently_Limited_Type holds,
+   --  but the reverse implication doesn't. For example with
    --
    --     type T1 is limited null record;
    --
    --     type T2 is record
    --        C : T1;
    --     end record;
+   --
+   --  Is_Inherently_Limited_Type (T2) = True and
+   --  Is_Immutably_Limited_Type (T2) = False.
 
    function Nearest_Ancestor (Typ : Entity_Id) return Entity_Id;
    --  Given a subtype Typ, this function finds out the nearest ancestor from
