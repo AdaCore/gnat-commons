@@ -28,13 +28,13 @@
 
 pragma Restrictions (No_Elaboration_Code);
 
-with System.Multiprocessors;
 with System.BB.Board_Support;
 with System.BB.Threads;
 with System.BB.Threads.Queues;
 with System.BB.Protection;
 with System.BB.Timing_Events;
 with System.BB.Time;
+with System.BB.Parameters;
 
 package body System.BB.CPU_Primitives.Multiprocessors is
    use System.Multiprocessors;
@@ -43,13 +43,19 @@ package body System.BB.CPU_Primitives.Multiprocessors is
    -- Start_All_CPUs --
    --------------------
 
+   Need_Start : Boolean := System.BB.Parameters.Multiprocessor;
+   --  Flag to ensure Start_All_CPUs is called only once and only when
+   --  multiprocessor support is enabled.
+
    procedure Start_All_CPUs is
    begin
-      --  Nothing to do when there's only one CPU
+      --  Start_All_CPUs executed at most once for multiprocessor
 
-      if System.Multiprocessors.Number_Of_CPUs = 1 then
+      if not Need_Start then
          return;
       end if;
+
+      Need_Start := False;
 
       System.BB.Board_Support.Multiprocessors.Start_All_CPUs;
    end Start_All_CPUs;
