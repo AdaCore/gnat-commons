@@ -37,7 +37,6 @@ with System.BB.Time;
 with System.BB.Parameters;
 
 package body System.BB.CPU_Primitives.Multiprocessors is
-   use System.Multiprocessors;
 
    --------------------
    -- Start_All_CPUs --
