@@ -917,11 +917,6 @@ package body Bindgen is
 
          WBI ("");
 
-         if Command_Line_Args_On_Target and then Command_Line_Used then
-            WBI ("      Environ : System.Address;");
-            WBI ("      pragma Import (Ada, Environ, ""environ"");");
-         end if;
-
          --  Start of processing for Adainit
 
          WBI ("   begin");
@@ -929,10 +924,6 @@ package body Bindgen is
          WBI ("         return;");
          WBI ("      end if;");
          WBI ("      Is_Elaborated := True;");
-
-         if Command_Line_Args_On_Target and then Command_Line_Used then
-            WBI ("      gnat_envp := Environ;");
-         end if;
 
          --  Call System.Elaboration_Allocators.Mark_Start_Of_Elaboration if
          --  restriction No_Standard_Allocators_After_Elaboration is active.
@@ -2144,6 +2135,7 @@ package body Bindgen is
          WBI ("         gnat_argc := argc;");
          WBI ("         gnat_argv := argv;");
          WBI ("      end if;");
+         WBI ("      gnat_envp := envp;");
          WBI ("");
       end if;
 
@@ -2606,9 +2598,6 @@ package body Bindgen is
 
       WBI ("package " & Ada_Main & " is");
 
-      WBI ("   gnat_envp : System.Address;");
-      WBI ("   pragma Import (C, gnat_envp);");
-
       --  Main program case
 
       if Bind_Main_Program then
@@ -2624,10 +2613,12 @@ package body Bindgen is
             WBI ("");
             WBI ("   gnat_argc : Integer;");
             WBI ("   gnat_argv : System.Address;");
+            WBI ("   gnat_envp : System.Address;");
 
             WBI ("");
             WBI ("   pragma Import (C, gnat_argc);");
             WBI ("   pragma Import (C, gnat_argv);");
+            WBI ("   pragma Import (C, gnat_envp);");
          end if;
 
          --  Define exit status if supported by the target. The exit status is
