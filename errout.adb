@@ -221,6 +221,11 @@ package body Errout is
    --    " "     returns "?"
    --    other   trimmed, prefixed and suffixed with "?".
 
+   procedure Write_All_Errors_In_Verbose_Format;
+   --  Emit all error messages in the errors table using the verbose format
+   --  activated by -gnatv where the error line is also printed along with the
+   --  error msg.
+
    -----------------------------------------
    -- Add_Unique_Diagnostics_And_Switches --
    -----------------------------------------
@@ -1922,23 +1927,7 @@ package body Errout is
          Cur := Nxt;
       end loop;
 
-      --  Eliminate any duplicated error messages from the list. This is
-      --  done after the fact to avoid problems with Change_Error_Text.
-
-      Cur := First_Error_Msg;
-      while Cur /= No_Error_Msg loop
-         Nxt := Errors.Table (Cur).Next;
-
-         F := Nxt;
-         while F /= No_Error_Msg
-           and then Errors.Table (F).Sptr.Ptr = Errors.Table (Cur).Sptr.Ptr
-         loop
-            Check_Duplicate_Message (Cur, F);
-            F := Errors.Table (F).Next;
-         end loop;
-
-         Cur := Nxt;
-      end loop;
+      Delete_Duplicate_Errors;
 
       --  Mark any messages suppressed by specific warnings as Deleted
 
@@ -2775,38 +2764,8 @@ package body Errout is
 
       --  Local subprograms
 
-      procedure Emit_Error_Msgs;
-      --  Emit all error messages in the table use the pretty printed format if
-      --  -gnatdF is used otherwise use the brief format.
-
       procedure Write_Header (Sfile : Source_File_Index);
       --  Write header line (compiling or checking given file)
-
-      procedure Write_Max_Errors;
-      --  Write message if max errors reached
-
-      --------------------
-      -- Emit_Error_Msgs --
-      ---------------------
-
-      procedure Emit_Error_Msgs is
-         E : Error_Msg_Id;
-      begin
-         Set_Standard_Error;
-
-         E := First_Error_Msg;
-         while E /= No_Error_Msg loop
-            if not Errors.Table (E).Deleted then
-               Output_Msg_Location (E);
-               Output_Msg_Text (E);
-               Write_Eol;
-            end if;
-
-            E := Errors.Table (E).Next;
-         end loop;
-
-         Set_Standard_Output;
-      end Emit_Error_Msgs;
 
       ------------------
       -- Write_Header --
@@ -2834,30 +2793,6 @@ package body Errout is
             Write_Eol;
          end if;
       end Write_Header;
-
-      ----------------------
-      -- Write_Max_Errors --
-      ----------------------
-
-      procedure Write_Max_Errors is
-      begin
-         if Maximum_Messages /= 0 then
-            if Warnings_Detected >= Maximum_Messages then
-               Set_Standard_Error;
-               Write_Line ("maximum number of warnings output");
-               Write_Line ("any further warnings suppressed");
-               Set_Standard_Output;
-            end if;
-
-            --  If too many errors print message
-
-            if Total_Errors_Detected >= Maximum_Messages then
-               Set_Standard_Error;
-               Write_Line ("fatal error: maximum number of errors detected");
-               Set_Standard_Output;
-            end if;
-         end if;
-      end Write_Max_Errors;
 
       --  Local variables
 
@@ -2969,7 +2904,7 @@ package body Errout is
          elsif Debug_Flag_FF then
             Erroutc.Pretty_Emitter.Print_Error_Messages;
          else
-            Emit_Error_Msgs;
+            Write_All_Errors_In_Brief_Format;
          end if;
       end if;
 
@@ -3139,20 +3074,7 @@ package body Errout is
             Write_Header (Main_Source_File);
          end if;
 
-         E := First_Error_Msg;
-
-         --  Loop through error lines
-
-         while E /= No_Error_Msg loop
-            if Errors.Table (E).Deleted then
-               E := Errors.Table (E).Next;
-            else
-               Write_Eol;
-               Output_Source_Line
-                 (Errors.Table (E).Line, Errors.Table (E).Sfile, True);
-               Output_Error_Msgs (E);
-            end if;
-         end loop;
+         Write_All_Errors_In_Verbose_Format;
       end if;
 
       --  Output error summary if verbose or full list mode
@@ -4505,5 +4427,28 @@ package body Errout is
          return '?' & Warning_Msg_Char & '?';
       end if;
    end Warn_Insertion;
+
+   ----------------------------------------
+   -- Write_All_Errors_In_Verbose_Format --
+   ----------------------------------------
+
+   procedure Write_All_Errors_In_Verbose_Format is
+      E : Error_Msg_Id;
+   begin
+      E := First_Error_Msg;
+
+      --  Loop through error lines
+
+      while E /= No_Error_Msg loop
+         if Errors.Table (E).Deleted then
+            E := Errors.Table (E).Next;
+         else
+            Write_Eol;
+            Output_Source_Line
+               (Errors.Table (E).Line, Errors.Table (E).Sfile, True);
+            Output_Error_Msgs (E);
+         end if;
+      end loop;
+   end Write_All_Errors_In_Verbose_Format;
 
 end Errout;

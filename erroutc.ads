@@ -739,6 +739,10 @@ package Erroutc is
    --  Tag used at the end of warning messages that were converted by
    --  pragma Warning_As_Error.
 
+   procedure Delete_Duplicate_Errors;
+   --  Delete dupleicate error messages from the list. This is
+   --  done after the fact to avoid problems with Change_Error_Text.
+
    procedure Delete_Error_Msg (E : Error_Msg_Id);
    --  Delete an error msg if not already deleted and adjust message count
 
@@ -927,7 +931,13 @@ package Erroutc is
    --  Returns true if a Warning_As_Error pragma matches either the error text
    --  or the warning tag of the message.
 
+   procedure Write_All_Errors_In_Brief_Format;
+   --  Emit all error messages in the errors table using the brief format
+
    procedure Write_Error_Summary;
    --  Write error summary
+
+   procedure Write_Max_Errors;
+   --  Write message if max errors reached
 
 end Erroutc;
