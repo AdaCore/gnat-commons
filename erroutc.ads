@@ -747,6 +747,11 @@ package Erroutc is
    --  including the end points) will be marked as deleted in the error
    --  listing.
 
+   procedure Delete_Error_And_Continuation_Msgs (E : Error_Msg_Id);
+   --  Delete E and all continuations following E and if E was a continuation
+   --  then all of the continuations before it and the non-continuation message
+   --  that it was attached to.
+
    generic
       with function Filter (E : Error_Msg_Id) return Boolean is <>;
    procedure Filter_And_Delete_Errors;

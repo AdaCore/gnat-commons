@@ -329,6 +329,35 @@ package body Erroutc is
       Delete_Errors;
    end Delete_Error_Msgs_In_Range;
 
+   ----------------------------------------
+   -- Delete_Error_And_Continuation_Msgs --
+   ----------------------------------------
+
+   procedure Delete_Error_And_Continuation_Msgs (E : Error_Msg_Id) is
+      F : Error_Msg_Id;
+   begin
+      Delete_Error_Msg (E);
+
+      --  If this is a continuation, delete previous parts of message
+
+      F := E;
+      while Errors.Table (F).Msg_Cont loop
+         F := Errors.Table (F).Prev;
+         exit when F = No_Error_Msg;
+         Delete_Error_Msg (F);
+      end loop;
+
+      --  Delete any following continuations
+
+      F := E;
+      loop
+         F := Errors.Table (F).Next;
+         exit when F = No_Error_Msg;
+         exit when not Errors.Table (F).Msg_Cont;
+         Delete_Error_Msg (F);
+      end loop;
+   end Delete_Error_And_Continuation_Msgs;
+
    -----------
    -- dedit --
    -----------

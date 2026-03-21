@@ -388,19 +388,9 @@ package body Errout is
    --------------------------------------
 
    procedure Delete_Warning_And_Continuations (Msg : Error_Msg_Id) is
-      Id : Error_Msg_Id;
-
    begin
       pragma Assert (not Errors.Table (Msg).Msg_Cont);
-
-      Id := Msg;
-      loop
-         Delete_Error_Msg (Id);
-
-         Id := Errors.Table (Id).Next;
-         exit when Id = No_Error_Msg;
-         exit when not Errors.Table (Id).Msg_Cont;
-      end loop;
+      Delete_Error_And_Continuation_Msgs (Msg);
    end Delete_Warning_And_Continuations;
 
    ------------------
@@ -1901,7 +1891,6 @@ package body Errout is
    procedure Finalize (Last_Call : Boolean) is
       Cur : Error_Msg_Id;
       Nxt : Error_Msg_Id;
-      F   : Error_Msg_Id;
 
       function Warning_Is_Suppressed (E : Error_Msg_Id) return Boolean;
       --  Check if the warning is suppressed in either its posted or original
@@ -1959,26 +1948,7 @@ package body Errout is
             and then not Errors.Table (Cur).Deleted
             and then Warning_Is_Suppressed (Cur)
          then
-            Delete_Error_Msg (Cur);
-
-            --  If this is a continuation, delete previous parts of message
-
-            F := Cur;
-            while Errors.Table (F).Msg_Cont loop
-               F := Errors.Table (F).Prev;
-               exit when F = No_Error_Msg;
-               Delete_Error_Msg (F);
-            end loop;
-
-            --  Delete any following continuations
-
-            F := Cur;
-            loop
-               F := Errors.Table (F).Next;
-               exit when F = No_Error_Msg;
-               exit when not Errors.Table (F).Msg_Cont;
-               Delete_Error_Msg (F);
-            end loop;
+            Delete_Related_Error_Msgs (Cur);
          end if;
 
          Cur := Errors.Table (Cur).Next;
