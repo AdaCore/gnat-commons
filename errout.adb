@@ -101,6 +101,9 @@ package body Errout is
      (Printer : in out SARIF_Printer);
    --  Fill the printer with the unique diagnostic and switch id.
 
+   procedure Delete_Specifically_Suppressed_Warnings;
+   --  Mark any messages suppressed by specific warnings as Deleted
+
    procedure Error_Msg_Internal
      (Msg        : String;
       Span       : Source_Span;
@@ -176,6 +179,9 @@ package body Errout is
    --  association, the flag is further propagated to its parent. This is done
    --  in order to guard against cascaded errors. Note that this call has an
    --  effect for a serious error only.
+
+   procedure Set_Prev_Pointers;
+   --  Set previous pointers for all of the error messages in the error chain
 
    procedure Set_Qualification (N : Nat; E : Entity_Id);
    --  Outputs up to N levels of qualification for the given entity. For
@@ -346,6 +352,45 @@ package body Errout is
          Next_Error_Msg (E_Id);
       end loop;
    end Add_Unique_Diagnostics_And_Switches;
+
+   ---------------------------------------------
+   -- Delete_Specifically_Suppressed_Warnings --
+   ---------------------------------------------
+
+   procedure Delete_Specifically_Suppressed_Warnings is
+      function Warning_Is_Suppressed (E : Error_Msg_Id) return Boolean;
+      --  Check if the warning is suppressed in either its posted or original
+      --  location.
+
+      ---------------------------
+      -- Warning_Is_Suppressed --
+      ---------------------------
+
+      function Warning_Is_Suppressed (E : Error_Msg_Id) return Boolean is
+         CE  : Error_Msg_Object renames Errors.Table (E);
+         Tag : constant String := Get_Warning_Tag (E);
+      begin
+         return
+           Warning_Is_Suppressed (CE.Sptr.Ptr, CE.Text, Tag)
+           or else Warning_Is_Suppressed (CE.Optr.Ptr, CE.Text, Tag);
+      end Warning_Is_Suppressed;
+
+      Cur : Error_Msg_Id := First_Error_Msg;
+
+   --  Start of processing for Delete_Specifically_Suppressed_Warnings
+
+   begin
+      while Cur /= No_Error_Msg loop
+         if Errors.Table (Cur).Kind = Warning
+           and then not Errors.Table (Cur).Deleted
+           and then Warning_Is_Suppressed (Cur)
+         then
+            Delete_Error_And_Continuation_Msgs (Cur);
+         end if;
+
+         Cur := Errors.Table (Cur).Next;
+      end loop;
+   end Delete_Specifically_Suppressed_Warnings;
 
    -----------------------
    -- Change_Error_Text --
@@ -1894,55 +1939,10 @@ package body Errout is
    --------------
 
    procedure Finalize (Last_Call : Boolean) is
-      Cur : Error_Msg_Id;
-      Nxt : Error_Msg_Id;
-
-      function Warning_Is_Suppressed (E : Error_Msg_Id) return Boolean;
-      --  Check if the warning is suppressed in either its posted or original
-      --  location.
-
-      ---------------------------
-      -- Warning_Is_Suppressed --
-      ---------------------------
-
-      function Warning_Is_Suppressed (E : Error_Msg_Id) return Boolean is
-         CE  : Error_Msg_Object renames Errors.Table (E);
-         Tag : constant String := Get_Warning_Tag (E);
-      begin
-         return
-           Warning_Is_Suppressed (CE.Sptr.Ptr, CE.Text, Tag)
-           or else Warning_Is_Suppressed (CE.Optr.Ptr, CE.Text, Tag);
-      end Warning_Is_Suppressed;
-
-   --  Start of processing for Finalize
-
    begin
-      --  Set Prev pointers
-
-      Cur := First_Error_Msg;
-      while Cur /= No_Error_Msg loop
-         Nxt := Errors.Table (Cur).Next;
-         exit when Nxt = No_Error_Msg;
-         Errors.Table (Nxt).Prev := Cur;
-         Cur := Nxt;
-      end loop;
-
+      Set_Prev_Pointers;
       Delete_Duplicate_Errors;
-
-      --  Mark any messages suppressed by specific warnings as Deleted
-
-      Cur := First_Error_Msg;
-      while Cur /= No_Error_Msg loop
-         if Errors.Table (Cur).Kind = Warning
-            and then not Errors.Table (Cur).Deleted
-            and then Warning_Is_Suppressed (Cur)
-         then
-            Delete_Related_Error_Msgs (Cur);
-         end if;
-
-         Cur := Errors.Table (Cur).Next;
-      end loop;
-
+      Delete_Specifically_Suppressed_Warnings;
       Finalize_Called := True;
 
       --  Check consistency of specific warnings (may add warnings). We only
@@ -4110,6 +4110,24 @@ package body Errout is
          end if;
       end if;
    end Set_Posted;
+
+   -----------------------
+   -- Set_Prev_Pointers --
+   -----------------------
+
+   procedure Set_Prev_Pointers is
+      Cur : Error_Msg_Id;
+      Nxt : Error_Msg_Id;
+
+   begin
+      Cur := First_Error_Msg;
+      while Cur /= No_Error_Msg loop
+         Nxt := Errors.Table (Cur).Next;
+         exit when Nxt = No_Error_Msg;
+         Errors.Table (Nxt).Prev := Cur;
+         Cur := Nxt;
+      end loop;
+   end Set_Prev_Pointers;
 
    -----------------------
    -- Set_Qualification --
