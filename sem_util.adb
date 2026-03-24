@@ -31241,6 +31241,79 @@ package body Sem_Util is
       then
          return This_Name;
 
+      --  For anonymous access types we don't want itype names with numeric
+      --  identifiers. Instead, we build our own names based on where those
+      --  anonymous access types are attached.
+
+      elsif Is_Anonymous_Access_Type (E) then
+         declare
+            Context : constant Node_Id := Associated_Node_For_Itype (E);
+            Suffix  : constant String := "__Itype";
+            --  Suffix indicating that we are dealing with an internal type;
+            --  the upper-case letter is to avoid collision with any name that
+            --  comes from source.
+
+            Scop    : Entity_Id;
+            --  The immediate scope of the anonymous access type for which we
+            --  can get a meaninful name.
+         begin
+
+            --  Anonymous types for subprogram parameters and function result
+            --  types are attached to subprogram specs.
+
+            if Nkind (Context) in N_Subprogram_Specification then
+               Scop := Defining_Unit_Name (Context);
+
+            elsif Nkind (Context) = N_Entry_Declaration then
+               Scop := Defining_Identifier (Context);
+
+            --  Otherwise, they appear in object, record component and array
+            --  declarations.
+
+            elsif Nkind (Context) in N_Object_Declaration
+                                   | N_Component_Declaration
+              or else
+               (Nkind (Context) = N_Full_Type_Declaration
+                 and then Nkind (Type_Definition (Context))
+                            in N_Array_Type_Definition)
+            then
+               Scop := Defining_Identifier (Context);
+            else
+               raise Program_Error;
+            end if;
+
+            --  For subprograms use the subprogram and the parameter as a
+            --  prefix.
+
+            if Is_Subprogram_Or_Entry (Scop) then
+               declare
+                  Formal : Entity_Id;
+               begin
+                  Formal := First_Formal (Scop);
+                  while Present (Formal) loop
+                     if E = Etype (Formal) then
+                        return
+                          Unique_Name (Scop)
+                          & "__" & Get_Name_String (Chars (Formal))
+                          & Suffix;
+                     end if;
+                     Next_Formal (Formal);
+                  end loop;
+               end;
+
+               if E = Etype (Scop) then
+                  return Unique_Name (Scop) & Suffix;
+               else
+                  raise Program_Error;
+               end if;
+
+            --  Otherwise use the context as a prefix
+
+            else
+               return Unique_Name (Scop) & Suffix;
+            end if;
+         end;
+
       elsif Ekind (E) = E_Enumeration_Literal then
          return Unique_Name (Etype (E)) & "__" & This_Name;
 
