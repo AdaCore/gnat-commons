@@ -107,6 +107,12 @@ package body System.Secondary_Stack is
          Padding := Alignment;
       end if;
 
+      --  Raise Storage_Error if the size has overflowed
+
+      if Storage_Size < 0 then
+         raise Storage_Error;
+      end if;
+
       --  Round up Storage_Size (plus the needed padding in case of
       --  over-alignment) to the nearest multiple of the max alignment value
       --  for the target to ensure efficient access and that the next available
