@@ -139,6 +139,11 @@ package body System.Secondary_Stack is
       Aligned_Top : SS_Ptr;
 
    begin
+      --  Raise Storage_Error if the size has overflowed
+
+      if Storage_Size < 0 then
+         raise Storage_Error;
+      end if;
 
       --  Check that Adjusted_Top does not overflow SS_Ptr
 
