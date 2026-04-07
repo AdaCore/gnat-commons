@@ -315,8 +315,7 @@ package Sem_Aux is
    --  Ent is any entity. Returns true if Ent is a limited type (limited
    --  private type, limited interface type, task type, protected type,
    --  composite containing a limited component, or a subtype of any of
-   --  these types). This older routine overlaps with the next ones, this
-   --  should be cleaned up???
+   --  these types).
 
    function Is_Immutably_Limited_Type (Ent : Entity_Id) return Boolean;
    --  Ent is any entity. True if and only if Ent is a type that's immutably
