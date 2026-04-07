@@ -190,15 +190,33 @@ installed, ensure that your environment path is set so that the cross
 compiler for your target takes precedence over other compilers.** If
 building a run-time library fails, this is likely the problem.
 
-
 .. _building:
 
 Building
 --------
 
-Run-time libraries are built using the gprbuild tool, with a primary
-GNAT project file specified as the principle parameter. These primary
-builder project files are named as follows:
+Run-time libraries are built using a build script called :file:`build.py`
+that is located in the runtime directory. It calls gprbuild and takes
+care of building the correct project files.
+
+All the project files are located in the roots of the individual
+subdirectory trees containing the run-time sources and other files for
+each individual run-time library.
+
+For example, to build the Light-Tasking run-time for the :file:`stm32f4`
+target (STM32F4 Discovery kit), we would go to the subdirectory for that
+specific run-time library and then issue the following command:
+
+::
+
+  $ python build.py
+
+The built run-time library is located in the subdirectory tree
+containing the build script.
+
+**Note:** In previous versions of GNAT the runtimes were built by calling
+gprbuild directly. The new script only automates the call to gprbuild,
+however the project structure is still in place:
 
 * For the Embedded and Light-Tasking run-times, the name is
   :file:`ravenscar_build.gpr` for both run-times.
@@ -212,26 +230,15 @@ All the project files are located in the roots of the individual
 subdirectory trees containing the run-time sources and other files for
 each individual run-time library.
 
-For example, to build the Light-Tasking run-time for the :file:`stm32f4`
-target (STM32F4 Discovery kit), we would go to the subdirectory for that
-specific run-time library and then issue the following command:
+You may apply additional gprbuild command-line switches if needed using
+the ``--build-flags`` option, for example to get more detailed output:
 
 ::
 
-  $ gprbuild -P ravenscar_build.gpr
+  $ python build.py --build-flags=-v
 
-The built run-time library is located in the subdirectory tree
-containing the GNAT project file.
-
-You may apply additional gprbuild command-line switches if needed. For
-example, to have gprbuild utilize all processors on your computer to
-build the run-time you would also specify the :switch:`-j0` switch:
-
-::
-
-  $ gprbuild -j0 -P runtime_build.gpr
-
-Refer to the gprbuild documentation for all the switches available.
+These build flags are passed directly to gprbuild. Refer to the
+gprbuild documentation for all the switches available.
 
 As mentioned, various project build options are defined within the project
 files. These options are specified via the ``BUILD`` project scenario variable
@@ -251,21 +258,14 @@ debugging information use:
 
 ::
 
-   $ gprbuild -j0 -P ravenscar_build.gpr -XBUILD=Debug
+   $ python build.py --build-flags=-XBUILD=Debug
 
 Be advised that enabling assertions within the run-time will
 significantly increase the execution and memory overhead. We recommend
 you only enable run-time assertions when requested by AdaCore support.
 
-If you want to remove the build artifacts use the gprclean tool, again
-specifying the primary GNAT project file. In addition, though, apply the
-"-r" switch to clean "recursively" because the primary project
-references other projects. For example:
-
-::
-
-   $ gprclean -r -P ravenscar_build.gpr
-
+If you want to remove the build artifacts you can delete the
+:file:`adalib` and :file:`obj` directories.
 
 .. _choosing_the_location:
 
