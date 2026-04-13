@@ -424,7 +424,7 @@ package body System.BB.Time is
    -------------------
 
    procedure Update_Alarm (Alarm : Time) is
-      Now             : constant Time := Clock;
+      Now             : Time;
       Time_Difference : Time;
 
    begin
@@ -435,6 +435,8 @@ package body System.BB.Time is
       if Parameters.Multiprocessor then
          Lock (Alarm_Lock);
       end if;
+
+      Now := Clock;
 
       if Alarm <= Now then
 
