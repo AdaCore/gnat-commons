@@ -181,14 +181,18 @@ package body System.BB.Interrupts is
          Scheduling_Event_Hook.all;
       end if;
 
-      --  Call tracing event hook for start of interrupt
-
-      System.Tracing_Hooks.Call_Interrupt_Hook
-        (System.Tracing_Hooks.Interrupt_Start, Integer (Id));
-
       --  Store the interrupt being handled
 
       Interrupt_Being_Handled (CPU_Id) := Id;
+
+      --  Call tracing event hook for start of interrupt.
+      --
+      --  The user hooks must be called after Interrupt_Being_Handled is set so
+      --  that stack checking will correctly identify the interrupt stack, if
+      --  stack checking is enabled.
+
+      System.Tracing_Hooks.Call_Interrupt_Hook
+        (System.Tracing_Hooks.Interrupt_Start, Integer (Id));
 
       --  Then, we must set the appropriate software priority corresponding
       --  to the interrupt being handled. It also deals with the appropriate
@@ -235,6 +239,11 @@ package body System.BB.Interrupts is
 
       Threads.Queues.Change_Priority (Self_Id, Caller_Priority);
 
+      --  Call tracing event hook for end of interrupt
+
+      System.Tracing_Hooks.Call_Interrupt_Hook
+        (System.Tracing_Hooks.Interrupt_End, Integer (Id));
+
       --  Restore the interrupt that was being handled previously (if any)
 
       Interrupt_Being_Handled (CPU_Id) := Previous_Int;
@@ -252,11 +261,6 @@ package body System.BB.Interrupts is
       --  be set by Leave_Kernel.
 
       Board_Support.Interrupts.Set_Current_Priority (Caller_Priority);
-
-      --  Call tracing event hook for end of interrupt
-
-      System.Tracing_Hooks.Call_Interrupt_Hook
-        (System.Tracing_Hooks.Interrupt_End, Integer (Id));
 
    end Interrupt_Wrapper;
 
