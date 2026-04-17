@@ -244,6 +244,20 @@ package body System.BB.Interrupts is
       System.Tracing_Hooks.Call_Interrupt_Hook
         (System.Tracing_Hooks.Interrupt_End, Integer (Id));
 
+      --  Call tracing event hook for context switch, if one is needed
+
+      if System.Tracing_Hooks.Tracing_Enabled then
+         if Threads.Queues.Context_Switch_Needed then
+            System.Tracing_Hooks.Call_Task_Hook
+              (Event => System.Tracing_Hooks.Context_Switch_Out,
+               ID    => Threads.Queues.Running_Thread_Table (CPU_Id).all.ATCB);
+
+            System.Tracing_Hooks.Call_Task_Hook
+              (Event => System.Tracing_Hooks.Context_Switch_In,
+               ID    => Threads.Queues.First_Thread_Table (CPU_Id).all.ATCB);
+         end if;
+      end if;
+
       --  Restore the interrupt that was being handled previously (if any)
 
       Interrupt_Being_Handled (CPU_Id) := Previous_Int;
