@@ -100,14 +100,12 @@ package body System.BB.Protection is
          --  Call tracing hooks to notify the context switch
 
          System.Tracing_Hooks.Call_Task_Hook
-            (Event => System.Tracing_Hooks.Context_Switch_Out,
-            ID    =>
-               Threads.Queues.Running_Thread_Table (CPU_Id).all.ATCB);
+           (Event => System.Tracing_Hooks.Context_Switch_Out,
+            ID    => Threads.Queues.Running_Thread_Table (CPU_Id).all'Address);
 
          System.Tracing_Hooks.Call_Task_Hook
-            (Event => System.Tracing_Hooks.Context_Switch_In,
-            ID    =>
-               Threads.Queues.First_Thread_Table (CPU_Id).all.ATCB);
+           (Event => System.Tracing_Hooks.Context_Switch_In,
+            ID    => Threads.Queues.First_Thread_Table (CPU_Id).all'Address);
 
          CPU_Primitives.Context_Switch;
 

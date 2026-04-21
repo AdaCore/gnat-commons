@@ -250,11 +250,13 @@ package body System.BB.Interrupts is
          if Threads.Queues.Context_Switch_Needed then
             System.Tracing_Hooks.Call_Task_Hook
               (Event => System.Tracing_Hooks.Context_Switch_Out,
-               ID    => Threads.Queues.Running_Thread_Table (CPU_Id).all.ATCB);
+               ID    =>
+                 Threads.Queues.Running_Thread_Table (CPU_Id).all'Address);
 
             System.Tracing_Hooks.Call_Task_Hook
               (Event => System.Tracing_Hooks.Context_Switch_In,
-               ID    => Threads.Queues.First_Thread_Table (CPU_Id).all.ATCB);
+               ID    =>
+                 Threads.Queues.First_Thread_Table (CPU_Id).all'Address);
          end if;
       end if;
 
