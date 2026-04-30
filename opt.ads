@@ -94,14 +94,6 @@ package Opt is
    --  Default Ada version if no switch given. The Warnings off is to kill
    --  constant condition warnings.
 
-   Ada_Version : Ada_Version_Type := Ada_Version_Default;
-   --  GNAT
-   --  Current Ada version for compiler, as set by configuration pragmas,
-   --  compiler switches, or implicitly (to Ada_Version_Runtime) when a
-   --  predefined or internal file is compiled.
-
-   --  WARNING: There is a matching C declaration of this variable in fe.h
-
    type GNAT_Extensions_Type is
      (No_Extensions, Core_Extensions, All_Extensions);
    pragma Ordered (GNAT_Extensions_Type);
@@ -113,7 +105,143 @@ package Opt is
    --  so that a test like GNAT_Extensions >= Core_Extensions is legitimate;
    --  prefer the two functions below to comparing directly.
 
-   GNAT_Extensions : GNAT_Extensions_Type := No_Extensions;
+   type External_Casing_Type is (
+     As_Is,       -- External names cased as they appear in the Ada source
+     Uppercase,   -- External names forced to all uppercase letters
+     Lowercase);  -- External names forced to all lowercase letters
+
+   type SPARK_Mode_Type is (None, Off, On);
+   --  Possible legal modes that can be set by aspect/pragma SPARK_Mode, as
+   --  well as the value None, which indicates no such pragma/aspect applies.
+
+   type Flare_Version_Type is (No_Flare, Flare_0_1);
+   pragma Ordered (Flare_Version_Type);
+   --  Effective versions of the Flare language for Flare_Version below.
+   --  No_Flare indicates a regular Ada unit. The values are ordered: this
+   --  order underlies the "at least of that version" legality rules for
+   --  child and dependent units.
+
+   --  The following type is used to save and restore settings of switches in
+   --  Opt that represent the configuration (i.e. result of config pragmas).
+
+   type Config_Switches_Type is record
+      Ada_Version                    : Ada_Version_Type;
+      Ada_Version_Explicit           : Ada_Version_Type;
+      Ada_Version_Pragma             : Node_Id;
+      Assertions_Enabled             : Boolean;
+      Assume_No_Invalid_Values       : Boolean;
+      Check_Float_Overflow           : Boolean;
+      Check_Policy_List              : Node_Id;
+      Default_Pool                   : Node_Id;
+      Default_SSO                    : Character;
+      Dynamic_Elaboration_Checks     : Boolean;
+      Exception_Locations_Suppressed : Boolean;
+      External_Name_Exp_Casing       : External_Casing_Type;
+      External_Name_Imp_Casing       : External_Casing_Type;
+      Fast_Math                      : Boolean;
+      Flare_Pedantic                 : Boolean;
+      Flare_Version                  : Flare_Version_Type;
+      Flare_Version_Pragma           : Node_Id;
+      GNAT_Extensions                : GNAT_Extensions_Type;
+      GNAT_Extensions_Explicit       : GNAT_Extensions_Type;
+      Implicit_Dispatching           : Boolean;
+      Initialize_Scalars             : Boolean;
+      No_Component_Reordering        : Boolean;
+      Optimize_Alignment             : Character;
+      Optimize_Alignment_Local       : Boolean;
+      Persistent_BSS_Mode            : Boolean;
+      Prefix_Exception_Messages      : Boolean;
+      Short_Circuit_And_Or           : Boolean;
+      SPARK_Mode                     : SPARK_Mode_Type;
+      SPARK_Mode_Pragma              : Node_Id;
+      Uneval_Old                     : Character;
+      Use_VADS_Size                  : Boolean;
+      Warnings_As_Errors_Count       : Natural;
+   end record;
+   --  Each component has a corresponding renaming further below where it is
+   --  documented.
+
+   Active_Switches : Config_Switches_Type :=
+     (Ada_Version                    => Ada_Version_Default,
+      Ada_Version_Explicit           => Ada_Version_Default,
+      Ada_Version_Pragma             => Empty,
+      Assertions_Enabled             => False,
+      Assume_No_Invalid_Values       => False,
+      Check_Float_Overflow           => False,
+      Check_Policy_List              => Empty,
+      Default_Pool                   => Empty,
+      Default_SSO                    => ' ',
+      Dynamic_Elaboration_Checks     => False,
+      Exception_Locations_Suppressed => False,
+      External_Name_Exp_Casing       => As_Is,
+      External_Name_Imp_Casing       => Lowercase,
+      Fast_Math                      => False,
+      Flare_Pedantic                 => False,
+      Flare_Version                  => No_Flare,
+      Flare_Version_Pragma           => Empty,
+      GNAT_Extensions                => No_Extensions,
+      GNAT_Extensions_Explicit       => No_Extensions,
+      Implicit_Dispatching           => False,
+      Initialize_Scalars             => False,
+      No_Component_Reordering        => False,
+      Optimize_Alignment             => 'O',
+      Optimize_Alignment_Local       => False,
+      Persistent_BSS_Mode            => False,
+      Prefix_Exception_Messages      => False,
+      Short_Circuit_And_Or           => False,
+      SPARK_Mode                     => None,
+      SPARK_Mode_Pragma              => Empty,
+      Uneval_Old                     => 'E',
+      Use_VADS_Size                  => False,
+      Warnings_As_Errors_Count       => 0);
+
+   Flare_Version_Newest : constant Flare_Version_Type := Flare_0_1;
+   --  GNAT
+   --  Most recent Flare version known to the compiler. This is the effective
+   --  version selected by the version-less pragmas Flare/Flare_Extensions.
+
+   Flare_Version : Flare_Version_Type renames Active_Switches.Flare_Version;
+   --  GNAT
+   --  Effective Flare version of the unit being compiled, as set by the
+   --  activation pragmas Flare, Flare_X_Y, Flare_Extensions and
+   --  Flare_Extensions_X_Y. No_Flare means the unit is regular Ada.
+
+   Flare_Pedantic : Boolean renames Active_Switches.Flare_Pedantic;
+   --  GNAT
+   --  True if the unit being compiled is in pedantic Flare mode (pragma
+   --  Flare), as opposed to extensions mode (pragma Flare_Extensions).
+   --  Meaningful only when Flare_Version /= No_Flare, which is why
+   --  In_Pedantic_Flare_Unit below is the predicate to test rather than this
+   --  flag alone.
+
+   function In_Pedantic_Flare_Unit return Boolean is
+     (Flare_Version /= No_Flare and then Flare_Pedantic);
+   --  True if the unit being compiled is in pedantic Flare mode. Pedantic
+   --  Flare is a subset language, so this is what the places that reject a
+   --  capability of Ada it does not have must test. The corresponding
+   --  question about an already analyzed unit is answered by Lib.Flare_Version
+   --  and Lib.Flare_Pedantic, since by the time another unit is being
+   --  compiled these switches describe that other unit.
+
+   Flare_Version_Pragma : Node_Id renames Active_Switches.Flare_Version_Pragma;
+   --  GNAT
+   --  Reflects the Flare pragma that resulted in setting Flare_Version.
+   --  Used to specialize error messages and to detect multiple Flare
+   --  pragmas applying to the same unit.
+
+   Ada_Version : Ada_Version_Type renames Active_Switches.Ada_Version;
+   --  GNAT
+   --  Current Ada version for compiler, as set by configuration pragmas,
+   --  compiler switches, or implicitly (to Ada_Version_Runtime) when a
+   --  predefined or internal file is compiled.
+
+   function Get_Ada_Version return Ada_Version_Type is
+     (Ada_Version);
+
+   --  WARNING: There is a matching C declaration of this function in fe.h
+
+   GNAT_Extensions : GNAT_Extensions_Type renames
+     Active_Switches.GNAT_Extensions;
    --  GNAT
    --  Level of the GNAT language extensions in effect for the unit being
    --  compiled, as set by -gnatX and -gnatX0, by pragma Extensions_Allowed,
@@ -122,7 +250,8 @@ package Opt is
    --  Ada 2022, so a mode above No_Extensions comes with Ada_Version at
    --  Ada_2022 or later; each place that raises this raises that as well.
 
-   GNAT_Extensions_Explicit : GNAT_Extensions_Type := No_Extensions;
+   GNAT_Extensions_Explicit : GNAT_Extensions_Type renames
+     Active_Switches.GNAT_Extensions_Explicit;
    --  GNAT
    --  Like GNAT_Extensions, but does not get set implicitly for predefined or
    --  internal units, so it reflects the extension level explicitly selected
@@ -145,11 +274,12 @@ package Opt is
    --  True if some but not all GNAT specific language extensions are allowed.
    --  See GNAT RM for details.
 
-   Ada_Version_Pragma : Node_Id := Empty;
+   Ada_Version_Pragma : Node_Id renames Active_Switches.Ada_Version_Pragma;
    --  Reflects the Ada_xxx pragma that resulted in setting Ada_Version. Used
    --  to specialize error messages complaining about the Ada version in use.
 
-   Ada_Version_Explicit : Ada_Version_Type := Ada_Version_Default;
+   Ada_Version_Explicit : Ada_Version_Type renames
+     Active_Switches.Ada_Version_Explicit;
    --  GNAT
    --  Like Ada_Version, but does not get set implicitly for predefined or
    --  internal units, so it reflects the Ada version explicitly set using
@@ -187,47 +317,6 @@ package Opt is
    --  not Ada_Version_Explicit) when compiling predefined or internal units.
    --  The runtime is compiled with all the GNAT extensions as well; that half
    --  of its language mode is GNAT_Extensions_Runtime above.
-
-   type Flare_Version_Type is (No_Flare, Flare_0_1);
-   pragma Ordered (Flare_Version_Type);
-   --  Effective versions of the Flare language for Flare_Version below.
-   --  No_Flare indicates a regular Ada unit. The values are ordered: this
-   --  order underlies the "at least of that version" legality rules for
-   --  child and dependent units.
-
-   Flare_Version_Newest : constant Flare_Version_Type := Flare_0_1;
-   --  GNAT
-   --  Most recent Flare version known to the compiler. This is the effective
-   --  version selected by the version-less pragmas Flare/Flare_Extensions.
-
-   Flare_Version : Flare_Version_Type := No_Flare;
-   --  GNAT
-   --  Effective Flare version of the unit being compiled, as set by the
-   --  activation pragmas Flare, Flare_X_Y, Flare_Extensions and
-   --  Flare_Extensions_X_Y. No_Flare means the unit is regular Ada.
-
-   Flare_Pedantic : Boolean := False;
-   --  GNAT
-   --  True if the unit being compiled is in pedantic Flare mode (pragma
-   --  Flare), as opposed to extensions mode (pragma Flare_Extensions).
-   --  Meaningful only when Flare_Version /= No_Flare, which is why
-   --  In_Pedantic_Flare_Unit below is the predicate to test rather than this
-   --  flag alone.
-
-   function In_Pedantic_Flare_Unit return Boolean is
-     (Flare_Version /= No_Flare and then Flare_Pedantic);
-   --  True if the unit being compiled is in pedantic Flare mode. Pedantic
-   --  Flare is a subset language, so this is what the places that reject a
-   --  capability of Ada it does not have must test. The corresponding
-   --  question about an already analyzed unit is answered by Lib.Flare_Version
-   --  and Lib.Flare_Pedantic, since by the time another unit is being
-   --  compiled these switches describe that other unit.
-
-   Flare_Version_Pragma : Node_Id := Empty;
-   --  GNAT
-   --  Reflects the Flare pragma that resulted in setting Flare_Version.
-   --  Used to specialize error messages and to detect multiple Flare
-   --  pragmas applying to the same unit.
 
    Ada_Final_Suffix : constant String := "final";
    Ada_Final_Name   : String_Ptr := new String'("ada" & Ada_Final_Suffix);
@@ -284,14 +373,15 @@ package Opt is
    --  Set to non-null when Bind_Alternate_Main_Name is True. This value
    --  is modified as needed by Gnatbind.Scan_Bind_Arg.
 
-   Assertions_Enabled : Boolean := False;
+   Assertions_Enabled : Boolean renames Active_Switches.Assertions_Enabled;
    --  GNAT
    --  Indicates default policy (True = Check, False = Ignore) to be applied
    --  to all assertion aspects and pragmas, and to pragma Debug, if there is
    --  no overriding Assertion_Policy, Check_Policy, or Debug_Policy pragma.
    --  Set True by use of -gnata.
 
-   Assume_No_Invalid_Values : Boolean := False;
+   Assume_No_Invalid_Values : Boolean renames
+     Active_Switches.Assume_No_Invalid_Values;
    --  GNAT Normally, in accordance with (RM 13.9.1 (9-11)) the front end
    --  assumes that values could have invalid representations, unless it can
    --  prove that the values are valid. If this switch is set (by -gnatB or
@@ -371,7 +461,7 @@ package Opt is
    --  GNATBIND
    --  Set to False if switch -k is set.
 
-   Check_Float_Overflow : Boolean := False;
+   Check_Float_Overflow : Boolean renames Active_Switches.Check_Float_Overflow;
    --  GNAT
    --  Set to True to check that operations on predefined unconstrained float
    --  types (e.g. Float, Long_Float) do not overflow and generate infinities
@@ -392,7 +482,7 @@ package Opt is
    --  GNATBIND
    --  Set to True to do checks only, no output of binder file
 
-   Check_Policy_List : Node_Id := Empty;
+   Check_Policy_List : Node_Id renames Active_Switches.Check_Policy_List;
    --  GNAT
    --  This points to the list of N_Pragma nodes for Check_Policy pragmas
    --  that are linked through the Next_Pragma fields, with the list being
@@ -501,7 +591,7 @@ package Opt is
 
    --  WARNING: There is a matching C declaration of this variable in fe.h
 
-   Default_Pool : Node_Id := Empty;
+   Default_Pool : Node_Id renames Active_Switches.Default_Pool;
    --  GNAT
    --  Used to record the storage pool name (or null literal) that is the
    --  argument of an applicable pragma Default_Storage_Pool.
@@ -526,7 +616,7 @@ package Opt is
    --  default was set by the binder and the run-time value should be used
    --  instead.
 
-   Default_SSO : Character := ' ';
+   Default_SSO : Character renames Active_Switches.Default_SSO;
    --  GNAT
    --  Set if a pragma Default_Scalar_Storage_Order has been given. The value
    --  of ' ' indicates that no default has been set, otherwise the value is
@@ -582,7 +672,8 @@ package Opt is
    --  Set to True (by -gnatL) to dump source text intermingled with generated
    --  code. Effective only if either of Debug/Print_Generated_Code is true.
 
-   Dynamic_Elaboration_Checks : Boolean := False;
+   Dynamic_Elaboration_Checks : Boolean renames
+     Active_Switches.Dynamic_Elaboration_Checks;
    --  GNAT
    --  Set True for dynamic elaboration checking mode, as set by the -gnatE
    --  switch or by the use of pragma Elaboration_Checks (Dynamic).
@@ -659,12 +750,16 @@ package Opt is
 
    --  WARNING: There is a matching C declaration of this variable in fe.h
 
-   Exception_Locations_Suppressed : Boolean := False;
+   Exception_Locations_Suppressed : Boolean renames
+     Active_Switches.Exception_Locations_Suppressed;
    --  GNAT
    --  Set to True if a Suppress_Exception_Locations configuration pragma is
    --  currently active.
 
-   --  WARNING: There is a matching C declaration of this variable in fe.h
+   function Get_Exception_Locations_Suppressed return Boolean is
+     (Exception_Locations_Suppressed);
+
+   --  WARNING: There is a matching C declaration of this function in fe.h
 
    type Exception_Mechanism_Type is
    --  Determines the kind of mechanism used to handle exceptions
@@ -707,12 +802,8 @@ package Opt is
    --  Set to True to convert nonbinary modular additions into code
    --  that relies on the front-end expansion of operator Mod.
 
-   type External_Casing_Type is (
-     As_Is,       -- External names cased as they appear in the Ada source
-     Uppercase,   -- External names forced to all uppercase letters
-     Lowercase);  -- External names forced to all lowercase letters
-
-   External_Name_Imp_Casing : External_Casing_Type := Lowercase;
+   External_Name_Imp_Casing : External_Casing_Type renames
+     Active_Switches.External_Name_Imp_Casing;
    --  GNAT
    --  The setting of this flag determines the casing of external names
    --  when the name is implicitly derived from an entity name (i.e. either
@@ -721,7 +812,8 @@ package Opt is
    --  identifier. The As_Is setting is not permitted here (since this would
    --  create Ada source programs that were case sensitive).
 
-   External_Name_Exp_Casing : External_Casing_Type := As_Is;
+   External_Name_Exp_Casing : External_Casing_Type renames
+     Active_Switches.External_Name_Exp_Casing;
    --  GNAT
    --  The setting of this flag determines the casing of an external name
    --  specified explicitly with a string literal. As_Is means the string
@@ -739,7 +831,7 @@ package Opt is
    --  When True (set by gnatmake switch -x), allow compilation of sources
    --  that are not part of any project file.
 
-   Fast_Math : Boolean := False;
+   Fast_Math : Boolean renames Active_Switches.Fast_Math;
    --  GNAT
    --  Indicates the current setting of Fast_Math mode, as set by the use
    --  of a Fast_Math pragma (set True by Fast_Math (On)).
@@ -941,7 +1033,7 @@ package Opt is
    --  use of -gnateu, causing subsequent unrecognized switches to result in
    --  a warning rather than an error.
 
-   Implicit_Dispatching : Boolean := False;
+   Implicit_Dispatching : Boolean renames Active_Switches.Implicit_Dispatching;
    --  GNAT
    --  This is the value of the setting that is set by the pragma
    --  Default_Dispatching_Calls.
@@ -952,7 +1044,7 @@ package Opt is
    --  allowed to cause implicit packing instead of generating an error
    --  message. Set by use of pragma Implicit_Packing.
 
-   Initialize_Scalars : Boolean := False;
+   Initialize_Scalars : Boolean renames Active_Switches.Initialize_Scalars;
    --  GNAT
    --  Set True if a pragma Initialize_Scalars applies to the current unit.
 
@@ -1201,7 +1293,8 @@ package Opt is
    --  GNATNAME
    --  Do not create backup copies of project files. Set by switch --no-backup.
 
-   No_Component_Reordering : Boolean := False;
+   No_Component_Reordering : Boolean renames
+     Active_Switches.No_Component_Reordering;
    --  GNAT
    --  Set True if pragma No_Component_Reordering with no parameter encountered
 
@@ -1298,12 +1391,13 @@ package Opt is
    --  Check_Semantics after generating an error message. This is an ordered
    --  type with the semantics that each value does more than the previous one.
 
-   Optimize_Alignment : Character := 'O';
+   Optimize_Alignment : Character renames Active_Switches.Optimize_Alignment;
    --  GNAT
    --  Setting of Optimize_Alignment, set to T/S/O for time/space/off. Can
    --  be modified by use of pragma Optimize_Alignment.
 
-   Optimize_Alignment_Local : Boolean := False;
+   Optimize_Alignment_Local : Boolean renames
+     Active_Switches.Optimize_Alignment_Local;
    --  GNAT
    --  Set True if Optimize_Alignment mode is set by a local configuration
    --  pragma that overrides the gnat.adc (or other configuration file) default
@@ -1363,7 +1457,7 @@ package Opt is
    --  is used for inconsistency error messages. A value of System_Location is
    --  used if the policy is set in package System.
 
-   Persistent_BSS_Mode : Boolean := False;
+   Persistent_BSS_Mode : Boolean renames Active_Switches.Persistent_BSS_Mode;
    --  GNAT
    --  True if a Persistent_BSS configuration pragma is in effect, causing
    --  potentially persistent data to be placed in the persistent_bss section.
@@ -1372,7 +1466,8 @@ package Opt is
    --  GNATBIND
    --  True if pessimistic elaboration order is to be chosen (-p switch set)
 
-   Prefix_Exception_Messages : Boolean := False;
+   Prefix_Exception_Messages : Boolean renames
+     Active_Switches.Prefix_Exception_Messages;
    --  GNAT
    --  Set True to prefix exception messages with entity-name:
 
@@ -1510,7 +1605,7 @@ package Opt is
    --  for GNATBIND and to False when using the -static option. The value of
    --  this flag is set by Gnatbind.Scan_Bind_Arg.
 
-   Short_Circuit_And_Or : Boolean := False;
+   Short_Circuit_And_Or : Boolean renames Active_Switches.Short_Circuit_And_Or;
    --  GNAT
    --  Set True if a pragma Short_Circuit_And_Or applies to the current unit.
    --  This says only that the pragma was given; it is not the predicate to
@@ -1536,15 +1631,11 @@ package Opt is
    --  it back would have to leave an explicit pragma Short_Circuit_And_Or
    --  standing. Deriving the answer removes the question.
 
-   type SPARK_Mode_Type is (None, Off, On);
-   --  Possible legal modes that can be set by aspect/pragma SPARK_Mode, as
-   --  well as the value None, which indicates no such pragma/aspect applies.
-
-   SPARK_Mode : SPARK_Mode_Type := None;
+   SPARK_Mode : SPARK_Mode_Type renames Active_Switches.SPARK_Mode;
    --  GNAT
    --  Current SPARK mode setting.
 
-   SPARK_Mode_Pragma : Node_Id := Empty;
+   SPARK_Mode_Pragma : Node_Id renames Active_Switches.SPARK_Mode_Pragma;
    --  GNAT
    --  If the current SPARK_Mode (above) was set by a pragma, this records
    --  the pragma that set this mode.
@@ -1721,7 +1812,7 @@ package Opt is
    --  file for the compiler. Indicates that while preprocessing sources,
    --  symbols that are not defined have the value FALSE.
 
-   Uneval_Old : Character := 'E';
+   Uneval_Old : Character renames Active_Switches.Uneval_Old;
    --  GNAT
    --  Set to 'E'/'W'/'A' for use of Error/Warn/Allow in a valid pragma
    --  Unevaluated_Use_Of_Old. Default in the absence of the pragma is 'E'
@@ -1765,7 +1856,7 @@ package Opt is
    --  GNATBIND
    --  True if pragma Linker_Constructor applies to adainit
 
-   Use_VADS_Size : Boolean := False;
+   Use_VADS_Size : Boolean renames Active_Switches.Use_VADS_Size;
    --  GNAT
    --  Set to True if a valid pragma Use_VADS_Size is processed
 
@@ -1862,7 +1953,16 @@ package Opt is
    --  configuration pragma file (but NOT by a local use of a configuration
    --  pragma in a single file).
 
-   Ada_Version_Config : Ada_Version_Type;
+   Config_Switches : Config_Switches_Type :=
+     (Default_Pool                   => Empty,
+      Default_SSO                    => ' ',
+      Dynamic_Elaboration_Checks     => False,
+      Exception_Locations_Suppressed => False,
+      SPARK_Mode                     => None,
+      SPARK_Mode_Pragma              => Empty,
+      others                         => <>);
+
+   Ada_Version_Config : Ada_Version_Type renames Config_Switches.Ada_Version;
    --  GNAT
    --  This is the value of the configuration switch for the Ada 83 mode, as
    --  set by the command line switches -gnat83/95/2005/2012, and possibly
@@ -1872,64 +1972,73 @@ package Opt is
    --  internal and predefined units (which are always compiled in the most up
    --  to date version of Ada).
 
-   Ada_Version_Pragma_Config : Node_Id;
+   Ada_Version_Pragma_Config : Node_Id renames
+     Config_Switches.Ada_Version_Pragma;
    --  This will be set nonempty if it is set by a configuration pragma
 
-   Ada_Version_Explicit_Config : Ada_Version_Type;
+   Ada_Version_Explicit_Config : Ada_Version_Type renames
+     Config_Switches.Ada_Version_Explicit;
    --  GNAT
    --  This is set in the same manner as Ada_Version_Config. The difference is
    --  that the setting of this flag is not ignored for internal and predefined
    --  units, which for some purposes do indeed access this value, regardless
    --  of the fact that they are compiled the most up to date ada version).
 
-   Assertions_Enabled_Config : Boolean;
+   Assertions_Enabled_Config : Boolean renames
+     Config_Switches.Assertions_Enabled;
    --  GNAT
    --  This is the value of the configuration switch for assertions enabled
    --  mode, as possibly set by the command line switch -gnata, and possibly
    --  modified by the use of the configuration pragma Assertion_Policy.
 
-   Assume_No_Invalid_Values_Config : Boolean;
+   Assume_No_Invalid_Values_Config : Boolean renames
+     Config_Switches.Assume_No_Invalid_Values;
    --  GNAT
    --  This is the value of the configuration switch for assuming "no invalid
    --  values enabled" mode, as possibly set by the command line switch
    --  -gnatB, and possibly modified by the use of the configuration pragma
    --  Assume_No_Invalid_Values.
 
-   Check_Float_Overflow_Config : Boolean;
+   Check_Float_Overflow_Config : Boolean renames
+     Config_Switches.Check_Float_Overflow;
    --  GNAT
    --  Set to True to check that operations on predefined unconstrained float
    --  types (e.g. Float, Long_Float) do not overflow and generate infinities
    --  or invalid values. Set by the Check_Float_Overflow pragma, or by use
    --  of the -gnateF switch.
 
-   Check_Policy_List_Config : Node_Id;
+   Check_Policy_List_Config : Node_Id renames
+     Config_Switches.Check_Policy_List;
    --  GNAT
    --  This points to the list of N_Pragma nodes for Check_Policy pragmas
    --  that are linked through the Next_Pragma fields, with the list being
    --  terminated by Empty. The order is most recently processed first. This
    --  list includes only those pragmas in configuration pragma files.
 
-   Default_Pool_Config : Node_Id := Empty;
+   Default_Pool_Config : Node_Id renames Config_Switches.Default_Pool;
    --  GNAT
    --  Same as Default_Pool above, except this is only for Default_Storage_Pool
    --  pragmas that are configuration pragmas.
 
-   Default_SSO_Config : Character := ' ';
+   Default_SSO_Config : Character renames Config_Switches.Default_SSO;
    --  GNAT
    --  Set if a pragma Default_Scalar_Storage_Order appears as a configuration
    --  pragma. A value of ' ' means that no pragma was given, otherwise the
    --  value is 'H' for High_Order_First or 'L' for Low_Order_First.
 
-   Dynamic_Elaboration_Checks_Config : Boolean := False;
+   Dynamic_Elaboration_Checks_Config : Boolean renames
+     Config_Switches.Dynamic_Elaboration_Checks;
    --  GNAT
    --  Set True for dynamic elaboration checking mode, as set by the -gnatE
    --  switch or by the use of pragma Elaboration_Checking (Dynamic).
 
-   Exception_Locations_Suppressed_Config : Boolean := False;
+   Exception_Locations_Suppressed_Config : Boolean renames
+     Config_Switches.Exception_Locations_Suppressed;
    --  GNAT
    --  Set True by use of the configuration pragma Suppress_Exception_Messages
 
-   External_Name_Exp_Casing_Config : External_Casing_Type;
+   External_Name_Exp_Casing_Config : External_Casing_Type renames
+     Config_Switches.External_Name_Exp_Casing;
    --  GNAT
    --  This is the value of the configuration switch that controls casing of
    --  external symbols for which an explicit external name is given. It can be
@@ -1940,7 +2049,8 @@ package Opt is
    --  however that the setting of this flag is ignored for internal and
    --  predefined units (which are always compiled with As_Is mode).
 
-   External_Name_Imp_Casing_Config : External_Casing_Type;
+   External_Name_Imp_Casing_Config : External_Casing_Type renames
+     Config_Switches.External_Name_Imp_Casing;
    --  GNAT
    --  This is the value of the configuration switch that controls casing of
    --  external symbols where the external name is implicitly given. It can be
@@ -1951,14 +2061,15 @@ package Opt is
    --  however that the setting of this flag is ignored for internal and
    --  predefined units (which are always compiled with Lowercase mode).
 
-   Fast_Math_Config : Boolean;
+   Fast_Math_Config : Boolean renames Config_Switches.Fast_Math;
    --  GNAT
    --  This is the value of the configuration switch that controls Fast_Math
    --  mode, as set by a Fast_Math pragma in configuration pragmas. It is
    --  used to set the initial value of Fast_Math at the start of each new
    --  compilation unit.
 
-   Flare_Version_Config : Flare_Version_Type;
+   Flare_Version_Config : Flare_Version_Type renames
+     Config_Switches.Flare_Version;
    --  GNAT
    --  This is the value of the configuration switch for the Flare version,
    --  as possibly set by a Flare pragma in a configuration pragma file. It
@@ -1966,15 +2077,18 @@ package Opt is
    --  analysis of a unit. The setting of this flag is ignored for internal
    --  and predefined units, which are always regular Ada.
 
-   Flare_Pedantic_Config : Boolean;
+   Flare_Pedantic_Config : Boolean renames
+     Config_Switches.Flare_Pedantic;
    --  GNAT
    --  This is set in the same manner as Flare_Version_Config and gives the
    --  initial value of Flare_Pedantic for each unit.
 
-   Flare_Version_Pragma_Config : Node_Id;
+   Flare_Version_Pragma_Config : Node_Id renames
+     Config_Switches.Flare_Version_Pragma;
    --  This will be set nonempty if it is set by a configuration pragma
 
-   GNAT_Extensions_Config : GNAT_Extensions_Type;
+   GNAT_Extensions_Config : GNAT_Extensions_Type renames
+     Config_Switches.GNAT_Extensions;
    --  GNAT
    --  This is the value of the configuration switch for the level of the GNAT
    --  language extensions, as possibly set by an Extensions_Allowed pragma in
@@ -1983,25 +2097,29 @@ package Opt is
    --  flag is ignored for internal and predefined units, which are always
    --  compiled with all the extensions.
 
-   GNAT_Extensions_Explicit_Config : GNAT_Extensions_Type;
+   GNAT_Extensions_Explicit_Config : GNAT_Extensions_Type renames
+     Config_Switches.GNAT_Extensions_Explicit;
    --  GNAT
    --  This is set in the same manner as GNAT_Extensions_Config and gives the
    --  initial value of GNAT_Extensions_Explicit for each unit.
 
-   Implicit_Dispatching_Config : Boolean;
+   Implicit_Dispatching_Config : Boolean renames
+     Config_Switches.Implicit_Dispatching;
    --  GNAT
    --  This is the value of the configuration switch that is set by the pragma
    --  Default_Dispatching_Calls when it's enabled in a configuration pragma
    --  file.
 
-   Initialize_Scalars_Config : Boolean;
+   Initialize_Scalars_Config : Boolean renames
+     Config_Switches.Initialize_Scalars;
    --  GNAT
    --  This is the value of the configuration switch that is set by the
    --  pragma Initialize_Scalars when it appears in the gnat.adc file.
    --  This switch is not set when the pragma appears ahead of a given
    --  unit, so it does not affect the compilation of other units.
 
-   No_Component_Reordering_Config : Boolean;
+   No_Component_Reordering_Config : Boolean renames
+     Config_Switches.No_Component_Reordering;
    --  GNAT
    --  This is the value of the configuration switch that is set by the
    --  pragma No_Component_Reordering when it appears in the gnat.adc file.
@@ -2014,7 +2132,8 @@ package Opt is
    --  Set with switch --no-exit-message. When True, if there are compilation
    --  failures, the builder does not issue an exit error message.
 
-   Optimize_Alignment_Config : Character;
+   Optimize_Alignment_Config : Character renames
+     Config_Switches.Optimize_Alignment;
    --  GNAT
    --  This is the value of the configuration switch that controls the
    --  alignment optimization mode, as set by an Optimize_Alignment pragma.
@@ -2022,7 +2141,8 @@ package Opt is
    --  of each new compilation unit, except that it is always set to 'O' (off)
    --  for internal units.
 
-   Persistent_BSS_Mode_Config : Boolean;
+   Persistent_BSS_Mode_Config : Boolean renames
+     Config_Switches.Persistent_BSS_Mode;
    --  GNAT
    --  This is the value of the configuration switch that controls whether
    --  potentially persistent data is to be placed in the persistent_bss
@@ -2031,29 +2151,32 @@ package Opt is
    --  at the start of each compilation unit, except that it is always
    --  set False for predefined units.
 
-   Prefix_Exception_Messages_Config : Boolean;
+   Prefix_Exception_Messages_Config : Boolean renames
+     Config_Switches.Prefix_Exception_Messages;
    --  The setting of Prefix_Exception_Messages from configuration pragmas
 
-   Short_Circuit_And_Or_Config : Boolean;
+   Short_Circuit_And_Or_Config : Boolean renames
+     Config_Switches.Short_Circuit_And_Or;
    --  GNAT
    --  The setting of Short_Circuit_And_Or from configuration pragmas. It is
    --  used to set the initial value of Short_Circuit_And_Or at the start of
    --  each compilation unit, except that it is always set False for internal
    --  units, which are compiled with the standard Boolean semantics.
 
-   SPARK_Mode_Config : SPARK_Mode_Type := None;
+   SPARK_Mode_Config : SPARK_Mode_Type renames Config_Switches.SPARK_Mode;
    --  GNAT
    --  The setting of SPARK_Mode from configuration pragmas
 
-   SPARK_Mode_Pragma_Config : Node_Id := Empty;
+   SPARK_Mode_Pragma_Config : Node_Id renames
+     Config_Switches.SPARK_Mode_Pragma;
    --  If a SPARK_Mode pragma appeared in the configuration pragmas (setting
    --  SPARK_Mode_Config appropriately), then this points to the N_Pragma node.
 
-   Uneval_Old_Config : Character;
+   Uneval_Old_Config : Character renames Config_Switches.Uneval_Old;
    --  GNAT
    --  The setting of Uneval_Old from configuration pragmas
 
-   Use_VADS_Size_Config : Boolean;
+   Use_VADS_Size_Config : Boolean renames Config_Switches.Use_VADS_Size;
    --  GNAT
    --  This is the value of the configuration switch that controls the use of
    --  VADS_Size instead of Size wherever the attribute Size is used. It can
@@ -2062,9 +2185,6 @@ package Opt is
    --  start of analyzing each unit. Note however that the setting of this flag
    --  is ignored for internal and predefined units (which are always compiled
    --  with the standard Size semantics).
-
-   type Config_Switches_Type is private;
-   --  Type used to save values of the switches set from Config values
 
    procedure Register_Config_Switches;
    --  This procedure is called after processing the gnat.adc file and other
@@ -2150,11 +2270,13 @@ package Opt is
    --  licensed unit to declare this as a Table failed with various elaboration
    --  circularities.
 
-   Warnings_As_Errors_Count : Natural;
+   Warnings_As_Errors_Count : Natural renames
+     Active_Switches.Warnings_As_Errors_Count;
    --  GNAT
    --  Number of entries stored in Warnings_As_Errors table
 
-   Warnings_As_Errors_Count_Config : Natural;
+   Warnings_As_Errors_Count_Config : Natural renames
+     Config_Switches.Warnings_As_Errors_Count;
    --  GNAT
    --  Count of pattern strings stored from Warning_As_Error pragmas
 
@@ -2182,44 +2304,6 @@ package Opt is
    --------------------------
 
 private
-   --  The following type is used to save and restore settings of switches in
-   --  Opt that represent the configuration (i.e. result of config pragmas).
-
-   type Config_Switches_Type is record
-      Ada_Version                    : Ada_Version_Type;
-      Ada_Version_Explicit           : Ada_Version_Type;
-      Ada_Version_Pragma             : Node_Id;
-      Assertions_Enabled             : Boolean;
-      Assume_No_Invalid_Values       : Boolean;
-      Check_Float_Overflow           : Boolean;
-      Check_Policy_List              : Node_Id;
-      Default_Pool                   : Node_Id;
-      Default_SSO                    : Character;
-      Dynamic_Elaboration_Checks     : Boolean;
-      Exception_Locations_Suppressed : Boolean;
-      External_Name_Exp_Casing       : External_Casing_Type;
-      External_Name_Imp_Casing       : External_Casing_Type;
-      Fast_Math                      : Boolean;
-      Flare_Version                  : Flare_Version_Type;
-      Flare_Pedantic                 : Boolean;
-      Flare_Version_Pragma           : Node_Id;
-      GNAT_Extensions                : GNAT_Extensions_Type;
-      GNAT_Extensions_Explicit       : GNAT_Extensions_Type;
-      Implicit_Dispatching           : Boolean;
-      Initialize_Scalars             : Boolean;
-      No_Component_Reordering        : Boolean;
-      Optimize_Alignment             : Character;
-      Optimize_Alignment_Local       : Boolean;
-      Persistent_BSS_Mode            : Boolean;
-      Prefix_Exception_Messages      : Boolean;
-      Short_Circuit_And_Or           : Boolean;
-      SPARK_Mode                     : SPARK_Mode_Type;
-      SPARK_Mode_Pragma              : Node_Id;
-      Uneval_Old                     : Character;
-      Use_VADS_Size                  : Boolean;
-      Warnings_As_Errors_Count       : Natural;
-   end record;
-
    --  The following declarations are for GCC version dependent flags. We do
    --  not let client code in the compiler test GCC_Version directly, but
    --  instead use deferred constants for relevant feature tags.

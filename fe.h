@@ -212,12 +212,12 @@ extern Boolean In_Extended_Main_Code_Unit	(Entity_Id);
 
 /* opt: */
 
-#define Ada_Version			opt__ada_version
+#define Ada_Version			(opt__get_ada_version ())
 #define Back_End_Inlining		opt__back_end_inlining
 #define Debug_Generated_Code		opt__debug_generated_code
 #define Enable_128bit_Types		opt__enable_128bit_types
 #define Exception_Extra_Info		opt__exception_extra_info
-#define Exception_Locations_Suppressed	opt__exception_locations_suppressed
+#define Exception_Locations_Suppressed	(opt__get_exception_locations_suppressed ())
 #define Generate_SCO_Instance_Table	opt__generate_sco_instance_table
 #define GNAT_Mode			opt__gnat_mode
 #define List_Representation_Info	opt__list_representation_info
@@ -233,12 +233,12 @@ typedef enum {
 // use it, we should import the All_Extensions_Allowed and
 // Core_Extensions_Allowed functions.
 
-extern Ada_Version_Type Ada_Version;
+extern Ada_Version_Type opt__get_ada_version (void);
 extern Boolean Back_End_Inlining;
 extern Boolean Debug_Generated_Code;
 extern Boolean Enable_128bit_Types;
 extern Boolean Exception_Extra_Info;
-extern Boolean Exception_Locations_Suppressed;
+extern Boolean opt__get_exception_locations_suppressed (void);
 extern Boolean Generate_SCO_Instance_Table;
 extern Boolean GNAT_Mode;
 extern Int List_Representation_Info;
