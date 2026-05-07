@@ -209,7 +209,17 @@ private
       --  function return, and class-wide stream I/O, the danger of objects
       --  outliving their type declaration can be eliminated (Ada 2005: AI-344)
 
-      Alignment     : Natural;
+      Alignment : Natural;
+      --  Alignment of the type
+
+      Transportable : Boolean;
+      --  Used to check RM E.4(18), set for types that satisfy the requirements
+      --  for being used in remote calls as actuals for classwide formals or as
+      --  return values for classwide functions.
+
+      Needs_Finalization : Boolean;
+      --  Used to dynamically check whether an object is controlled or not
+
       Expanded_Name : Cstring_Ptr;
       External_Tag  : Cstring_Ptr;
       --  Components used to support to the Ada.Tags subprograms in ARM 3.9
@@ -220,14 +230,6 @@ private
       --  string containing its expanded name. GDB has no requirement on a
       --  given position inside the record.
 
-      Transportable : Boolean;
-      --  Used to check RM E.4(18), set for types that satisfy the requirements
-      --  for being used in remote calls as actuals for classwide formals or as
-      --  return values for classwide functions.
-
-      Needs_Finalization : Boolean;
-      --  Used to dynamically check whether an object is controlled or not
-
       Tags_Table : Tag_Table (0 .. Idepth);
       --  Table of ancestor tags. Its size actually depends on the inheritance
       --  depth level of the tagged type.
@@ -235,10 +237,6 @@ private
    --  The components *Access_Level*, *HT_Link*, *Transportable* and
    --  *Needs_Finalization* are not used by this runtime, and are present
    --  only for compatibility with other runtimes.
-   --
-   --  The component *Alignment* contains the alignment of the tagged type.
-   --  The components *Expanded_Name* and *External_Tag* contain a string
-   --  representation of the tag, using a NUL-terminated C convention.
 
    type Type_Specific_Data_Ptr is access all Type_Specific_Data;
    pragma No_Strict_Aliasing (Type_Specific_Data_Ptr);

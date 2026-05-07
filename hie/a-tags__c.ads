@@ -165,16 +165,8 @@ private
       --  function return, and class-wide stream I/O, the danger of objects
       --  outliving their type declaration can be eliminated (Ada 2005: AI-344)
 
-      Alignment     : Natural;
-      Expanded_Name : Cstring_Ptr;
-      External_Tag  : Cstring_Ptr;
-      --  Components used to support to the Ada.Tags subprograms in ARM 3.9
-
-      --  Note: Expanded_Name is referenced by GDB to determine the actual name
-      --  of the tagged type. Its requirements are: 1) it must have this exact
-      --  name, and 2) its contents must point to a C-style Nul terminated
-      --  string containing its expanded name. GDB has no requirement on a
-      --  given position inside the record.
+      Alignment : Natural;
+      --  Alignment of the type
 
       Transportable : Boolean;
       --  Used to check RM E.4(18), set for types that satisfy the requirements
@@ -183,6 +175,16 @@ private
 
       Needs_Finalization : Boolean;
       --  Used to dynamically check whether an object is controlled or not
+
+      Expanded_Name : Cstring_Ptr;
+      External_Tag  : Cstring_Ptr;
+      --  Components used to support the Ada.Tags subprograms in ARM 3.9
+
+      --  Note: Expanded_Name is referenced by GDB to determine the actual name
+      --  of the tagged type. Its requirements are: 1) it must have this exact
+      --  name, and 2) its contents must point to a C-style Nul terminated
+      --  string containing its expanded name. GDB has no requirement on a
+      --  given position inside the record.
 
       Tags_Table : Tag_Table (0 .. Idepth);
       --  Table of ancestor tags. Its size actually depends on the inheritance
