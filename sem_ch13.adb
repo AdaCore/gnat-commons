@@ -10198,11 +10198,11 @@ package body Sem_Ch13 is
                   Dep     : Node_Id;
 
                begin
-                  if not Is_Entity_Name (Expression (Expr))
-                    or else Etype (Expression (Expr)) /= Typ
+                  if not Is_Entity_Name (Expression (Exp))
+                    or else Etype (Expression (Exp)) /= Typ
                   then
                      Error_Msg_N
-                       ("expression must denote subtype", Expression (Expr));
+                       ("expression must denote subtype", Expression (Exp));
                      return False_Range;
                   end if;
 
