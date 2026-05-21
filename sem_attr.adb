@@ -13459,6 +13459,19 @@ package body Sem_Attr is
                Set_Address_Taken (Entity (P));
             end if;
 
+         --------
+         -- At --
+         --------
+
+         --  Do not resolve the prefix, instead wait until the attribute has
+         --  been expanded. The delay ensures that any generated checks or
+         --  temporaries are inserted before the relocated prefix.
+
+         when Attribute_At
+            | Attribute_Loop_Entry
+         =>
+            null;
+
          ------------------
          -- Body_Version --
          ------------------
@@ -13540,13 +13553,7 @@ package body Sem_Attr is
          -- Loop_Entry --
          ----------------
 
-         --  Do not resolve the prefix of Loop_Entry, instead wait until the
-         --  attribute has been expanded (see Expand_Loop_Entry_Attributes).
-         --  The delay ensures that any generated checks or temporaries are
-         --  inserted before the relocated prefix.
-
-         when Attribute_Loop_Entry =>
-            null;
+         --  Processing is shared with At
 
          ----------------
          -- Loop_Index --

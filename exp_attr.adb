@@ -159,6 +159,11 @@ package body Exp_Attr is
    --  a pair of pointers: one to the object, and one to the operations.
    --  This expansion is performed for 'Access and for 'Unrestricted_Access.
 
+   procedure Expand_At_Attribute (N : Node_Id);
+   --  Handle the expansion of attribute 'At by introducing a constant object
+   --  that captures the prefix value at the related label and replacing the
+   --  attribute reference with a reference to that constant.
+
    procedure Expand_Fpt_Attribute
      (N    : Node_Id;
       Pkg  : RE_Id;
@@ -1391,6 +1396,140 @@ package body Exp_Attr is
 
       Set_Etype (N, Typ);
    end Expand_Access_To_Protected_Op;
+
+   -------------------------
+   -- Expand_At_Attribute --
+   -------------------------
+
+   procedure Expand_At_Attribute (N : Node_Id) is
+      Pref      : constant Node_Id    := Prefix (N);
+      Base_Typ  : constant Entity_Id  := Base_Type (Etype (Pref));
+      Exprs     : constant List_Id    := Expressions (N);
+      Loc       : constant Source_Ptr := Sloc (N);
+
+      Decls     : List_Id;
+      Label_Id  : Entity_Id;
+      Label     : Node_Id;
+      Temp_Decl : Node_Id;
+      Temp_Id   : Entity_Id;
+
+   begin
+      --  The following code is a simplified version of how we expand attribute
+      --  Loop_Entry. Notably, the attribute specification doesn't require
+      --  us to use blocks (like for attribute Loop_Entry).
+      --
+      --  And just like for attribute Loop_Entry, we skip validity checks when
+      --  capturing the prefix value, because when expanding the attribute
+      --  reference the validity status of the objects referenced in the
+      --  prefix might be already outdated.
+
+      --  Step 1: Find the related label
+
+      Label_Id := Entity (First (Exprs));
+      Label    := Label_Construct (Parent (Label_Id));
+
+      --  Step 2: Create a constant to capture the value of the prefix at the
+      --  label. We do it like for attribute 'Loop_Entry and not like 'Old,
+      --  i.e. we unconditionally capture the prefix, because it might occur
+      --  inside an if-statement or case-statement, which are not captured by
+      --  the rules about conditional evaluation of 'Old.
+
+      Temp_Id := Make_Temporary (Loc, 'P');
+
+      Decls := New_List;
+
+      --  Preserve the tag of the prefix by offering a specific view of the
+      --  class-wide version of the prefix.
+
+      if Is_Tagged_Type (Base_Typ) then
+         Tagged_Case : declare
+            Aux_Decl : Node_Id;
+            CW_Temp  : Entity_Id;
+            CW_Typ   : Entity_Id;
+
+         begin
+            --  Generate:
+            --    CW_Temp : constant Base_Typ'Class := Base_Typ'Class (Pref);
+
+            CW_Temp := Make_Temporary (Loc, 'T');
+            CW_Typ  := Class_Wide_Type (Base_Typ);
+
+            Aux_Decl :=
+              Make_Object_Declaration (Loc,
+                Defining_Identifier => CW_Temp,
+                Constant_Present    => True,
+                Object_Definition   => New_Occurrence_Of (CW_Typ, Loc),
+                Expression          =>
+                  Convert_To (CW_Typ, Relocate_Node (Pref)));
+            Append_To (Decls, Aux_Decl);
+
+            --  Generate:
+            --    Temp : Base_Typ renames Base_Typ (CW_Temp);
+
+            Temp_Decl :=
+              Make_Object_Renaming_Declaration (Loc,
+                Defining_Identifier => Temp_Id,
+                Subtype_Mark        => New_Occurrence_Of (Base_Typ, Loc),
+                Name                =>
+                  Convert_To (Base_Typ, New_Occurrence_Of (CW_Temp, Loc)));
+            Append_To (Decls, Temp_Decl);
+         end Tagged_Case;
+
+      --  Untagged case
+
+      else
+         Untagged_Case : declare
+            Temp_Expr : Node_Id;
+
+         begin
+            Temp_Expr := Relocate_Node (Pref);
+
+            --  For Etype (Temp_Expr) in some cases we cannot use either
+            --  Etype (Pref) or Base_Typ. So we set Etype (Temp_Expr) to null
+            --  and mark Temp_Expr as requiring analysis. Rather than trying
+            --  to sort out exactly when this is needed, we do it
+            --  unconditionally.
+            --  One case where this is needed is when
+            --     1) Pref is an N_Selected_Component name that
+            --        refers to a component which is subject to a
+            --        discriminant-dependent constraint; and
+            --     2) The prefix of that N_Selected_Component refers to a
+            --        formal parameter with an unconstrained subtype; and
+            --     3) Pref has only been preanalyzed (so that
+            --        Build_Actual_Subtype_Of_Component has not been called
+            --        and Etype (Pref) equals the Etype of the component).
+
+            Set_Etype (Temp_Expr, Empty);
+            Set_Analyzed (Temp_Expr, False);
+
+            --  Generate:
+            --    Temp : constant Base_Typ := Pref;
+
+            Temp_Decl :=
+              Make_Object_Declaration (Loc,
+                Defining_Identifier => Temp_Id,
+                Constant_Present    => True,
+                Object_Definition   => New_Occurrence_Of (Base_Typ, Loc),
+                Expression          => Temp_Expr);
+            Append_To (Decls, Temp_Decl);
+         end Untagged_Case;
+      end if;
+
+      --  Step 3: Analyze all bits
+
+      declare
+         Save_Debug_Flag_MM : constant Boolean := Debug_Flag_MM;
+      begin
+         Debug_Flag_MM := True;
+
+         Insert_List_Before_And_Analyze (Label, Decls);
+
+         Debug_Flag_MM := Save_Debug_Flag_MM;
+      end;
+
+      Rewrite (N, New_Occurrence_Of (Temp_Id, Loc));
+      Analyze (N);
+   end Expand_At_Attribute;
 
    --------------------------
    -- Expand_Fpt_Attribute --
@@ -3661,6 +3800,9 @@ package body Exp_Attr is
       =>
          null;
 
+      when Attribute_At =>
+         Expand_At_Attribute (N);
+
       ---------
       -- Bit --
       ---------
@@ -5846,9 +5988,6 @@ package body Exp_Attr is
             Rewrite (N, New_Occurrence_Of (Iterator, Loc));
             Analyze_And_Resolve (N);
          end;
-
-      when Attribute_At =>
-         Error_Msg_N ("expansion of attribute At is not yet supported", N);
 
       -------------
       -- Machine --
