@@ -2423,6 +2423,13 @@ package body Ch4 is
                then
                   Restore_Scan_State (Scan_State);
                   return True;
+
+               --  "At" is recognised not as an identifier, but as its own
+               --  token, yet it acts as an attribute name.
+
+               elsif Token = Tok_At then
+                  Restore_Scan_State (Scan_State);
+                  return True;
                else
                   Restore_Scan_State (Scan_State);
                   return False;
