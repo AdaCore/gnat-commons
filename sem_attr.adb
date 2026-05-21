@@ -4009,6 +4009,16 @@ package body Sem_Attr is
                then
                   Error_Msg_Sloc := Sloc (Entity (E1));
                   Error_Msg_NE ("!& is not visible at #", N, Entity (Ref));
+
+               --  Prefix shall not contain a 'Loop_Entry reference without an
+               --  explicit loop name.
+
+               elsif Is_Attribute_Loop_Entry (Ref)
+                 and then No (Expressions (Ref))
+               then
+                  Error_Msg_N
+                    ("''Loop_Entry in attribute ''At " &
+                     "must have explicit loop name", Ref);
                end if;
 
                return OK;
@@ -4045,6 +4055,12 @@ package body Sem_Attr is
          begin
             Check_Gotos (Parent (Label_Construct (Parent (Entity (E1)))));
             Check_References (P);
+
+            if Statically_Names_Object (P) then
+               null;
+            elsif Is_Potentially_Unevaluated (P) then
+               Uneval_Old_Msg;
+            end if;
          end;
 
       -----------------------------

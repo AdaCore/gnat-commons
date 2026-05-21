@@ -7182,12 +7182,12 @@ Syntax:
   pragma Unevaluated_Use_Of_Old (Error | Warn | Allow);
 
 
-This pragma controls the processing of attributes Old and Loop_Entry.
+This pragma controls the processing of attributes Old, Loop_Entry and At.
 If either of these attributes is used in a potentially unevaluated
 expression  (e.g. the then or else parts of an if expression), then
 normally this usage is considered illegal if the prefix of the attribute
 is other than an entity name. The language requires this
-behavior for Old, and GNAT copies the same rule for Loop_Entry.
+behavior for Old, and GNAT copies the same rule for Loop_Entry and At.
 
 The reason for this rule is that otherwise, we can have a situation
 where we save the Old value, and this results in an exception, even
