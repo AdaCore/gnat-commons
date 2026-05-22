@@ -32,7 +32,6 @@ with Csets;          use Csets;
 with Einfo.Entities; use Einfo.Entities;
 with Einfo.Utils;    use Einfo.Utils;
 with Nlists;         use Nlists;
-with Opt;            use Opt;
 with Output;         use Output;
 with Sinfo.Nodes;    use Sinfo.Nodes;
 with Sinfo.Utils;    use Sinfo.Utils;
@@ -341,6 +340,13 @@ package body Lib is
    begin
       Units.Table (U).OA_Setting := C;
    end Set_OA_Setting;
+
+   procedure Set_Unit_Ada_Version
+     (U : Unit_Number_Type; V : Ada_Version_Type)
+   is
+   begin
+      Units.Table (U).Ada_Version := V;
+   end Set_Unit_Ada_Version;
 
    procedure Set_Unit_Name (U : Unit_Number_Type; N : Unit_Name_Type) is
       Old_N : constant Unit_Name_Type := Units.Table (U).Unit_Name;
@@ -1312,6 +1318,15 @@ package body Lib is
    begin
       return Unit_Name_Header_Num (Id mod Unit_Name_Table_Size);
    end Unit_Name_Hash;
+
+   ----------------------
+   -- Unit_Ada_Version --
+   ----------------------
+
+   function Unit_Ada_Version (U : Unit_Number_Type) return Ada_Version_Type is
+   begin
+      return Units.Table (U).Ada_Version;
+   end Unit_Ada_Version;
 
    ------------
    -- Unlock --

@@ -5694,6 +5694,7 @@ package body Sem_Ch6 is
                | Name_Put_Image
                | Name_Real_Literal
                | Name_String_Literal
+               | Name_To_String
                | Name_Variable_Indexing
                | Name_Read
                | Name_Input

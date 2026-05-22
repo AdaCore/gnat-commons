@@ -235,11 +235,14 @@ package body Sem_Ch13 is
    --  Returns True for a representation clause/pragma that specifies a
    --  type-related representation (as opposed to operational) aspect.
 
-   procedure New_Put_Image_Subprogram
-     (N    : Node_Id;
-      Ent  : Entity_Id;
-      Subp : Entity_Id);
-   --  Similar to New_Stream_Subprogram, but for the Put_Image attribute
+   procedure New_Imaginal_Subprogram
+     (N       : Node_Id;
+      Ent     : Entity_Id;
+      Subp    : Entity_Id;
+      TSS_Nam : TSS_Name_Type);
+   --  Common implementation for the Put_Image and To_String attribute
+   --  definition clause handlers. TSS_Nam is TSS_Put_Image or TSS_To_String.
+   --  Analogous to New_Stream_Subprogram.
 
    procedure New_Stream_Subprogram
      (N    : Node_Id;
@@ -4223,6 +4226,7 @@ package body Sem_Ch13 is
             | Aspect_Output
             | Aspect_Put_Image
             | Aspect_Read
+            | Aspect_To_String
             | Aspect_Scalar_Storage_Order
             | Aspect_Simple_Storage_Pool
             | Aspect_Size
@@ -6168,7 +6172,9 @@ package body Sem_Ch13 is
       --  Storage_Size for derived task types, but that is also clearly
       --  unintentional.
 
-      procedure Analyze_Put_Image_TSS_Definition;
+      procedure Analyze_Imaginal_TSS_Definition (TSS_Nam : TSS_Name_Type);
+      --  Common processing for 'Put_Image and 'To_String attribute definition
+      --  clauses. TSS_Nam is TSS_Put_Image or TSS_To_String.
 
       procedure Analyze_Stream_TSS_Definition (TSS_Nam : TSS_Name_Type);
       --  Common processing for 'Read, 'Write, 'Input and 'Output attribute
@@ -6182,25 +6188,24 @@ package body Sem_Ch13 is
       --  and Value_Size are considered to conflict, but for compatibility,
       --  this is merely a warning.
 
-      -----------------------------------
-      -- Analyze_Put_Image_TSS_Definition --
-      -----------------------------------
+      --------------------------------------
+      -- Analyze_Imaginal_TSS_Definition --
+      --------------------------------------
 
-      procedure Analyze_Put_Image_TSS_Definition is
-         Subp         : Entity_Id := Empty;
-         Bad_Subp     : Entity_Id := Empty;
-         Err_Node     : Node_Id   := Empty;
-         Is_Attr_Subp : Boolean;
-         I            : Interp_Index;
-         It           : Interp;
-         Pnam         : Entity_Id;
+      procedure Analyze_Imaginal_TSS_Definition (TSS_Nam : TSS_Name_Type) is
+         Subp : Entity_Id := Empty;
+         I    : Interp_Index;
+         It   : Interp;
+         Pnam : Entity_Id;
+
+         Is_To_String : constant Boolean := (TSS_Nam = TSS_To_String);
 
          function Has_Good_Profile
            (Subp   : Entity_Id;
             Report : Boolean := False) return Boolean;
-         --  Return true if the entity is a subprogram with an appropriate
+         --  Return True if the entity is a procedure with an appropriate
          --  profile for the attribute being defined. If result is False and
-         --  Report is True, function emits appropriate error.
+         --  Report is True, the function emits appropriate diagnostics.
 
          ----------------------
          -- Has_Good_Profile --
@@ -6210,8 +6215,7 @@ package body Sem_Ch13 is
            (Subp   : Entity_Id;
             Report : Boolean := False) return Boolean
          is
-            F              : Entity_Id;
-            Typ            : Entity_Id;
+            F : Entity_Id;
 
          begin
             if Ekind (Subp) /= E_Procedure then
@@ -6224,13 +6228,59 @@ package body Sem_Ch13 is
                return False;
             end if;
 
+            --  To_String has a leading formatter parameter
+            --  (Root_Formatter_Type'Class, in out) before the buffer.
+
+            if Is_To_String then
+               if Base_Type (Etype (F))
+                 /= Class_Wide_Type (RTE (RE_Root_Formatter_Type))
+               then
+                  if Report then
+                     Error_Msg_N
+                       ("wrong type for To_String procedure''s "
+                        & "first parameter",
+                        Parameter_Type (Parent (F)));
+                  end if;
+
+                  return False;
+               end if;
+
+               if Parameter_Mode (F) /= E_In_Out_Parameter then
+                  if Report then
+                     Error_Msg_N
+                       ("wrong mode for To_String procedure''s "
+                        & "first parameter",
+                        Parent (F));
+                  end if;
+
+                  return False;
+               end if;
+
+               Next_Formal (F);
+
+               if No (F) then
+                  return False;
+               end if;
+            end if;
+
+            --  Both: buffer parameter (Root_Buffer_Type'Class, in out).
+            --  First parameter for Put_Image; second for To_String.
+
             if Base_Type (Etype (F))
               /= Class_Wide_Type (RTE (RE_Root_Buffer_Type))
             then
                if Report then
-                  Error_Msg_N
-                    ("wrong type for Put_Image procedure''s first parameter",
-                     Parameter_Type (Parent (F)));
+                  if Is_To_String then
+                     Error_Msg_N
+                       ("wrong type for To_String procedure''s "
+                        & "second parameter",
+                        Parameter_Type (Parent (F)));
+                  else
+                     Error_Msg_N
+                       ("wrong type for Put_Image procedure''s "
+                        & "first parameter",
+                        Parameter_Type (Parent (F)));
+                  end if;
                end if;
 
                return False;
@@ -6238,9 +6288,17 @@ package body Sem_Ch13 is
 
             if Parameter_Mode (F) /= E_In_Out_Parameter then
                if Report then
-                  Error_Msg_N
-                    ("wrong mode for Put_Image procedure''s first parameter",
-                     Parent (F));
+                  if Is_To_String then
+                     Error_Msg_N
+                       ("wrong mode for To_String procedure''s "
+                        & "second parameter",
+                        Parent (F));
+                  else
+                     Error_Msg_N
+                       ("wrong mode for Put_Image procedure''s "
+                        & "first parameter",
+                        Parent (F));
+                  end if;
                end if;
 
                return False;
@@ -6248,16 +6306,28 @@ package body Sem_Ch13 is
 
             Next_Formal (F);
 
-            Typ := Etype (F);
+            if No (F) then
+               return False;
+            end if;
 
+            --  Both: value parameter (T, in).
             --  Verify that the prefix of the attribute and the local name for
             --  the type of the formal match.
+            --  Second parameter for Put_Image; third for To_String.
 
-            if Base_Type (Typ) /= Base_Type (Ent) then
+            if Base_Type (Etype (F)) /= Base_Type (Ent) then
                if Report then
-                  Error_Msg_N
-                    ("wrong type for Put_Image procedure''s second parameter",
-                     Parameter_Type (Parent (F)));
+                  if Is_To_String then
+                     Error_Msg_N
+                       ("wrong type for To_String procedure''s "
+                        & "third parameter",
+                        Parameter_Type (Parent (F)));
+                  else
+                     Error_Msg_N
+                       ("wrong type for Put_Image procedure''s "
+                        & "second parameter",
+                        Parameter_Type (Parent (F)));
+                  end if;
                end if;
 
                return False;
@@ -6265,9 +6335,17 @@ package body Sem_Ch13 is
 
             if Parameter_Mode (F) /= E_In_Parameter then
                if Report then
-                  Error_Msg_N
-                    ("wrong mode for Put_Image procedure''s second parameter",
-                     Parent (F));
+                  if Is_To_String then
+                     Error_Msg_N
+                       ("wrong mode for To_String procedure''s "
+                        & "third parameter",
+                        Parent (F));
+                  else
+                     Error_Msg_N
+                       ("wrong mode for Put_Image procedure''s "
+                        & "second parameter",
+                        Parent (F));
+                  end if;
                end if;
 
                return False;
@@ -6280,7 +6358,7 @@ package body Sem_Ch13 is
             return True;
          end Has_Good_Profile;
 
-      --  Start of processing for Analyze_Put_Image_TSS_Definition
+      --  Start of processing for Analyze_Imaginal_TSS_Definition
 
       begin
          if not Is_Type (U_Ent) then
@@ -6290,9 +6368,37 @@ package body Sem_Ch13 is
          elsif not Is_First_Subtype (U_Ent) then
             Error_Msg_N ("local name must be a first subtype", Nam);
             return;
+
+         elsif Is_Interface (U_Ent) then
+            Error_Msg_Name_1 := Attr;
+            Error_Msg_N
+              ("% attribute cannot be specified for interface type", Nam);
+            return;
+
+         --  Slot 17, where To_String's dispatch table entry goes, is
+         --  reserved only in the tag layout of a runtime whose
+         --  System.Tags reflects it (see
+         --  To_String_Predef_Slot_Supported); with an older runtime's
+         --  System.Tags, the dispatch table generated for this tagged
+         --  type (in this unit, not in the runtime) has no room for
+         --  slot 17. Exp_Ch3 already skips generating the default
+         --  primitive on such a runtime, but a user-specified To_String
+         --  on a tagged type needs the same rejection here, since it
+         --  would otherwise try to occupy that same nonexistent slot.
+
+         elsif Is_To_String
+           and then Is_Tagged_Type (U_Ent)
+           and then not To_String_Predef_Slot_Supported
+         then
+            Error_Msg_N
+              ("'To_String cannot be specified for a tagged type; "
+               & "this runtime''s dispatch table layout has no slot "
+               & "for it",
+               Nam);
+            return;
          end if;
 
-         Pnam := TSS (Base_Type (U_Ent), TSS_Put_Image);
+         Pnam := TSS (Base_Type (U_Ent), TSS_Nam);
 
          --  If Pnam is present, it can be either inherited from an ancestor
          --  type (in which case it is legal to redefine it for this type), or
@@ -6301,10 +6407,10 @@ package body Sem_Ch13 is
 
          --  In the first case, it will have been analyzed already, and we can
          --  check that its profile does not match the expected profile for the
-         --  Put_Image attribute of U_Ent. In the second case, either Pnam has
-         --  been analyzed (and has the expected profile), or it has not been
+         --  attribute of U_Ent. In the second case, either Pnam has been
+         --  analyzed (and has the expected profile), or it has not been
          --  analyzed yet (case of a type that has not been frozen yet and for
-         --  which Put_Image has been set using Set_TSS).
+         --  which the attribute has been set using Set_TSS).
 
          if Present (Pnam)
            and then (No (First_Entity (Pnam)) or else Has_Good_Profile (Pnam))
@@ -6321,8 +6427,6 @@ package body Sem_Ch13 is
             if not Is_Overloaded (Expr) then
                if Has_Good_Profile (Entity (Expr), Report => True) then
                   Subp := Entity (Expr);
-               else
-                  Bad_Subp := Entity (Expr);
                end if;
 
             else
@@ -6331,8 +6435,6 @@ package body Sem_Ch13 is
                   if Has_Good_Profile (It.Nam) then
                      Subp := It.Nam;
                      exit;
-                  else
-                     Bad_Subp := It.Nam;
                   end if;
 
                   Get_Next_Interp (I, It);
@@ -6340,38 +6442,23 @@ package body Sem_Ch13 is
             end if;
          end if;
 
-         --  If Expr does not come from source, then the clause must be
-         --  associated with an aspect_specification that was implicitly
-         --  created due to an attribute subprogram. When there are errors
-         --  on such a subprogram, we want to flag errors on the subprogram
-         --  itself rather than the type (which is where the errors would
-         --  end up being placed otherwise), so we set Err_Node accordingly.
-
-         Is_Attr_Subp := not Comes_From_Source (Expr);
-
-         Err_Node := (if not Is_Attr_Subp then Expr
-                      elsif Present (Bad_Subp) then Bad_Subp else Subp);
-
          if Present (Subp) then
             if Is_Abstract_Subprogram (Subp) then
-               Error_Msg_N
-                 ("Put_Image subprogram must not be abstract", Err_Node);
+               Error_Msg_Name_1 := Attr;
+               Error_Msg_N ("% subprogram must not be abstract", Expr);
                return;
             end if;
 
             Set_Entity (Expr, Subp);
             Set_Etype (Expr, Etype (Subp));
 
-            New_Put_Image_Subprogram (N, U_Ent, Subp);
+            New_Imaginal_Subprogram (N, U_Ent, Subp, TSS_Nam);
 
          else
             Error_Msg_Name_1 := Attr;
-            Error_Msg_N
-              ("incorrect "
-               & (if Is_Attr_Subp then "subprogram" else "expression")
-               & " for% attribute", Err_Node);
+            Error_Msg_N ("incorrect expression for% attribute", Expr);
          end if;
-      end Analyze_Put_Image_TSS_Definition;
+      end Analyze_Imaginal_TSS_Definition;
 
       -----------------------------------
       -- Analyze_Stream_TSS_Definition --
@@ -7798,7 +7885,7 @@ package body Sem_Ch13 is
          ---------------
 
          when Attribute_Put_Image =>
-            Analyze_Put_Image_TSS_Definition;
+            Analyze_Imaginal_TSS_Definition (TSS_Put_Image);
 
          ----------
          -- Read --
@@ -8532,6 +8619,15 @@ package body Sem_Ch13 is
                Error_Msg_N ("Stream_Size cannot be given for &", Nam);
             end if;
          end Stream_Size;
+
+         ---------------
+         -- To_String --
+         ---------------
+
+         when Attribute_To_String =>
+            Error_Msg_GNAT_Extension (Feature_To_String, Sloc (N));
+
+            Analyze_Imaginal_TSS_Definition (TSS_To_String);
 
          -----------------------
          -- Variable_Indexing --
@@ -11850,6 +11946,7 @@ package body Sem_Ch13 is
                   | Aspect_Read
                   | Aspect_Write
                   | Aspect_Put_Image
+                  | Aspect_To_String
       then
          Analyze (End_Decl_Expr);
          Check_Overloaded_Name;
@@ -12142,6 +12239,7 @@ package body Sem_Ch13 is
             | Aspect_Output
             | Aspect_Put_Image
             | Aspect_Read
+            | Aspect_To_String
             | Aspect_Warnings
             | Aspect_Write
          =>
@@ -15919,6 +16017,7 @@ package body Sem_Ch13 is
                                       | Attribute_Output
                                       | Attribute_Put_Image
                                       | Attribute_Read
+                                      | Attribute_To_String
                                       | Attribute_Variable_Indexing
                                       | Attribute_Write;
    end Is_Operational_Item;
@@ -16435,22 +16534,26 @@ package body Sem_Ch13 is
       return S;
    end Minimum_Size;
 
-   ------------------------------
-   -- New_Put_Image_Subprogram --
-   ------------------------------
+   ----------------------------
+   -- New_Imaginal_Subprogram --
+   ----------------------------
 
-   procedure New_Put_Image_Subprogram
-     (N     : Node_Id;
-      Ent   : Entity_Id;
-      Subp  : Entity_Id)
+   procedure New_Imaginal_Subprogram
+     (N       : Node_Id;
+      Ent     : Entity_Id;
+      Subp    : Entity_Id;
+      TSS_Nam : TSS_Name_Type)
    is
       Loc       : constant Source_Ptr := Sloc (N);
       Sname     : constant Name_Id    :=
-        Make_TSS_Name (Base_Type (Ent), TSS_Put_Image);
+        Make_TSS_Name (Base_Type (Ent), TSS_Nam);
       Subp_Id   : Entity_Id;
       Subp_Decl : Node_Id;
-      F         : Entity_Id;
+      F1        : Entity_Id;
+      F2        : Entity_Id;
       Etyp      : Entity_Id;
+
+      Is_To_String : constant Boolean := (TSS_Nam = TSS_To_String);
 
       Defer_Declaration : constant Boolean :=
                             Is_Tagged_Type (Ent) or else Is_Private_Type (Ent);
@@ -16478,16 +16581,41 @@ package body Sem_Ch13 is
       begin
          Subp_Id := Make_Defining_Identifier (Loc, Sname);
 
-         --  S : Root_Buffer_Type'Class
+         if Is_To_String then
+            --  F : in out Root_Formatter_Type'Class
 
-         Formals := New_List (
-                      Make_Parameter_Specification (Loc,
-                        Defining_Identifier =>
-                          Make_Defining_Identifier (Loc, Name_S),
-                        In_Present          => True,
-                        Out_Present         => True,
-                        Parameter_Type      =>
-                          New_Occurrence_Of (Etype (F), Loc)));
+            Formals := New_List (
+                         Make_Parameter_Specification (Loc,
+                           Defining_Identifier =>
+                             Make_Defining_Identifier (Loc, Name_F),
+                           In_Present          => True,
+                           Out_Present         => True,
+                           Parameter_Type      =>
+                             New_Occurrence_Of (Etype (F1), Loc)));
+
+            --  S : in out Root_Buffer_Type'Class
+
+            Append_To (Formals,
+              Make_Parameter_Specification (Loc,
+                Defining_Identifier =>
+                  Make_Defining_Identifier (Loc, Name_S),
+                In_Present          => True,
+                Out_Present         => True,
+                Parameter_Type      =>
+                  New_Occurrence_Of (Etype (F2), Loc)));
+
+         else
+            --  S : in out Root_Buffer_Type'Class
+
+            Formals := New_List (
+                         Make_Parameter_Specification (Loc,
+                           Defining_Identifier =>
+                             Make_Defining_Identifier (Loc, Name_S),
+                           In_Present          => True,
+                           Out_Present         => True,
+                           Parameter_Type      =>
+                             New_Occurrence_Of (Etype (F1), Loc)));
+         end if;
 
          --  V : T
 
@@ -16504,12 +16632,17 @@ package body Sem_Ch13 is
          return Spec;
       end Build_Spec;
 
-   --  Start of processing for New_Put_Image_Subprogram
+   --  Start of processing for New_Imaginal_Subprogram
 
    begin
-      F := First_Formal (Subp);
+      F1 := First_Formal (Subp);
 
-      Etyp := Etype (Next_Formal (F));
+      if Is_To_String then
+         F2   := Next_Formal (F1);
+         Etyp := Etype (Next_Formal (F2));
+      else
+         Etyp := Etype (Next_Formal (F1));
+      end if;
 
       --  Prepare subprogram declaration and insert it as an action on the
       --  clause node. The visibility for this entity is used to test for
@@ -16522,7 +16655,7 @@ package body Sem_Ch13 is
              Specification => Build_Spec);
 
       --  For a tagged type, there is always a visible declaration for the
-      --  Put_Image TSS (it is a predefined primitive operation), and the
+      --  imaginal TSS (it is a predefined primitive operation), and the
       --  completion of this declaration occurs at the freeze point, which is
       --  not always visible at places where the attribute definition clause is
       --  visible. So, we create a dummy entity here for the purpose of
@@ -16572,7 +16705,7 @@ package body Sem_Ch13 is
 
          Copy_TSS (Subp_Id, Base_Type (Ent));
       end if;
-   end New_Put_Image_Subprogram;
+   end New_Imaginal_Subprogram;
 
    ---------------------------
    -- New_Stream_Subprogram --

@@ -3177,6 +3177,10 @@ package body Sem_Ch8 is
                      Prim :=
                        Find_Optional_Prim_Op (Prefix_Type, TSS_Put_Image);
 
+                  when Name_To_String =>
+                     Prim :=
+                       Find_Optional_Prim_Op (Prefix_Type, TSS_To_String);
+
                   when others =>
                      Error_Msg_N
                        ("attribute must be a primitive dispatching operation",
@@ -3186,10 +3190,11 @@ package body Sem_Ch8 is
 
                --  If no stream operation was found, and the type is limited,
                --  the user should have defined one. This rule does not apply
-               --  to Put_Image.
+               --  to Put_Image or To_String.
 
                if No (Prim)
                  and then Attribute_Name (Nam) /= Name_Put_Image
+                 and then Attribute_Name (Nam) /= Name_To_String
                then
                   if Is_Limited_Type (Prefix_Type) then
                      Error_Msg_NE
@@ -4711,7 +4716,12 @@ package body Sem_Ch8 is
       --  types of parameters are detected when we analyze the body of the
       --  subprogram that we construct.
 
-      if Form_Num > 2 then
+      --  To_String's procedure form takes three formals (formatter, buffer,
+      --  value); all other renameable attributes take at most two.
+
+      if Form_Num > 2
+        and then not (Aname = Name_To_String and then Form_Num = 3)
+      then
          Error_Msg_N ("too many formals for attribute", N);
 
       --  Error if the attribute reference has expressions that look like
@@ -4753,7 +4763,14 @@ package body Sem_Ch8 is
       --  Case of renaming a function
 
       if Nkind (Spec) = N_Function_Specification then
-         if Is_Procedure_Attribute_Name (Aname) then
+         --  Testing only Is_Procedure_Attribute_Name before generating a
+         --  "can only be renamed as a procedure" error message doesn't work.
+         --  Is_Procedure_Attribute_Name and Is_Function_Attribute_Name are
+         --  both true for a dual-use attribute like To_String.
+
+         if Is_Procedure_Attribute_Name (Aname)
+           and then not Is_Function_Attribute_Name (Aname)
+         then
             Error_Msg_N ("attribute can only be renamed as procedure", Nam);
             return;
          end if;

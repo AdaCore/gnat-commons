@@ -1419,6 +1419,7 @@ package body Exp_Dist is
               and then not
                 (Is_TSS (Current_Primitive, TSS_Deep_Finalize) or else
                  Is_TSS (Current_Primitive, TSS_Put_Image)     or else
+                 Is_TSS (Current_Primitive, TSS_To_String)     or else
                  Is_TSS (Current_Primitive, TSS_Stream_Input)  or else
                  Is_TSS (Current_Primitive, TSS_Stream_Output) or else
                  Is_TSS (Current_Primitive, TSS_Stream_Read)   or else

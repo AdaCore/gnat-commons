@@ -299,10 +299,19 @@ package body Rtsfind is
             raise RE_Not_Available;
          end if;
 
-         --  Check entity is not overloaded, checking for special exceptions
+         --  Check entity is not overloaded, checking for special exceptions.
+         --  Ada.Strings.Text_Formatters' abstract primitives are expected
+         --  to have concrete overriding subprograms as homonyms (e.g. in
+         --  Default_Formatting, a nested package of that unit); that is
+         --  not an error, but this special treatment is limited to the
+         --  one unit where it is known to be needed
+         --  (Ada.Strings.Text_Formatters).
 
          if Has_Homonym (Eid)
            and then E /= RE_Save_Occurrence
+           and then not
+             (U_Id = Ada_Strings_Text_Formatters
+               and then Is_Abstract_Subprogram (Eid))
          then
             Set_Standard_Error;
             Write_Str ("Run-time configuration error (");

@@ -38,8 +38,8 @@ with Exp_Ch9;        use Exp_Ch9;
 with Exp_Dist;       use Exp_Dist;
 with Exp_Imgv;       use Exp_Imgv;
 with Exp_Pakd;       use Exp_Pakd;
-with Exp_Strm;       use Exp_Strm;
 with Exp_Put_Image;
+with Exp_Strm;       use Exp_Strm;
 with Exp_Tss;        use Exp_Tss;
 with Exp_Util;       use Exp_Util;
 with Expander;       use Expander;
@@ -107,6 +107,11 @@ package body Exp_Attr is
       function Get_From_Put_Image_Map
         (Key_Typ : Entity_Id; Attr_Ref : Node_Id) return Entity_Id;
 
+      procedure Add_To_To_String_Map
+        (Key_Typ : Entity_Id; Element_Subp : Entity_Id);
+      function Get_From_To_String_Map
+        (Key_Typ : Entity_Id; Attr_Ref : Node_Id) return Entity_Id;
+
    end Cached_Attribute_Ops;
 
    -----------------------
@@ -143,7 +148,8 @@ package body Exp_Attr is
    function Default_Streaming_Unavailable (Typ : Entity_Id) return Boolean;
    --  In most cases, references to unavailable streaming attributes
    --  are rejected at compile time. In some obscure cases involving
-   --  generics and formal derived types, the problem is dealt with at runtime.
+   --  generics and formal derived types, the problem is dealt with at run
+   --  time.
 
    procedure Expand_Access_To_Protected_Op
      (N    : Node_Id;
@@ -374,7 +380,7 @@ package body Exp_Attr is
 
       end Existing_Subps_Map;
 
-      --  Declare an instance for each of the 5 attributes and complete each
+      --  Declare an instance for each of the 6 attributes and complete each
       --  attribute's Add and Get subprograms by renaming.
 
       package Read_Map is new Existing_Subps_Map;
@@ -417,6 +423,14 @@ package body Exp_Attr is
         (Key_Typ : Entity_Id; Attr_Ref : Node_Id) return Entity_Id
         renames Put_Image_Map.Get_Subp;
 
+      package To_String_Map is new Existing_Subps_Map;
+      procedure Add_To_To_String_Map
+        (Key_Typ : Entity_Id; Element_Subp : Entity_Id)
+        renames To_String_Map.Add_Subp;
+      function Get_From_To_String_Map
+        (Key_Typ : Entity_Id; Attr_Ref : Node_Id) return Entity_Id
+        renames To_String_Map.Get_Subp;
+
       ----------------------------
       -- Cached_Candidate_Is_OK --
       ----------------------------
@@ -441,15 +455,46 @@ package body Exp_Attr is
          --  attribute reference). Calling Enclosing_Comp_Unit_Node first
          --  avoids the case where In_Same_Extended_Unit gets confused.
 
+         Visible : Boolean;
+
       begin
          if Subp_Comp_Unit = Attr_Ref_Comp_Unit then
-            return True;
+            Visible := True;
 
          elsif Interunit_Ref_OK (Subp_Comp_Unit, Attr_Ref_Comp_Unit)
            and then (Is_Library_Level_Entity (Subp)
                      or else Enclosing_Dynamic_Scope (Subp) =
                              Enclosing_Lib_Unit_Entity (Subp))
          then
+            Visible := True;
+
+         else
+            Visible := False;
+         end if;
+
+         --  A cached To_String helper's own first formal (the F
+         --  argument) is either Root_Formatter_Type'Class or
+         --  Root_Buffer_Type'Class, matching whichever profile was
+         --  needed when it was built; a helper built for one profile
+         --  is not callable with an F actual of the other (see
+         --  Exp_Put_Image, Type_Uses_Formatter). This check is
+         --  harmlessly vacuous for the other five attribute kinds
+         --  sharing this same package, whose first formal is never
+         --  one of these two types.
+
+         if Visible
+           and then Present (First_Formal (Subp))
+           and then Present (Expressions (Attr_Ref))
+           and then Present (First (Expressions (Attr_Ref)))
+           and then Exp_Put_Image.Is_Formatter_Class_Type
+                      (Etype (First_Formal (Subp))) /=
+                     Exp_Put_Image.Is_Formatter_Class_Type
+                       (Etype (First (Expressions (Attr_Ref))))
+         then
+            return False;
+         end if;
+
+         if Visible then
             return True;
          end if;
 
@@ -2223,8 +2268,14 @@ package body Exp_Attr is
             Ret : Spot;
          begin
             if No (Cursor) then
-               --  We leave Scope to be initialized by the caller
-               return (K => In_Empty_List, L => List, Scope => <>);
+               --  Scope is a placeholder, always overwritten by the
+               --  caller immediately below (the Ret.K = In_Empty_List
+               --  case in Find_Insertion_Point_For_Ancestor). Give it
+               --  a definite value here rather than leaving it
+               --  uninitialized, since Scope_Kind_Id has a predicate
+               --  that is checked at construction.
+               return
+                 (K => In_Empty_List, L => List, Scope => Standard_Standard);
             end if;
 
             Ret := (K => Before, N => Cursor);
@@ -2253,12 +2304,18 @@ package body Exp_Attr is
 
       begin
          --  handle no-enclosing-comp-unit cases
+
+         --  Check First_Typ's Sloc, not Typ's: for a generic actual
+         --  scalar subtype, Typ is declared within the instance (and so
+         --  has an in-source Sloc of its own), even when First_Typ
+         --  chases back to a type declared in Standard.
+
          if No (Typ_Comp_Unit) then
             if Is_Itype (Typ) then
                Typ_Comp_Unit := Enclosing_Comp_Unit_Node
                                   (Associated_Node_For_Itype (Typ));
-            elsif Sloc (Typ) <= Standard_Location then
-               Typ_Comp_Unit := Typ; -- not a comp unit node, but that's ok
+            elsif Sloc (First_Typ) <= Standard_Location then
+               Typ_Comp_Unit := First_Typ; -- not a comp unit node, ok
             end if;
             pragma Assert (Present (Typ_Comp_Unit));
          end if;
@@ -2273,6 +2330,39 @@ package body Exp_Attr is
 
             Insertion_Scope := Scope (First_Typ);
             Insertion_Point := (K => After, N => Freeze_Node (First_Typ));
+
+            if not Present (Insertion_Point.N) then
+               Insertion_Point.N := Enclosing_Declaration (First_Typ);
+               if not Present (Insertion_Point.N) then
+                  Insertion_Point.N :=
+                    Enclosing_Declaration
+                      (Associated_Node_For_Itype (First_Typ));
+
+                  --  Associated_Node_For_Itype can itself be a
+                  --  component declaration or discriminant
+                  --  specification (e.g. First_Typ is the anonymous
+                  --  access type of an "access ..." component), and
+                  --  Enclosing_Declaration stops there because such a
+                  --  node is classified as an N_Declaration. But it is
+                  --  a member of its enclosing composite type's own
+                  --  Component_Items or Discriminant_Specifications
+                  --  list, never of a declarative part -- inserting a
+                  --  subprogram declaration there would corrupt that
+                  --  list. Keep climbing to the composite type's own
+                  --  enclosing declaration instead.
+
+                  while Present (Insertion_Point.N)
+                    and then Nkind (Insertion_Point.N) in
+                               N_Component_Declaration
+                             | N_Discriminant_Specification
+                  loop
+                     Insertion_Point.N :=
+                       Enclosing_Declaration (Parent (Insertion_Point.N));
+                  end loop;
+
+                  pragma Assert (Present (Insertion_Point.N));
+               end if;
+            end if;
          else
             --  Typ is declared in a different unit, so
             --  hoist to library level.
@@ -2322,6 +2412,13 @@ package body Exp_Attr is
                when None          =>
                   pragma Assert (False);
             end case;
+
+            --  Mark as not public in order to avoid possible linkname
+            --  collisions when Subp is inserted in the Declarations list
+            --  of an N_Compilation_Unit_Aux node.
+
+            Set_Is_Public (Subp, False);
+
             Pop_Scope;
          else
             --  Hoisting was unsuccessful, so no need to
@@ -5925,7 +6022,7 @@ package body Exp_Attr is
                         --  If the analysis of the call reported errors (for
                         --  example, because of a missing argument in the
                         --  source code) then prevent Analyze_Declarations
-                        --  from re-analyzing this call: Transform_Object_
+                        --  from reanalyzing this call: Transform_Object_
                         --  Operation modifies the actuals in place, and a
                         --  second pass would produce spurious errors.
 
@@ -6362,7 +6459,7 @@ package body Exp_Attr is
 
             Set_Stores_Attribute_Old_Prefix (CW_Temp);
 
-         --  Non-tagged case
+         --  Untagged case
 
          else
             --  Generate:
@@ -7115,9 +7212,24 @@ package body Exp_Attr is
                           (U_Type, Attr_Ref => N);
                if No (Pname) then
                   declare
+                     procedure Build_Array_Put_Image
+                       (Typ  : Entity_Id;
+                        Decl : out Node_Id;
+                        Subp : out Entity_Id);
+
+                     procedure Build_Array_Put_Image
+                       (Typ  : Entity_Id;
+                        Decl : out Node_Id;
+                        Subp : out Entity_Id) is
+                     begin
+                        Build_Array_Imaginal_Procedure
+                          (Attribute_Put_Image, Typ, Decl, Subp,
+                           Use_Formatter => False);
+                     end Build_Array_Put_Image;
+
                      procedure Build_And_Insert_Array_Put_Image_Proc is
                        new Build_And_Insert_Type_Attr_Subp
-                             (Build_Array_Put_Image_Procedure);
+                             (Build_Array_Put_Image);
 
                   begin
                      Build_And_Insert_Array_Put_Image_Proc
@@ -7167,9 +7279,24 @@ package body Exp_Attr is
                              (Base_Typ, Attr_Ref => N);
                   if No (Pname) then
                      declare
+                        procedure Build_Record_Put_Image
+                          (Typ  : Entity_Id;
+                           Decl : out Node_Id;
+                           Subp : out Entity_Id);
+
+                        procedure Build_Record_Put_Image
+                          (Typ  : Entity_Id;
+                           Decl : out Node_Id;
+                           Subp : out Entity_Id) is
+                        begin
+                           Build_Record_Imaginal_Procedure
+                             (Attribute_Put_Image, Typ, Decl, Subp,
+                              Use_Formatter => False);
+                        end Build_Record_Put_Image;
+
                         procedure Build_And_Insert_Record_Put_Image_Proc is
                           new Build_And_Insert_Type_Attr_Subp
-                                (Build_Record_Put_Image_Procedure);
+                                (Build_Record_Put_Image);
 
                      begin
                         Build_And_Insert_Record_Put_Image_Proc
@@ -8362,6 +8489,430 @@ package body Exp_Attr is
          Analyze_And_Resolve (N, RTE (RE_Any));
       end To_Any;
 
+      ---------------
+      -- To_String --
+      ---------------
+
+      when Attribute_To_String => To_String_Func : declare
+         use Exp_Put_Image;
+         U_Type : constant Entity_Id := Underlying_Type (Ptyp);
+         Pname  : Entity_Id;
+         Decl   : Node_Id;
+         C_Type : Entity_Id;
+
+         Use_Formatter : constant Boolean :=
+           Present (Exprs)
+             and then Present (First (Exprs))
+             and then Is_Formatter_Class_Type (Etype (First (Exprs)));
+         --  Procedure form only (Exprs = [F, S, V]): whether F's own,
+         --  already-resolved type is Root_Formatter_Type'Class. An
+         --  on-demand helper for a non-tagged component/element type
+         --  has no dispatch slot of its own to consult (unlike a tagged
+         --  type's own primitive, decided via Type_Uses_Formatter), so
+         --  it must instead match whatever profile this call's own F
+         --  argument already has -- which reflects whatever the
+         --  enclosing procedure (whose own F formal this ultimately
+         --  traces back to) already committed to. False (unused) for
+         --  the function form, which has no F/S/V expressions at all.
+
+         procedure Fallback_To_Put_Image;
+         --  Rewrite N, a T'To_String (F, S, V) call, to the equivalent
+         --  T'Put_Image (S, V) call, for a type with no formatter-protocol
+         --  support.
+
+         procedure Fallback_To_Put_Image is
+            F_Arg : constant Node_Id := First (Exprs);
+            S_Arg : constant Node_Id := Next (F_Arg);
+            V_Arg : constant Node_Id := Next (S_Arg);
+         begin
+            Remove_Side_Effects (F_Arg);
+            Rewrite (N,
+              Make_Attribute_Reference (Loc,
+                Prefix         => New_Occurrence_Of (U_Type, Loc),
+                Attribute_Name => Name_Put_Image,
+                Expressions    => New_List (
+                  Relocate_Node (S_Arg),
+                  Relocate_Node (V_Arg))));
+            Analyze (N);
+         end Fallback_To_Put_Image;
+
+      begin
+         if No (U_Type) then
+            return;
+         end if;
+
+         if Etype (N) = Standard_Void_Type then
+            --  Procedure form: T'To_String (F, S, V).
+            --  Exprs = [F (formatter), S (buffer), V (value)].
+            --
+            --  Check for a TSS first (user-specified or tagged primitive)
+
+            Pname := TSS (U_Type, TSS_To_String);
+            if No (Pname) then
+               if Is_Tagged_Type (U_Type)
+                 and then Is_Derived_Type (U_Type)
+               then
+                  Pname := Find_Optional_Prim_Op (U_Type, TSS_To_String);
+               else
+                  Pname := Find_Inherited_TSS (U_Type, TSS_To_String);
+               end if;
+            end if;
+
+            if No (Pname) then
+               if Is_String_Type (U_Type) then
+                  declare
+                     R : constant Entity_Id := Root_Type (U_Type);
+
+                  begin
+                     if Is_Private_Type (R) then
+                        C_Type := Component_Type (Full_View (R));
+                     else
+                        C_Type := Component_Type (R);
+                     end if;
+
+                     C_Type := Root_Type (Underlying_Type (C_Type));
+                  end;
+               end if;
+
+               if Is_Elementary_Type (U_Type) then
+                  Pname :=
+                    Cached_Attribute_Ops.Get_From_To_String_Map
+                      (U_Type, Attr_Ref => N);
+                  if No (Pname) then
+                     declare
+                        procedure Build_Elementary_To_String
+                          (Typ  : Entity_Id;
+                           Decl : out Node_Id;
+                           Subp : out Entity_Id);
+
+                        procedure Build_Elementary_To_String
+                          (Typ  : Entity_Id;
+                           Decl : out Node_Id;
+                           Subp : out Entity_Id) is
+                        begin
+                           Build_Elementary_To_String_Procedure
+                             (Typ, Decl, Subp, Use_Formatter);
+                        end Build_Elementary_To_String;
+
+                        procedure Build_And_Insert_Elementary_To_String
+                          is new Build_And_Insert_Type_Attr_Subp
+                                   (Build_Elementary_To_String);
+                     begin
+                        Build_And_Insert_Elementary_To_String
+                          (Typ      => U_Type,
+                           Decl     => Decl,
+                           Subp     => Pname,
+                           Attr_Ref => N);
+                     end;
+                     Cached_Attribute_Ops.Add_To_To_String_Map
+                       (U_Type, Pname);
+                  end if;
+
+               --  String type objects, including custom string types, and
+               --  excluding C arrays. Must come before the generic array
+               --  path below, or String'To_String would open an array and
+               --  format each character as an enumeration value.
+
+               elsif Is_String_Type (U_Type)
+                 and then C_Type in Standard_Character
+                                  | Standard_Wide_Character
+                                  | Standard_Wide_Wide_Character
+                 and then (not RTU_Loaded (Interfaces_C)
+                             or else Enclosing_Lib_Unit_Entity (U_Type)
+                                       /= RTU_Entity (Interfaces_C))
+               then
+                  Rewrite (N, Build_String_To_String_Call (N));
+                  Analyze (N, Suppress => All_Checks);
+                  return;
+
+               elsif Is_Array_Type (U_Type) then
+                  if not Has_To_String_Support (U_Type) then
+                     --  E.g. an array of a predefined/internal-unit
+                     --  component type, or a component whose scale or
+                     --  size the formatter protocol cannot represent.
+                     --  Fall back to Put_Image, as the tagged-type and
+                     --  protected-type cases below also do.
+
+                     Fallback_To_Put_Image;
+                     return;
+                  end if;
+
+                  Pname :=
+                    Cached_Attribute_Ops.Get_From_To_String_Map
+                      (U_Type, Attr_Ref => N);
+                  if No (Pname) then
+                     declare
+                        procedure Build_Array_To_String
+                          (Typ  : Entity_Id;
+                           Decl : out Node_Id;
+                           Subp : out Entity_Id);
+
+                        procedure Build_Array_To_String
+                          (Typ  : Entity_Id;
+                           Decl : out Node_Id;
+                           Subp : out Entity_Id) is
+                        begin
+                           Build_Array_Imaginal_Procedure
+                             (Attribute_To_String, Typ, Decl, Subp,
+                              Use_Formatter);
+                        end Build_Array_To_String;
+
+                        procedure Build_And_Insert_Array_To_String_Proc
+                          is new Build_And_Insert_Type_Attr_Subp
+                                   (Build_Array_To_String);
+                     begin
+                        Build_And_Insert_Array_To_String_Proc
+                          (Typ      =>
+                             Get_Array_Stream_Item_Type (U_Type),
+                           Decl     => Decl,
+                           Subp     => Pname,
+                           Attr_Ref => N);
+                     end;
+                     Cached_Attribute_Ops.Add_To_To_String_Map
+                       (U_Type, Pname);
+                  end if;
+
+               elsif Is_Tagged_Type (U_Type) then
+                  Pname :=
+                    Find_Optional_Prim_Op (U_Type, TSS_To_String);
+
+                  if No (Pname) then
+                     --  No To_String primitive. Predefined and
+                     --  internal-unit tagged types (e.g.,
+                     --  Ada.Finalization.Controlled) never receive
+                     --  TSS_To_String, and their Put_Image bodies raise
+                     --  Program_Error to avoid cyclic dependencies.
+                     --  Output a {TYPE object} placeholder instead,
+                     --  matching the Put_Image unknown-type fallback.
+
+                     declare
+                        F_Arg     : constant Node_Id := First (Exprs);
+                        S_Arg     : constant Node_Id := Next (F_Arg);
+                        V_Arg     : constant Node_Id := Next (S_Arg);
+                        Type_Name : constant String_Id :=
+                          Formatter_Type_Name (U_Type);
+                     begin
+                        Remove_Side_Effects (F_Arg);
+                        Remove_Side_Effects (V_Arg);
+
+                        Rewrite (N,
+                          Make_Procedure_Call_Statement (Loc,
+                            Name                   =>
+                              New_Occurrence_Of
+                                (RTE (RE_Put_Image_Unknown), Loc),
+                            Parameter_Associations => New_List (
+                              Relocate_Node (S_Arg),
+                              Make_String_Literal (Loc, Type_Name))));
+                        Analyze (N);
+                     end;
+                     return;
+                  end if;
+
+               elsif Is_Protected_Type (U_Type) then
+                  --  The RFC calls for acquiring the lock via a protected
+                  --  read-only action, snapshotting all components, and then
+                  --  calling Open_Protected / List_Discriminant /
+                  --  List_Component / Close outside the protected action
+                  --  (because formatter and buffer operations are potentially
+                  --  blocking per RM 9.5.1(8)). This is not yet implemented,
+                  --  nor has it been designed for Put_Image. We therefore
+                  --  fall back to Put_Image behavior: write "(protected
+                  --  object)" without reading any components.
+
+                  Fallback_To_Put_Image;
+                  return;
+
+               elsif Is_Task_Type (U_Type) then
+                  Pname :=
+                    Cached_Attribute_Ops.Get_From_To_String_Map
+                      (U_Type, Attr_Ref => N);
+                  if No (Pname) then
+                     declare
+                        procedure Build_Task_To_String
+                          (Typ  : Entity_Id;
+                           Decl : out Node_Id;
+                           Subp : out Entity_Id);
+
+                        procedure Build_Task_To_String
+                          (Typ  : Entity_Id;
+                           Decl : out Node_Id;
+                           Subp : out Entity_Id) is
+                        begin
+                           Build_Task_To_String_Procedure
+                             (Typ, Decl, Subp, Use_Formatter);
+                        end Build_Task_To_String;
+
+                        procedure Build_And_Insert_Task_To_String_Proc
+                          is new Build_And_Insert_Type_Attr_Subp
+                                   (Build_Task_To_String);
+                     begin
+                        Build_And_Insert_Task_To_String_Proc
+                          (Typ      => U_Type,
+                           Decl     => Decl,
+                           Subp     => Pname,
+                           Attr_Ref => N);
+                     end;
+                     Cached_Attribute_Ops.Add_To_To_String_Map
+                       (U_Type, Pname);
+                  end if;
+
+               else
+                  pragma Assert (Is_Record_Type (U_Type));
+                  declare
+                     Base_Typ : constant Entity_Id := Full_Base (U_Type);
+                  begin
+                     if not Has_To_String_Support (Base_Typ) then
+                        --  E.g. a predefined/internal-unit record type,
+                        --  or a component whose scale or size the
+                        --  formatter protocol cannot represent. Fall
+                        --  back to Put_Image, as the tagged-type and
+                        --  protected-type cases above also do.
+
+                        Fallback_To_Put_Image;
+                        return;
+                     end if;
+
+                     Pname :=
+                       Cached_Attribute_Ops.Get_From_To_String_Map
+                         (Base_Typ, Attr_Ref => N);
+                     if No (Pname) then
+                        declare
+                           procedure Build_Record_To_String
+                             (Typ  : Entity_Id;
+                              Decl : out Node_Id;
+                              Subp : out Entity_Id);
+
+                           procedure Build_Record_To_String
+                             (Typ  : Entity_Id;
+                              Decl : out Node_Id;
+                              Subp : out Entity_Id) is
+                           begin
+                              Build_Record_Imaginal_Procedure
+                                (Attribute_To_String, Typ, Decl, Subp,
+                                 Use_Formatter);
+                           end Build_Record_To_String;
+
+                           procedure Build_And_Insert_Record_To_String_Proc
+                             is new Build_And_Insert_Type_Attr_Subp
+                                      (Build_Record_To_String);
+                        begin
+                           Build_And_Insert_Record_To_String_Proc
+                             (Typ      => Base_Typ,
+                              Decl     => Decl,
+                              Subp     => Pname,
+                              Attr_Ref => N);
+                        end;
+                        Cached_Attribute_Ops.Add_To_To_String_Map
+                          (Base_Typ, Pname);
+                     end if;
+                  end;
+               end if;
+            end if;
+
+            --  Pname is the procedure to call with (F, S, V)
+            --
+            --  For tagged types, T'To_String is a dispatching call even when
+            --  V has a specific type: convert V to T'Class so that Analyze
+            --  sees a class-wide controlling argument and routes the call
+            --  through slot 17 of V's dispatch table.
+            --
+            --  Slot 17 is populated for all non-predefined tagged types
+            --  (see exp_ch3.adb, Predefined_Primitive_Bodies). For types
+            --  compiled with -gnatX0 the slot holds the full formatter-
+            --  protocol body; for types compiled without -gnatX0 it holds
+            --  a fallback body that delegates to Put_Image.
+            --
+            --  Exception: when V_Arg is a type conversion marked
+            --  Is_Expanded_Super (either from the user writing V'Super, or
+            --  from a generated body calling the parent TSS directly), the
+            --  class-wide conversion is skipped and the call is direct.
+            --
+            --  For untagged types the call is always a direct
+            --  nondispatching call to Pname.
+
+            if Is_Tagged_Type (U_Type) then
+               declare
+                  F_Arg : constant Node_Id := First (Exprs);
+                  S_Arg : constant Node_Id := Next (F_Arg);
+                  V_Arg : constant Node_Id := Next (S_Arg);
+
+                  --  The type of Pname's F formal reflects whether GNAT
+                  --  extensions were enabled when that subprogram was
+                  --  declared (see Build_Imaginal_Profile):
+                  --  Root_Formatter_Type'Class when enabled,
+                  --  Root_Buffer_Type'Class otherwise. Our F_Arg actual is
+                  --  always Root_Formatter_Type'Class, since T'To_String
+                  --  is itself only usable under extensions. In the
+                  --  fallback case the formal is ignored by the body
+                  --  (Predefined_Primitive_Bodies), but the actual's type
+                  --  must still be correct, so substitute a second
+                  --  reference to the buffer rather than pass the
+                  --  mismatched F_Arg.
+
+                  Actual_F : constant Node_Id :=
+                    (if Etype (First_Formal (Pname)) =
+                          Class_Wide_Type (RTE (RE_Root_Buffer_Type))
+                     then Relocate_Node
+                            (Duplicate_Subexpr (S_Arg, Name_Req => True))
+                     else Relocate_Node (F_Arg));
+               begin
+                  if Nkind (V_Arg) = N_Type_Conversion
+                    and then Is_Expanded_Super (V_Arg)
+                  then
+                     --  Nondispatching parent call: use V_Arg as-is
+
+                     Rewrite (N,
+                       Make_Procedure_Call_Statement (Loc,
+                         Name => New_Occurrence_Of (Pname, Loc),
+                         Parameter_Associations => New_List (
+                           Actual_F,
+                           Relocate_Node (S_Arg),
+                           Relocate_Node (V_Arg))));
+                  else
+                     --  Normal case: force dispatch through class-wide V
+
+                     Rewrite (N,
+                       Make_Procedure_Call_Statement (Loc,
+                         Name => New_Occurrence_Of (Pname, Loc),
+                         Parameter_Associations => New_List (
+                           Actual_F,
+                           Relocate_Node (S_Arg),
+                           Convert_To
+                             (Class_Wide_Type (U_Type),
+                              Relocate_Node (V_Arg)))));
+                  end if;
+                  Analyze (N);
+               end;
+
+            else
+               --  For a untagged private type the generated TSS was built
+               --  using the full view, but the actual argument may carry the
+               --  private view type. Unchecked-convert to bridge the gap,
+               --  exactly as Rewrite_Attribute_Proc_Call does for Put_Image.
+
+               if Ptyp /= U_Type then
+                  declare
+                     V_Arg : constant Node_Id := Last (Exprs);
+                  begin
+                     Rewrite (V_Arg,
+                       Unchecked_Convert_To
+                         (U_Type, Relocate_Node (V_Arg)));
+                  end;
+               end if;
+
+               Rewrite (N,
+                 Make_Procedure_Call_Statement (Loc,
+                   Name                   => New_Occurrence_Of (Pname, Loc),
+                   Parameter_Associations => Exprs));
+               Analyze (N);
+            end if;
+
+         else
+            Rewrite (N, Exp_Put_Image.Build_To_String_Call (N));
+            Analyze_And_Resolve (N, Standard_String, Suppress => All_Checks);
+         end if;
+      end To_String_Func;
+
       ----------------
       -- Truncation --
       ----------------
@@ -9062,6 +9613,30 @@ package body Exp_Attr is
          end if;
 
          Exp_Imgv.Expand_Wide_Wide_Image_Attribute (N);
+
+      --------------------
+      -- Wide_To_String --
+      --------------------
+
+      when Attribute_Wide_To_String =>
+         if No (Underlying_Type (Ptyp)) then
+            return;
+         end if;
+         Rewrite (N, Exp_Put_Image.Build_To_String_Call (N));
+         Analyze_And_Resolve
+           (N, Standard_Wide_String, Suppress => All_Checks);
+
+      -------------------------
+      -- Wide_Wide_To_String --
+      -------------------------
+
+      when Attribute_Wide_Wide_To_String =>
+         if No (Underlying_Type (Ptyp)) then
+            return;
+         end if;
+         Rewrite (N, Exp_Put_Image.Build_To_String_Call (N));
+         Analyze_And_Resolve
+           (N, Standard_Wide_Wide_String, Suppress => All_Checks);
 
       ----------------
       -- Wide_Value --
@@ -9871,7 +10446,7 @@ package body Exp_Attr is
              Name                =>
                Convert_To (Typ, New_Occurrence_Of (CW_Temp, Loc))));
 
-      --  Non-tagged case
+      --  Untagged case
 
       else
          --  Generate:

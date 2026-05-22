@@ -257,6 +257,7 @@ package body Exp_CG is
            or else TSS_Name = TSS_Stream_Input
            or else TSS_Name = TSS_Stream_Output
            or else TSS_Name = TSS_Put_Image
+           or else TSS_Name = TSS_To_String
            or else TSS_Name = TSS_Deep_Adjust
            or else TSS_Name = TSS_Deep_Finalize
          then

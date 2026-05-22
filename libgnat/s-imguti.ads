@@ -34,6 +34,7 @@
 --  and set the string for a floating-point invalid value.
 
 package System.Img_Util is
+   pragma Preelaborate;
 
    Max_Real_Image_Length : constant := 5200;
    --  If Exp is set to zero and Aft is set to Text_IO.Field'Last (i.e., 255)

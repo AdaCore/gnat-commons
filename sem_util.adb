@@ -20879,7 +20879,8 @@ package body Sem_Util is
                                      | Name_Old
                                      | Name_Priority
                                      | Name_Result
-                   or else Is_Function_Attribute_Name (Attribute_Name (N));
+                   or else (Is_Function_Attribute_Name (Attribute_Name (N))
+                             and then Etype (N) /= Standard_Void_Type);
 
             when N_Selected_Component =>
                return
@@ -21890,6 +21891,7 @@ package body Sem_Util is
            or else TSS_Name = TSS_Stream_Output
            or else TSS_Name = TSS_Stream_Read
            or else TSS_Name = TSS_Stream_Write
+           or else TSS_Name = TSS_To_String
            or else TSS_Name = TSS_Put_Image
            or else Is_Predefined_Interface_Primitive (E)
          then

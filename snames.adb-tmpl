@@ -110,6 +110,7 @@ package body Snames is
    --    xxxSR   stream read attribute subprogram for type xxx      (Exp_TSS)
    --    xxxSW   stream write attribute subprogram for type xxx     (Exp_TSS)
    --    xxxPI   Put_Image attribute subprogram for type xxx        (Exp_TSS)
+   --    xxxTS   To_String attribute subprogram for type xxx        (Exp_TSS)
    --    xxxTA   PolyORB/DSA To_Any converter for type xxx          (Exp_TSS)
    --    xxxTC   PolyORB/DSA Typecode for type xxx                  (Exp_TSS)
 
@@ -425,6 +426,7 @@ package body Snames is
                       | Name_Read
                       | Name_Real_Literal
                       | Name_String_Literal
+                      | Name_To_String
                       | Name_Variable_Indexing
                       | Name_Write;
    end Is_Direct_Attribute_Definition_Name;
@@ -444,9 +446,14 @@ package body Snames is
 
    function Is_Function_Attribute_Name (N : Name_Id) return Boolean is
    begin
-      return N in
-        First_Renamable_Function_Attribute ..
-          Last_Renamable_Function_Attribute;
+      --  Note: Name_To_String names two kinds of attributes: a procedure form
+      --  (T'To_String (F, S, V)) and several function forms (T'To_String (V),
+      --  Obj'To_String, etc.). It therefore appears in both the procedure
+      --  attribute range (Is_Procedure_Attribute_Name) and here.
+
+      return N in First_Renamable_Function_Attribute ..
+                    Last_Renamable_Function_Attribute
+        or else N = Name_To_String;
    end Is_Function_Attribute_Name;
 
    ---------------------

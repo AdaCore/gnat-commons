@@ -164,6 +164,7 @@ package Aspects is
       Aspect_Taint_Sink,                    -- GNAT
       Aspect_Taint_Source,                  -- GNAT
       Aspect_Test_Case,                     -- GNAT
+      Aspect_To_String,
       Aspect_Type_Invariant,
       Aspect_Unsuppress,
       Aspect_User_Aspect,                   -- GNAT
@@ -529,6 +530,7 @@ package Aspects is
       Aspect_Suppress                   => Name,
       Aspect_Synchronization            => Name,
       Aspect_Test_Case                  => Expression,
+      Aspect_To_String                  => Name,
       Aspect_Type_Invariant             => Expression,
       Aspect_Unsuppress                 => Name,
       Aspect_User_Aspect                => Expression,
@@ -637,6 +639,7 @@ package Aspects is
       Aspect_Suppress                     => False,
       Aspect_Synchronization              => False,
       Aspect_Test_Case                    => False,
+      Aspect_To_String                    => False,
       Aspect_Type_Invariant               => False,
       Aspect_Unsigned_Base_Range          => True,
       Aspect_Unsuppress                   => False,
@@ -860,6 +863,7 @@ package Aspects is
       Aspect_Thread_Local_Storage         => Name_Thread_Local_Storage,
       Aspect_Synchronization              => Name_Synchronization,
       Aspect_Test_Case                    => Name_Test_Case,
+      Aspect_To_String                    => Name_To_String,
       Aspect_Type_Invariant               => Name_Type_Invariant,
       Aspect_Unchecked_Union              => Name_Unchecked_Union,
       Aspect_Universal_Aliasing           => Name_Universal_Aliasing,
@@ -1068,6 +1072,7 @@ package Aspects is
       Aspect_Suppress_Debug_Info          => Always_Delay,
       Aspect_Suppress_Initialization      => Always_Delay,
       Aspect_Thread_Local_Storage         => Always_Delay,
+      Aspect_To_String                    => Always_Delay,
       Aspect_Unchecked_Union              => Always_Delay,
       Aspect_Universal_Aliasing           => Always_Delay,
       Aspect_Unmodified                   => Always_Delay,

@@ -565,9 +565,11 @@ package body VAST is
          if Ekind (N) = E_Void then
             --  ????These seem to be SW, PI, &c, and their params.
             null;
-         elsif Ekind (N) = E_Procedure and then Is_TSS (N, TSS_Put_Image)
+         elsif Ekind (N) = E_Procedure
+           and then (Is_TSS (N, TSS_Put_Image)
+                      or else Is_TSS (N, TSS_To_String))
          then
-            null; -- also PI
+            null; -- also PI, TS
          elsif Ekind (N) = E_Protected_Body then
             null;
          else

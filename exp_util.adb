@@ -8270,7 +8270,10 @@ package body Exp_Util is
         and then Nkind (Assoc_Node) /= N_Procedure_Call_Statement
         and then (Nkind (Assoc_Node) /= N_Attribute_Reference
                    or else not Is_Procedure_Attribute_Name
-                                 (Attribute_Name (Assoc_Node)))
+                                 (Attribute_Name (Assoc_Node))
+                   or else (Present (Etype (Assoc_Node))
+                             and then
+                               Etype (Assoc_Node) /= Standard_Void_Type))
       then
          N := Assoc_Node;
          P := Parent (Assoc_Node);
@@ -8709,10 +8712,25 @@ package body Exp_Util is
                   return;
                end if;
 
-            --  Special case: an attribute denoting a procedure call
+            --  Special case: an attribute denoting a procedure call. To_String
+            --  names both a procedure and function attribute, so a name test
+            --  alone is not enough. Etype is not a safe discriminator either:
+            --  this climb can run while one of P's own Expressions (e.g. a
+            --  dynamic index in the F actual) is still being resolved, before
+            --  Sem_Attr has assigned P's Etype, so an unset Etype does not
+            --  yet mean the procedure form. Its own legality check (see
+            --  Sem_Attr's Attribute_To_String case) instead uses "a type
+            --  prefix with 3 actuals" as the structural, always-already-
+            --  known discriminator; reuse that same test here.
 
             when N_Attribute_Reference =>
-               if Is_Procedure_Attribute_Name (Attribute_Name (P)) then
+               if Is_Procedure_Attribute_Name (Attribute_Name (P))
+                 and then
+                   (Attribute_Name (P) /= Name_To_String
+                     or else
+                       (not Is_Object_Prefix (Prefix (P))
+                         and then List_Length (Expressions (P)) = 3))
+               then
                   if P = Wrapped_Node then
                      Store_Before_Actions_In_Scope (Ins_Actions);
                   else
@@ -14966,6 +14984,34 @@ package body Exp_Util is
    begin
       case Name is
          when Name_Input =>
+            return False;
+
+         --  Image (below) is treated as side-effect free even though
+         --  a call to a user-defined Put_Image can in fact have
+         --  arbitrary side effects; that latent bug is left alone
+         --  here rather than risk destabilizing existing behavior.
+         --  To_String's situation is not merely the same bug again:
+         --  on top of that same risk, the procedure form (or a
+         --  function form with an explicit formatter argument) is
+         --  expressly documented to mutate the formatter actual's own
+         --  nesting/counter state (see Ada.Strings.Text_Formatters) --
+         --  a caller-visible, persistent object the caller retains a
+         --  handle to, whose mutation is guaranteed by the attribute's
+         --  own specification, not just a hypothetical side effect a
+         --  callee might introduce. That additional, guaranteed
+         --  mutation is reason enough to get this one right, and
+         --  unlike fixing Image, doing so carries no risk of
+         --  destabilizing existing code: To_String is a new
+         --  attribute, with no prior side-effect-free treatment for
+         --  anything to have come to depend on. Conservatively treat
+         --  every To_String form (with or without an explicit
+         --  formatter) as not side-effect free, since this function
+         --  is not given enough context to distinguish the two.
+
+         when Name_To_String
+            | Name_Wide_To_String
+            | Name_Wide_Wide_To_String
+         =>
             return False;
 
          when Name_Image

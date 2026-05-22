@@ -2794,9 +2794,9 @@ package body Scng is
             Accumulate_Token_Checksum;
             Token := Token_Type'Val (Get_Name_Table_Byte (Token_Name));
 
-            --  See Exp_Put_Image for documentation of Tagged_Seen
+            --  See Opt.Tagged_Seen for documentation
 
-            if Token = Tok_Tagged then
+            if Token = Tok_Tagged or else Token = Tok_Interface then
                Tagged_Seen := True;
             end if;
 

@@ -1516,6 +1516,7 @@ package body Sem_Disp is
               or else Get_TSS_Name (Subp) in TSS_Stream_Read
                                            | TSS_Stream_Write
                                            | TSS_Put_Image
+                                           | TSS_To_String
 
               or else
                (Is_Wrapper (Subp)
@@ -2432,6 +2433,7 @@ package body Sem_Disp is
               or else TSS_Name = TSS_Stream_Read
               or else TSS_Name = TSS_Stream_Write
               or else TSS_Name = TSS_Put_Image
+              or else TSS_Name = TSS_To_String
 
                --  Name of predefined interface type primitives
 

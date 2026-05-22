@@ -591,7 +591,7 @@ private
    procedure Unregister_Tag (T : Tag);
    --  Remove a particular tag from the external tag hash table
 
-   Max_Predef_Prims : constant Positive := 16;
+   Max_Predef_Prims : constant Positive := 17;
    --  Number of reserved slots for the following predefined ada primitives:
    --
    --    1. Size
@@ -610,6 +610,7 @@ private
    --   14. task_id
    --   15. dispatching requeue
    --   16. timed select
+   --   17. To_String (GNAT extension; empty slot when not using -gnatX0)
    --
    --  The compiler checks that the value here is correct
 

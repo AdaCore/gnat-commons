@@ -138,6 +138,7 @@ package Rtsfind is
       Ada_Strings_Wide_Wide_Superbounded,
       Ada_Strings_Unbounded,
       Ada_Strings_Text_Buffers,
+      Ada_Strings_Text_Formatters,
 
       --  Children of Ada.Strings.Text_Buffers
 
@@ -622,6 +623,51 @@ package Rtsfind is
      RE_Wide_Get,                        -- Ada.Strings.Text_Buffers.Unbounded
      RE_Wide_Wide_Get,                   -- Ada.Strings.Text_Buffers.Unbounded
 
+     RE_Root_Formatter_Type,             -- Ada.Strings.Text_Formatters
+     RE_Root_Formatter_Parameters,       -- Ada.Strings.Text_Formatters
+     RE_Default_Formatter,               -- Ada.Strings.Text_Formatters
+     RE_Default_Parameters,              -- Ada.Strings.Text_Formatters
+     RE_Open,                            -- Ada.Strings.Text_Formatters
+     RE_Close,                           -- Ada.Strings.Text_Formatters
+     RE_Put_Address,                     -- Ada.Strings.Text_Formatters
+     RE_Put_Access,                      -- Ada.Strings.Text_Formatters
+     RE_Put_Null_Access,                 -- Ada.Strings.Text_Formatters
+     RE_Put_Enumeration,                 -- Ada.Strings.Text_Formatters
+     RE_Put_Boolean,                     -- Ada.Strings.Text_Formatters
+     RE_Put_Integer_8,                   -- Ada.Strings.Text_Formatters
+     RE_Put_Integer_16,                  -- Ada.Strings.Text_Formatters
+     RE_Put_Integer_32,                  -- Ada.Strings.Text_Formatters
+     RE_Put_Integer_64,                  -- Ada.Strings.Text_Formatters
+     RE_Put_Integer_128,                 -- Ada.Strings.Text_Formatters
+     RE_Put_Unsigned_8,                  -- Ada.Strings.Text_Formatters
+     RE_Put_Unsigned_16,                 -- Ada.Strings.Text_Formatters
+     RE_Put_Unsigned_32,                 -- Ada.Strings.Text_Formatters
+     RE_Put_Unsigned_64,                 -- Ada.Strings.Text_Formatters
+     RE_Put_Unsigned_128,                -- Ada.Strings.Text_Formatters
+     RE_Put_Float_32,                    -- Ada.Strings.Text_Formatters
+     RE_Put_Float_64,                    -- Ada.Strings.Text_Formatters
+     RE_Put_Fixed_Point_8,               -- Ada.Strings.Text_Formatters
+     RE_Put_Fixed_Point_16,              -- Ada.Strings.Text_Formatters
+     RE_Put_Fixed_Point_32,              -- Ada.Strings.Text_Formatters
+     RE_Put_Fixed_Point_64,              -- Ada.Strings.Text_Formatters
+     RE_Put_Fixed_Point_128,             -- Ada.Strings.Text_Formatters
+     RE_Open_Array,                      -- Ada.Strings.Text_Formatters
+     RE_List_First,                      -- Ada.Strings.Text_Formatters
+     RE_List_Last,                       -- Ada.Strings.Text_Formatters
+     RE_List_Components,                 -- Ada.Strings.Text_Formatters
+     RE_List_Indexed_Components,         -- Ada.Strings.Text_Formatters
+     RE_Open_Record,                     -- Ada.Strings.Text_Formatters
+     RE_List_Discriminant,               -- Ada.Strings.Text_Formatters
+     RE_List_Component,                  -- Ada.Strings.Text_Formatters
+     RE_Open_Protected,                  -- Ada.Strings.Text_Formatters
+     RE_Open_Task,                       -- Ada.Strings.Text_Formatters
+     RE_Put,                             -- Ada.Strings.Text_Formatters
+     RE_Wide_Put,                        -- Ada.Strings.Text_Formatters
+     RO_TF_Wide_Wide_Put,                -- Ada.Strings.Text_Formatters
+     RO_TF_Put_UTF_8,                    -- Ada.Strings.Text_Formatters
+     RE_Wide_Put_UTF_16,                 -- Ada.Strings.Text_Formatters
+     RE_New_Line,                        -- Ada.Strings.Text_Formatters
+
      RE_Wait_For_Release,                -- Ada.Synchronous_Barriers
 
      RE_Suspend_Until_True,              -- Ada.Synchronous_Task_Control
@@ -719,6 +765,7 @@ package Rtsfind is
 
      RE_Abort_Task,                      -- Ada.Task_Identification
      RE_Current_Task,                    -- Ada.Task_Identification
+     RO_AT_Image,                        -- Ada.Task_Identification
      RO_AT_Task_Id,                      -- Ada.Task_Identification
      RE_Tasking_State,                   -- Ada.Task_Identification
 
@@ -2286,6 +2333,51 @@ package Rtsfind is
      RE_Wide_Get                         => Ada_Strings_Text_Buffers_Unbounded,
      RE_Wide_Wide_Get                    => Ada_Strings_Text_Buffers_Unbounded,
 
+     RE_Root_Formatter_Type              => Ada_Strings_Text_Formatters,
+     RE_Root_Formatter_Parameters        => Ada_Strings_Text_Formatters,
+     RE_Default_Formatter                => Ada_Strings_Text_Formatters,
+     RE_Default_Parameters               => Ada_Strings_Text_Formatters,
+     RE_Open                             => Ada_Strings_Text_Formatters,
+     RE_Close                            => Ada_Strings_Text_Formatters,
+     RE_Put_Address                      => Ada_Strings_Text_Formatters,
+     RE_Put_Access                       => Ada_Strings_Text_Formatters,
+     RE_Put_Null_Access                  => Ada_Strings_Text_Formatters,
+     RE_Put_Enumeration                  => Ada_Strings_Text_Formatters,
+     RE_Put_Boolean                      => Ada_Strings_Text_Formatters,
+     RE_Put_Integer_8                    => Ada_Strings_Text_Formatters,
+     RE_Put_Integer_16                   => Ada_Strings_Text_Formatters,
+     RE_Put_Integer_32                   => Ada_Strings_Text_Formatters,
+     RE_Put_Integer_64                   => Ada_Strings_Text_Formatters,
+     RE_Put_Integer_128                  => Ada_Strings_Text_Formatters,
+     RE_Put_Unsigned_8                   => Ada_Strings_Text_Formatters,
+     RE_Put_Unsigned_16                  => Ada_Strings_Text_Formatters,
+     RE_Put_Unsigned_32                  => Ada_Strings_Text_Formatters,
+     RE_Put_Unsigned_64                  => Ada_Strings_Text_Formatters,
+     RE_Put_Unsigned_128                 => Ada_Strings_Text_Formatters,
+     RE_Put_Float_32                     => Ada_Strings_Text_Formatters,
+     RE_Put_Float_64                     => Ada_Strings_Text_Formatters,
+     RE_Put_Fixed_Point_8                => Ada_Strings_Text_Formatters,
+     RE_Put_Fixed_Point_16               => Ada_Strings_Text_Formatters,
+     RE_Put_Fixed_Point_32               => Ada_Strings_Text_Formatters,
+     RE_Put_Fixed_Point_64               => Ada_Strings_Text_Formatters,
+     RE_Put_Fixed_Point_128              => Ada_Strings_Text_Formatters,
+     RE_Open_Array                       => Ada_Strings_Text_Formatters,
+     RE_List_First                       => Ada_Strings_Text_Formatters,
+     RE_List_Last                        => Ada_Strings_Text_Formatters,
+     RE_List_Components                  => Ada_Strings_Text_Formatters,
+     RE_List_Indexed_Components          => Ada_Strings_Text_Formatters,
+     RE_Open_Record                      => Ada_Strings_Text_Formatters,
+     RE_List_Discriminant                => Ada_Strings_Text_Formatters,
+     RE_List_Component                   => Ada_Strings_Text_Formatters,
+     RE_Open_Protected                   => Ada_Strings_Text_Formatters,
+     RE_Open_Task                        => Ada_Strings_Text_Formatters,
+     RE_Put                              => Ada_Strings_Text_Formatters,
+     RE_Wide_Put                         => Ada_Strings_Text_Formatters,
+     RO_TF_Wide_Wide_Put                 => Ada_Strings_Text_Formatters,
+     RO_TF_Put_UTF_8                     => Ada_Strings_Text_Formatters,
+     RE_Wide_Put_UTF_16                  => Ada_Strings_Text_Formatters,
+     RE_New_Line                         => Ada_Strings_Text_Formatters,
+
      RE_Wait_For_Release                 => Ada_Synchronous_Barriers,
 
      RE_Suspend_Until_True               => Ada_Synchronous_Task_Control,
@@ -2383,6 +2475,7 @@ package Rtsfind is
 
      RE_Abort_Task                       => Ada_Task_Identification,
      RE_Current_Task                     => Ada_Task_Identification,
+     RO_AT_Image                         => Ada_Task_Identification,
      RO_AT_Task_Id                       => Ada_Task_Identification,
      RE_Tasking_State                    => Ada_Task_Identification,
 

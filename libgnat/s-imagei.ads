@@ -36,6 +36,7 @@
 generic
    type Int is range <>;
 package System.Image_I is
+   pragma Preelaborate;
 
    procedure Image_Integer
      (V : Int;

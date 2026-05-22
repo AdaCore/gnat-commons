@@ -1658,6 +1658,19 @@ package body Sem is
 
          Do_Analyze;
 
+         --  Capture Curunit's own effective Ada_Version (reflecting its
+         --  own configuration pragmas, if any) while it is still in
+         --  effect, i.e. before the Restore_Config_Switches call below
+         --  reverts Ada_Version to the external baseline. Done for every
+         --  unit, not just the main unit: Lib.Writ uses the main unit's
+         --  own captured value to write the ALI file's 'B' line, and
+         --  Lib.Unit_Ada_Version lets a with'ing unit look up any other,
+         --  already-analyzed unit's own captured value directly from
+         --  memory, without that unit's ALI file needing to exist or be
+         --  consulted.
+
+         Set_Unit_Ada_Version (Curunit, Ada_Version);
+
          if Present (Comp_Unit)
            and then Nkind (Unit (Comp_Unit)) in N_Proper_Body
            and then (Nkind (Unit (Comp_Unit)) /= N_Subprogram_Body

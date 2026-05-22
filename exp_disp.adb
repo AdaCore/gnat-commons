@@ -687,6 +687,13 @@ package body Exp_Disp is
       elsif TSS_Name = TSS_Put_Image then
          return Uint_10;
 
+      --  To_String is generated for all non-predefined tagged types
+      --  regardless of Ada version or -gnatX0, so its slot must be
+      --  reachable unconditionally (like Put_Image above).
+
+      elsif TSS_Name = TSS_To_String then
+         return UI_From_Int (17);
+
       --  In VM targets unconditionally allow obtaining the position associated
       --  with predefined interface primitives since in these platforms any
       --  tagged type has these primitives.
@@ -4664,11 +4671,15 @@ package body Exp_Disp is
       end if;
 
       --  Ensure that the value of Max_Predef_Prims defined in a-tags is
-      --  correct. Valid values are 10 under configurable runtime or 16
-      --  with full runtime.
+      --  correct. Valid values are 10 under configurable runtime, 17 with
+      --  full runtime (slot 17 is used for To_String), or 16 for backward
+      --  compatibility with runtime libraries built before To_String was
+      --  added.
 
       if RTE_Available (RE_Interface_Data) then
-         if Max_Predef_Prims /= 16 then
+         if Max_Predef_Prims /= 16
+           and then Max_Predef_Prims /= 17
+         then
             Error_Msg_N ("run-time library configuration error", Typ);
             goto Leave;
          end if;
@@ -8632,6 +8643,18 @@ package body Exp_Disp is
          end if;
       end if;
    end Tagged_Kind;
+
+   -------------------------------------
+   -- To_String_Predef_Slot_Supported --
+   -------------------------------------
+
+   function To_String_Predef_Slot_Supported return Boolean is
+   begin
+      return RTE_Available (RE_Max_Predef_Prims)
+        and then
+          UI_To_Int
+            (Intval (Expression (Parent (RTE (RE_Max_Predef_Prims))))) >= 17;
+   end To_String_Predef_Slot_Supported;
 
    --------------
    -- Write_DT --

@@ -19446,6 +19446,19 @@ package body Sem_Ch12 is
          =>
             OK := not Is_Fun and then Num_F = 2;
 
+         --  To_String has both a procedure form (F, S, V) and function
+         --  forms (V, or F, V); Wide_To_String and Wide_Wide_To_String
+         --  have only the function forms.
+
+         when Attribute_To_String =>
+            OK := (Is_Fun and then Num_F in 1 .. 2)
+                    or else (not Is_Fun and then Num_F = 3);
+
+         when Attribute_Wide_To_String
+            | Attribute_Wide_Wide_To_String
+         =>
+            OK := Is_Fun and then Num_F in 1 .. 2;
+
          when others =>
             OK := False;
       end case;

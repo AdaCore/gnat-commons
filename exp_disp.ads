@@ -368,6 +368,13 @@ package Exp_Disp is
    --  primitive of a tagged type. For subprogram wrappers, propagate the value
    --  to the wrapped subprogram.
 
+   function To_String_Predef_Slot_Supported return Boolean;
+   --  True if the runtime's System.Tags declares enough predefined-
+   --  primitive dispatch table slots (Max_Predef_Prims) to accommodate
+   --  TSS_To_String's slot 17. False for a runtime built before To_String
+   --  was added (Max_Predef_Prims = 16), in which case To_String must not
+   --  be generated as a dispatching primitive.
+
    procedure Write_DT (Typ : Entity_Id);
    pragma Export (Ada, Write_DT);
    --  Debugging procedure (to be called within gdb)

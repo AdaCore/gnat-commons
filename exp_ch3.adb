@@ -10093,7 +10093,7 @@ package body Exp_Ch3 is
                              (Def_Id, Attribute_Storage_Pool);
                   Loc  : constant Source_Ptr := Sloc (ADC);
                   Pool : constant Entity_Id :=
-                           Associated_Storage_Pool (Def_Id);
+                            Associated_Storage_Pool (Def_Id);
                   Base : constant Node_Or_Entity_Id :=
                            Get_Pool_Object_Or_Dereference (Pool);
 
@@ -12545,7 +12545,51 @@ package body Exp_Ch3 is
          Append_To (Res, Predef_Spec_Or_Body (Loc,
            Tag_Typ => Tag_Typ,
            Name    => Make_TSS_Name (Tag_Typ, TSS_Put_Image),
-           Profile => Build_Put_Image_Profile (Loc, Tag_Typ)));
+           Profile =>
+             Build_Imaginal_Profile
+               (Attribute_Put_Image, Loc, Tag_Typ, Use_Formatter => False)));
+      end if;
+
+      --  Spec of To_String. Generated for all non-predefined,
+      --  non-internal tagged types (like Put_Image above).
+      --  Predefined and internal units are excluded to avoid cyclic
+      --  dependencies in the runtime.
+      --  Build_Imaginal_Profile uses Root_Buffer_Type (already in the
+      --  dependency closure) rather than Root_Formatter_Type for the F
+      --  parameter when not Type_Uses_Formatter (Tag_Typ), so this spec
+      --  does not pull in Ada.Strings.Text_Formatters unless the unit is
+      --  compiled with -gnatX0 (or an ancestor's own To_String primitive
+      --  already commits to the formatter; see Exp_Put_Image body).
+      --  To_String's dispatch table slot (17) is only present in a
+      --  runtime whose System.Tags reflects it (see
+      --  To_String_Predef_Slot_Supported); an older runtime has no room
+      --  for it, so To_String must not become a dispatching primitive
+      --  there. 'To_String on such a type instead falls back to the
+      --  "{TYPE object}" placeholder in Exp_Attr (the same fallback
+      --  used for predefined/internal tagged types above).
+
+      if not No_Run_Time_Mode
+        and then RTE_Available (RE_Root_Buffer_Type)
+        and then not Is_Predefined_Unit (Get_Code_Unit (Tag_Typ))
+        and then not Is_Internal_Unit (Get_Code_Unit (Tag_Typ))
+        and then To_String_Predef_Slot_Supported
+      then
+         --  An interface's own predefined primitives are independently
+         --  frozen wherever the interface itself was declared, and
+         --  cannot be retroactively forced into conformance the way a
+         --  concrete ancestor's can (see Type_Uses_Formatter). As with
+         --  the concrete-ancestor case, Ada_Version compatibility
+         --  between separately-compiled units is not verified here;
+         --  it is the user's responsibility to keep -gnatX0/Ada_Version
+         --  command-line settings consistent across a partition.
+
+         Append_To (Res, Predef_Spec_Or_Body (Loc,
+           Tag_Typ => Tag_Typ,
+           Name    => Make_TSS_Name (Tag_Typ, TSS_To_String),
+           Profile =>
+             Build_Imaginal_Profile
+               (Attribute_To_String, Loc, Tag_Typ,
+                Use_Formatter => Type_Uses_Formatter (Tag_Typ))));
       end if;
 
       --  Specs for dispatching stream attributes
@@ -13040,7 +13084,29 @@ package body Exp_Ch3 is
          and then not No_Run_Time_Mode
          and then RTE_Available (RE_Root_Buffer_Type)
       then
-         Build_Record_Put_Image_Procedure (Tag_Typ, Decl, Ent);
+         Build_Record_Imaginal_Procedure
+           (Attribute_Put_Image, Tag_Typ, Decl, Ent, Use_Formatter => False);
+         Append_To (Res, Decl);
+      end if;
+
+      --  Body of To_String. Same guards as spec.
+      --  Build_Record_Imaginal_Procedure uses Use_Formatter to choose
+      --  between the full formatter-protocol body (when
+      --  Type_Uses_Formatter (Tag_Typ) holds) and the fallback body
+      --  that delegates to Put_Image (otherwise). This must be the
+      --  same value passed to Build_Imaginal_Profile above when the
+      --  spec was built, so the body agrees with its own spec.
+
+      if No (TSS (Tag_Typ, TSS_To_String))
+        and then not No_Run_Time_Mode
+        and then RTE_Available (RE_Root_Buffer_Type)
+        and then not Is_Predefined_Unit (Get_Code_Unit (Tag_Typ))
+        and then not Is_Internal_Unit (Get_Code_Unit (Tag_Typ))
+        and then To_String_Predef_Slot_Supported
+      then
+         Build_Record_Imaginal_Procedure
+           (Attribute_To_String, Tag_Typ, Decl, Ent,
+            Use_Formatter => Type_Uses_Formatter (Tag_Typ));
          Append_To (Res, Decl);
       end if;
 

@@ -17597,6 +17597,13 @@ package body Sem_Ch3 is
             --  entities will be added to this type when frozen.
 
             if Present (Interface_Alias (Subp)) then
+               if not Need_Search
+                 and then Present (Act_Elmt)
+                 and then Node (Act_Elmt) = Subp
+               then
+                  Next_Elmt (Act_Elmt);
+                  Act_Subp := Node (Act_Elmt);
+               end if;
                goto Continue;
             end if;
 
@@ -18430,6 +18437,31 @@ package body Sem_Ch3 is
       --  Avoid deriving parent primitives of underlying record views
 
       Set_Is_Not_Self_Hidden (T);
+
+      --  GNAT extension: a tagged type extension is illegal when the parent
+      --  supports To_String but the language mode of the unit does not offer
+      --  it. The check is skipped inside a generic, since the actual type
+      --  supplied at instantiation time may or may not have To_String.
+      --  It is also skipped when errors are already present, since in that
+      --  case the underlying type may be incomplete (e.g. a not-yet-completed
+      --  private extension). The assertion documents that the underlying type
+      --  is always present when no prior errors have been detected.
+
+      if Is_Tagged_Type (Parent_Type)
+        and then Present (Extension)
+        and then not Is_Enabled (Feature_To_String)
+        and then not Inside_A_Generic
+        and then Serious_Errors_Detected = 0
+      then
+         pragma Assert (Present (Underlying_Type (Parent_Type)));
+         if Present
+           (Find_Aspect (Parent_Type, Aspect_To_String, Or_Rep_Item => True))
+         then
+            Error_Msg_NE
+              ("extension of type & with 'To_String primitive requires "
+               & "-gnatX0", N, Parent_Type);
+         end if;
+      end if;
 
       Build_Derived_Type (N, Parent_Type, T, Is_Completion,
         Derive_Subps => not Is_Underlying_Record_View (T));

@@ -2101,6 +2101,7 @@ package body Ch3 is
             --  Discriminant_Specifications, Unknown_Discriminants_Present,
             --  and Defined_Identifier fields in the returned node.
 
+            Tagged_Seen := True;
             Typedecl_Node :=
               Make_Private_Extension_Declaration (No_Location,
                 Defining_Identifier => Empty,
@@ -2113,6 +2114,7 @@ package body Ch3 is
          --  Derived type definition with record extension part
 
          else
+            Tagged_Seen := True;
             Set_Record_Extension_Part (Typedef_Node, P_Record_Definition);
             return Typedef_Node;
          end if;

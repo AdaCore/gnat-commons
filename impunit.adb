@@ -637,7 +637,8 @@ package body Impunit is
 
    ("a-stbufi", T),   -- Ada.Strings.Text_Buffers.Files
    ("a-stbufo", T),   -- Ada.Strings.Text_Buffers.Formatting
-   ("a-stbuut", T)    -- Ada.Strings.Text_Buffers.Utils
+   ("a-stbuut", T),   -- Ada.Strings.Text_Buffers.Utils
+   ("a-sttefo", T)    -- Ada.Strings.Text_Formatters
    );
 
    -----------------------

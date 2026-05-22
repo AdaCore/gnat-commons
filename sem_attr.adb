@@ -252,6 +252,7 @@ package body Sem_Attr is
       P       : Node_Id := P_Old;
       E1      : Node_Id;
       E2      : Node_Id;
+      E3      : Node_Id := Empty;
 
       P_Type : Entity_Id := Empty;
       --  Type of prefix after analysis
@@ -287,6 +288,12 @@ package body Sem_Attr is
       --  'Wide_Wide_Image. The routine checks that the prefix is valid and
       --  sets the type of the attribute to the one specified by Str_Typ (e.g.
       --  Standard_String for 'Image and Standard_Wide_String for 'Wide_Image).
+
+      procedure Analyze_To_String_Function_Form (Str_Typ : Entity_Id);
+      --  Common processing for the function forms of attributes 'To_String,
+      --  'Wide_To_String, and 'Wide_Wide_To_String, i.e. all forms other
+      --  than the procedure form T'To_String (F, S, V). Sets the type of
+      --  the attribute to the one specified by Str_Typ.
 
       procedure Analyze_Index_Attribute
         (Legal   : out Boolean;
@@ -412,6 +419,12 @@ package body Sem_Attr is
       procedure Check_PolyORB_Attribute;
       --  Validity checking for PolyORB/DSA attribute
 
+      procedure Check_Procedure_Attr_Context;
+      --  Check that a procedure-form attribute appears only as a procedure
+      --  call, not as an expression (actual parameter, aggregate component,
+      --  etc.). Called from Check_Put_Image_Attribute and
+      --  Check_To_String_Attribute.
+
       procedure Check_Program_Unit;
       --  Verify that prefix of attribute N is a program unit
 
@@ -441,6 +454,9 @@ package body Sem_Attr is
 
       procedure Check_Task_Prefix;
       --  Verify that prefix of attribute N is a task or task type
+
+      procedure Check_To_String_Attribute;
+      --  Validity checking for the procedure form of To_String attribute
 
       procedure Check_Type;
       --  Verify that the prefix of attribute N is a type
@@ -1690,6 +1706,57 @@ package body Sem_Attr is
          end if;
       end Analyze_Image_Attribute;
 
+      -------------------------------------
+      -- Analyze_To_String_Function_Form --
+      -------------------------------------
+
+      procedure Analyze_To_String_Function_Form (Str_Typ : Entity_Id) is
+      begin
+         if Comes_From_Source (N) then
+            Error_Msg_GNAT_Extension (Feature_To_String, Sloc (N));
+         end if;
+
+         if not Is_Object_Prefix (P) then
+
+            --  Type-prefix forms
+
+            if Present (E2) and then No (E3) then
+
+               --  With explicit formatter: T'To_String (F, V)
+
+               Analyze_And_Resolve
+                 (E1, Class_Wide_Type (RTE (RE_Root_Formatter_Type)));
+               Analyze_And_Resolve (E2, P_Type);
+
+            elsif Present (E1) and then No (E2) then
+
+               --  No formatter: T'To_String (V) => String
+
+               Analyze_And_Resolve (E1, P_Type);
+
+            else
+               Error_Attr ("wrong number of arguments for attribute %", N);
+            end if;
+
+         else
+            --  Object-prefix forms
+
+            if Present (E1) and then No (E2) then
+
+               --  With explicit formatter: Obj'To_String (F) => String
+
+               Analyze_And_Resolve
+                 (E1, Class_Wide_Type (RTE (RE_Root_Formatter_Type)));
+
+            elsif Present (E1) then
+               Error_Attr ("wrong number of arguments for attribute %", N);
+            end if;
+         end if;
+
+         Set_Etype (N, Str_Typ);
+         Validate_Non_Static_Attribute_Function_Call;
+      end Analyze_To_String_Function_Form;
+
       -----------------------------
       -- Analyze_Index_Attribute --
       -----------------------------
@@ -2722,6 +2789,30 @@ package body Sem_Attr is
          end if;
       end Check_PolyORB_Attribute;
 
+      ----------------------------------
+      -- Check_Procedure_Attr_Context --
+      ----------------------------------
+
+      procedure Check_Procedure_Attr_Context is
+      begin
+         --  A procedure-form attribute can only appear at the position of a
+         --  procedure call. If it is a list member whose parent is a
+         --  procedure call, function call, or aggregate, it is appearing as
+         --  an actual parameter or component association, which is wrong.
+
+         if Is_List_Member (N)
+           and then Nkind (Parent (N)) not in
+                      N_Procedure_Call_Statement
+                        | N_Function_Call
+                        | N_Aggregate
+         then
+            null;
+         else
+            Error_Attr
+              ("invalid context for attribute%, which is a procedure", N);
+         end if;
+      end Check_Procedure_Attr_Context;
+
       ------------------------
       -- Check_Program_Unit --
       ------------------------
@@ -2806,20 +2897,7 @@ package body Sem_Attr is
 
       procedure Check_Put_Image_Attribute is
       begin
-         --  Put_Image is a procedure, and can only appear at the position of a
-         --  procedure call. If it's a list member and it's parent is a
-         --  procedure call or aggregate, then this is appearing as an actual
-         --  parameter or component association, which is wrong.
-
-         if Is_List_Member (N)
-           and then Nkind (Parent (N)) not in
-                      N_Procedure_Call_Statement | N_Aggregate
-         then
-            null;
-         else
-            Error_Attr
-              ("invalid context for attribute%, which is a procedure", N);
-         end if;
+         Check_Procedure_Attr_Context;
 
          Check_Type;
          Analyze_And_Resolve (E1);
@@ -3087,6 +3165,50 @@ package body Sem_Attr is
             end if;
          end if;
       end Check_Task_Prefix;
+
+      -------------------------------
+      -- Check_To_String_Attribute --
+      -------------------------------
+
+      procedure Check_To_String_Attribute is
+      begin
+         Check_Procedure_Attr_Context;
+
+         Check_Type;
+
+         --  Check first argument: Root_Formatter_Type'Class
+
+         Analyze_And_Resolve (E1);
+
+         if not Is_RTE (Root_Type (Root_Type (Etype (E1))),
+                        RE_Root_Formatter_Type)
+         then
+            Error_Attr
+              ("expected Ada.Strings.Text_Formatters.Root_Formatter_Type"
+               & "''Class", E1);
+         end if;
+
+         --  Check second argument: Root_Buffer_Type'Class
+
+         Analyze_And_Resolve (E2);
+
+         if not Is_RTE (Root_Type (Root_Type (Etype (E2))),
+                        RE_Root_Buffer_Type)
+         then
+            Error_Attr
+              ("expected Ada.Strings.Text_Buffers.Root_Buffer_Type''Class",
+               E2);
+         end if;
+
+         --  Check third argument: the value of the prefix type
+
+         if Is_Mutably_Tagged_CW_Equivalent_Type (Etype (E3)) then
+            Make_Mutably_Tagged_Conversion (E3);
+         end if;
+
+         Analyze (E3);
+         Resolve (E3, P_Type);
+      end Check_To_String_Attribute;
 
       ----------------
       -- Check_Type --
@@ -3554,7 +3676,21 @@ package body Sem_Attr is
             end if;
 
             if Present (Next (E2)) then
-               Unexpected_Argument (Next (E2));
+               if Aname = Name_To_String then
+                  --  To_String procedure form: (F, S, V) — three arguments
+                  E3 := Next (E2);
+                  Analyze (E3);
+
+                  if Etype (E3) = Any_Type then
+                     raise Bad_Attribute;
+                  end if;
+
+                  if Present (Next (E3)) then
+                     Unexpected_Argument (Next (E3));
+                  end if;
+               else
+                  Unexpected_Argument (Next (E2));
+               end if;
             end if;
          end if;
       end if;
@@ -7443,7 +7579,18 @@ package body Sem_Attr is
       -----------
 
       when Attribute_Super =>
-         Error_Msg_GNAT_Extension (Feature_Super_Attribute, Sloc (N));
+
+         --  No message for internally generated non-dispatching parent
+         --  calls, e.g. from Make_Component_Attributes: their legality
+         --  was already established when the enclosing To_String
+         --  primitive's own extensions status was decided (see
+         --  Exp_Put_Image, Type_Uses_Formatter), which need not be tied
+         --  to the current unit's own -gnatX0 setting in a
+         --  mixed-extensions hierarchy.
+
+         if Comes_From_Source (N) then
+            Error_Msg_GNAT_Extension (Feature_Super_Attribute, Sloc (N));
+         end if;
 
          Check_E0;
          Check_Dereference;
@@ -7628,6 +7775,35 @@ package body Sem_Attr is
             end if;
          end if;
       end To_Address;
+
+      ---------------
+      -- To_String --
+      ---------------
+
+      when Attribute_To_String =>
+         if not Is_Object_Prefix (P) and then Present (E3) then
+
+            --  No message for internally generated delegation calls to
+            --  an ancestor's own To_String, e.g. from
+            --  Build_Record_Imaginal_Procedure: their legality was
+            --  already established when the original attribute
+            --  reference (if any) was analyzed, and the referencing
+            --  unit here may be a type's own unit rather than the
+            --  unit that actually wrote a 'To_String reference.
+
+            if Comes_From_Source (N) then
+               Error_Msg_GNAT_Extension (Feature_To_String, Sloc (N));
+            end if;
+
+            --  Procedure form: T'To_String (F, S, V)
+
+            Check_To_String_Attribute;
+            Set_Etype (N, Standard_Void_Type);
+            Resolve (N, Standard_Void_Type);
+
+         else
+            Analyze_To_String_Function_Form (Standard_String);
+         end if;
 
       ------------
       -- To_Any --
@@ -8462,6 +8638,20 @@ package body Sem_Attr is
 
       when Attribute_Wide_Wide_Image =>
          Analyze_Image_Attribute (Standard_Wide_Wide_String);
+
+      --------------------
+      -- Wide_To_String --
+      --------------------
+
+      when Attribute_Wide_To_String =>
+         Analyze_To_String_Function_Form (Standard_Wide_String);
+
+      -------------------------
+      -- Wide_Wide_To_String --
+      -------------------------
+
+      when Attribute_Wide_Wide_To_String =>
+         Analyze_To_String_Function_Form (Standard_Wide_Wide_String);
 
       ----------------
       -- Wide_Value --
@@ -11562,6 +11752,14 @@ package body Sem_Attr is
       when Attribute_Wide_Image =>
          null;
 
+      --  Wide_To_String and Wide_Wide_To_String are never static
+
+      when Attribute_Wide_To_String =>
+         null;
+
+      when Attribute_Wide_Wide_To_String =>
+         null;
+
       ---------------------
       -- Wide_Wide_Image --
       ---------------------
@@ -11895,6 +12093,7 @@ package body Sem_Attr is
       when Attribute_From_Address
          | Attribute_From_Any
          | Attribute_To_Any
+         | Attribute_To_String
          | Attribute_TypeCode
       =>
          null;

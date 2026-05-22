@@ -28,7 +28,7 @@
 
 with Alloc;
 with Namet; use Namet;
-with Opt;
+with Opt;   use Opt;
 with Snames;
 with Table;
 with Types; use Types;
@@ -505,6 +505,7 @@ package Lib is
    procedure Set_No_Elab_Code_All (U : Unit_Number_Type; B : Boolean := True);
    procedure Set_Main_Priority    (U : Unit_Number_Type; P : Int);
    procedure Set_OA_Setting       (U : Unit_Number_Type; C : Character);
+   procedure Set_Unit_Ada_Version (U : Unit_Number_Type; V : Ada_Version_Type);
    procedure Set_Unit_Name        (U : Unit_Number_Type; N : Unit_Name_Type);
    --  Set value of named field for given units table entry. Note that we
    --  do not have an entry for each possible field, since some of the fields
@@ -784,6 +785,19 @@ package Lib is
    --  synchronized in the two cases (e.g. when the references in a package
    --  and a client must be kept consistent).
 
+   function Unit_Ada_Version (U : Unit_Number_Type) return Ada_Version_Type;
+   --  Returns the effective Ada_Version that unit U was analyzed with in
+   --  the current compilation, as captured in Units.Table (U).Ada_Version
+   --  once U's own analysis completed (see Sem.Semantics). This already
+   --  reflects U's own configuration pragmas, if any, unlike
+   --  Opt.Ada_Version, which only ever reflects the unit currently being
+   --  analyzed (and reverts to the external baseline once that analysis
+   --  completes). Meant for querying some other, already-analyzed unit
+   --  -- typically a with'ed unit -- from the unit currently being
+   --  compiled: Ada's visibility rules guarantee U has already been
+   --  fully analyzed, in memory, by the time it can be referenced this
+   --  way, so no ALI file needs to exist or be consulted.
+
    procedure Unlock;
    --  Unlock internal tables, in cases where the back end needs to modify them
 
@@ -876,8 +890,10 @@ private
    pragma Inline (Set_Main_Priority);
    pragma Inline (Set_No_Elab_Code_All);
    pragma Inline (Set_OA_Setting);
+   pragma Inline (Set_Unit_Ada_Version);
    pragma Inline (Set_Unit_Name);
    pragma Inline (Source_Index);
+   pragma Inline (Unit_Ada_Version);
    pragma Inline (Unit_File_Name);
    pragma Inline (Unit_Name);
 
@@ -913,6 +929,8 @@ private
       Is_Predefined_Renaming : Boolean;
       Is_Internal_Unit       : Boolean;
       Is_Predefined_Unit     : Boolean;
+
+      Ada_Version            : Ada_Version_Type;
    end record;
 
    package Units is new Table.Table (

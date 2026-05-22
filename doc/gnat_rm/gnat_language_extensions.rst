@@ -2522,3 +2522,311 @@ be lifted at some point.
 
 Another limitation is that taking :code:`'Access` of a dispatching primitive of
 a type is only allowed after the type is frozen.
+
+.. _To_String_Attribute:
+
+Attribute To_String
+-------------------
+
+Ada defines the ``Image`` and ``Put_Image`` aspects and attributes (RM
+4.10), together with the related ``Wide_Image`` and ``Wide_Wide_Image``
+attributes. The ``To_String`` aspect and attribute is similar in many
+ways to a combination of the two. Depending on context, ``T'To_String``
+refers either to a procedure (like ``Put_Image``) or to a function (like
+``Image``). The ``'Wide_To_String`` and ``'Wide_Wide_To_String``
+attributes, like the analogous wide forms of ``Image``, each refer only
+to a function.
+
+The most significant difference between ``To_String`` and the existing
+``Image``/``Put_Image`` features is the support for user-configurable
+formatting, allowing images to be generated in formats such as JSON or
+XML. This is accomplished via an additional leading argument ``F`` of
+type ``Ada.Strings.Text_Formatters.Root_Formatter_Type'Class``, where
+``Ada.Strings.Text_Formatters`` is a new predefined package described
+in the `Ada.Strings.Text_Formatters`_ section below. The
+formatter provides a set of protocol operations (``Open_Record``,
+``List_Component``, ``Put_Integer_32``, ``Put_Boolean``, and so on) that
+the compiler-generated body calls to describe the structure of the value;
+a user-defined formatter may override these operations to produce any
+desired output format. The function forms have overloaded versions
+that differ only in the presence of a formatter argument; when no
+formatter is provided,
+``Ada.Strings.Text_Formatters.Default_Formatter`` is used, which produces
+output similar in appearance to ``'Image``.
+
+An aspect specification may be used to provide a user-defined ``To_String``
+procedure for a type, just as one may be used to provide a user-defined
+``Put_Image`` procedure. The ``To_String`` function forms
+(``'To_String``, ``'Wide_To_String``, ``'Wide_Wide_To_String``) are not
+directly user-specifiable; they are derived from the procedure form, just
+as ``'Image`` is defined in terms of ``Put_Image``.
+
+As with ``Image``, the prefix of the function-form attributes may be
+either a type or an object; the procedure form, like ``Put_Image``,
+requires a type prefix.
+
+A further difference from ``Put_Image`` is that a call to the procedure
+``T'To_String``, where ``T`` is a tagged type, is a dispatching call,
+regardless of whether the value has a specific or class-wide type. The
+``To_String`` procedure corresponding to the specific type identified by
+the run-time tag of the value is therefore invoked. A call to
+``Put_Image`` does not have this property. The ``'Super`` attribute
+provides an escape hatch: writing ``V'Super`` as the value argument
+makes the call nondispatching, targeting the parent type's ``To_String``
+directly, in accordance with the existing semantics of ``'Super``.
+
+Dispatching a ``T'To_String`` call through a class-wide type to a tagged
+type ``T`` whose definition was compiled without ``-gnatX0`` produces
+output equivalent to ``T'Put_Image``: the formatter argument is accepted
+but ignored, and the value is formatted using the default Ada-syntax
+representation. All types in a tagged-type hierarchy that should produce
+structured formatter output must be compiled with ``-gnatX0``. Command
+lines that disagree about ``-gnatX0`` across the types in a single
+tagged-type hierarchy are not detected or rejected; it is the user's
+responsibility to keep such settings consistent across a partition.
+
+Syntax
+^^^^^^
+
+A call to the procedure form has the form:
+
+.. code-block:: ada
+
+   T'To_String (F, S, V)
+
+where ``T`` is a subtype mark, ``F`` is of type
+``Ada.Strings.Text_Formatters.Root_Formatter_Type'Class``,
+``S`` is of type ``Ada.Strings.Text_Buffers.Root_Buffer_Type'Class``,
+and ``V`` is of type ``T``. The profile is the same as that of
+``Put_Image`` (RM 4.10), with the addition of a leading ``in out``
+argument ``F`` of type
+``Ada.Strings.Text_Formatters.Root_Formatter_Type'Class``.
+
+The function forms correspond to ``Image``, ``Wide_Image``, and
+``Wide_Wide_Image`` (RM 4.10), with the same prefix rules, and each
+have overloaded versions that differ only in the presence of a leading
+formatter argument ``F`` of type
+``Ada.Strings.Text_Formatters.Root_Formatter_Type'Class``:
+
+.. code-block:: ada
+
+   V'To_String
+   V'To_String (F)
+   T'To_String (V)
+   T'To_String (F, V)
+   V'Wide_To_String
+   V'Wide_To_String (F)
+   T'Wide_To_String (V)
+   T'Wide_To_String (F, V)
+   V'Wide_Wide_To_String
+   V'Wide_Wide_To_String (F)
+   T'Wide_Wide_To_String (V)
+   T'Wide_Wide_To_String (F, V)
+
+The corresponding implicit declarations are:
+
+.. code-block:: ada
+
+   procedure T'To_String
+     (F      : in out Ada.Strings.Text_Formatters.Root_Formatter_Type'Class;
+      Buffer : in out Ada.Strings.Text_Buffers.Root_Buffer_Type'Class;
+      Arg    : in T);
+
+   function T'To_String (Arg : in T) return String;
+   function T'To_String
+     (F   : in out Ada.Strings.Text_Formatters.Root_Formatter_Type'Class;
+      Arg : in T) return String;
+
+   function T'Wide_To_String (Arg : in T) return Wide_String;
+   function T'Wide_To_String
+     (F   : in out Ada.Strings.Text_Formatters.Root_Formatter_Type'Class;
+      Arg : in T) return Wide_String;
+
+   function T'Wide_Wide_To_String (Arg : in T) return Wide_Wide_String;
+   function T'Wide_Wide_To_String
+     (F   : in out Ada.Strings.Text_Formatters.Root_Formatter_Type'Class;
+      Arg : in T) return Wide_Wide_String;
+
+Legality Rules
+^^^^^^^^^^^^^^
+
+``To_String`` is an operational aspect, like ``Put_Image``
+(AARM 13.1(8.mm/1)), and is subject to the same specifiability
+restrictions as ``Put_Image`` (RM 4.10): it may be specified only for
+a specific noninterface type. The subtype of the value parameter
+``V`` follows the same rules as the ``Arg`` parameter of ``Put_Image``
+(RM 4.10): it is the first subtype of ``T`` for non-scalar ``T`` and
+the base subtype for scalar ``T``. The subtype requirements for the
+Arg parameter of the procedure named in a To_String aspect
+specification are also the same as for a Put_Image aspect
+specification.
+
+Dynamic Semantics
+^^^^^^^^^^^^^^^^^
+
+The function forms are defined in terms of the procedure form in the
+same way as ``Image`` is defined in terms of ``Put_Image`` (RM 4.10),
+using ``Ada.Strings.Text_Formatters.Default_Formatter`` when no
+explicit ``F`` is given, and returning a ``String``, ``Wide_String``,
+or ``Wide_Wide_String`` as appropriate.
+
+A call to the procedure ``T'To_String``, where ``T`` is a tagged type, is
+a dispatching call (unless ``V`` is a ``'Super`` attribute reference,
+in which case it is nondispatching, in accordance with the existing
+semantics of ``'Super``): the procedure corresponding to the specific
+type identified by the run-time tag of ``V`` is invoked. A call to
+``Put_Image`` does not have this property.
+
+Default To_String Procedure
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+When no user-defined ``To_String`` procedure has been specified, a
+default procedure is generated by the compiler. For a type whose
+definition is compiled with ``-gnatX0``, the default procedure visits
+all components in order, describing each part of the value by calling
+the appropriate operation of ``F`` (see `Ada.Strings.Text_Formatters`_
+below); the output format is determined by the formatter.
+
+For a type whose definition is compiled without ``-gnatX0``, a fallback
+procedure is generated instead: the formatter argument is accepted but
+ignored, and the value is formatted using ``Put_Image``, producing the
+default Ada-syntax representation.
+
+For array types, the formatter is called with ``Open_Array``, followed
+by ``List_Components`` (if no index type is an enumeration type) or
+``List_Indexed_Components`` (if any index type is an enumeration type),
+followed by element traversal, followed by ``Close``. For a dimension
+with a non-enumeration index type, each element's ``To_String`` is
+called between ``List_First`` and ``List_Last``, each carrying the
+dimension number. For a dimension with an enumeration index type, the
+order is instead ``List_First``, the index value's ``To_String``,
+``List_Last``, then the element's ``To_String``: ``List_Last`` comes
+before the element rather than after it, giving the formatter enough
+information to produce, for example, a named-association
+representation.
+
+For task types, the formatter is called with ``Open_Task``, followed by
+a ``Put_UTF_8`` call writing the runtime task identity, followed by any
+discriminants (each preceded by ``List_Discriminant`` and followed by
+the discriminant value's ``To_String``), followed by ``Close``.
+
+For protected types, a correct implementation would require a protected
+read-only action to snapshot all components, with the formatter calls
+made outside that action (because formatter and buffer operations are
+potentially blocking per RM 9.5.1(8)). This is not yet implemented;
+the current behavior falls back to ``Put_Image``, writing
+``(protected object)`` without reading any components.
+
+Specifying To_String
+^^^^^^^^^^^^^^^^^^^^
+
+A user-defined ``To_String`` procedure may be specified via an attribute
+definition clause:
+
+.. code-block:: ada
+
+   procedure My_To_String
+     (F : in out Ada.Strings.Text_Formatters.Root_Formatter_Type'Class;
+      S : in out Ada.Strings.Text_Buffers.Root_Buffer_Type'Class;
+      V : T);
+
+   for T'To_String use My_To_String;
+
+or equivalently via an aspect specification on the type declaration:
+
+.. code-block:: ada
+
+   type T is ...
+     with To_String => My_To_String;
+
+The specified procedure shall have the profile above: ``F`` and ``S``
+class-wide, ``V`` of the specific subtype ``T`` (as for the ``Arg``
+parameter of a user-specified ``Put_Image`` procedure, RM 4.10).
+
+Ada.Strings.Text_Formatters
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The predefined package ``Ada.Strings.Text_Formatters`` defines the
+abstract tagged type ``Root_Formatter_Type`` and its primitive operations,
+and the deferred constant ``Default_Formatter`` of type
+``Root_Formatter_Type'Class``. ``Default_Formatter`` produces a simple
+human-readable representation similar in appearance to ``'Image``, with
+the exception that no leading space is present for numeric values.
+
+A given ``Root_Formatter_Type'Class`` object, like most Ada objects, is
+not task-safe: a caller sharing one formatter object across concurrent
+calls is responsible for synchronization.
+
+The formatter protocol consists of the following groups of operations,
+each taking ``Self : in out Root_Formatter_Type`` as the controlling
+argument and ``Buffer : in out Root_Buffer_Type'Class`` as the output
+target. All operations also take a ``Format`` parameter of type
+``Root_Formatter_Parameters'Class`` for future extensibility.
+
+**Scalar output**
+
+Each scalar operation receives a fully qualified ``Type_Name`` and the
+value. ``Put_Boolean`` takes a ``Boolean`` value.
+``Put_Enumeration`` takes the result of ``T'Image`` as ``Value_Name``
+and the result of ``T'Enum_Rep``, widened to ``Long_Long_Long_Integer``,
+as ``Value_Rep``.
+``Put_Integer_8/16/32/64``, ``Put_Unsigned_8/16/32/64/128`` take the
+integer value directly.
+``Put_Float_32/64`` takes the floating-point value.
+``Put_Fixed_Point_8/16/32/64/128`` takes the integer representation of
+the value together with the numerator and denominator of the type's
+small, allowing the formatter to reconstruct the exact decimal value.
+``Put_Address`` takes the address as a ``System.Address``.
+``Put_Access`` takes the raw storage elements of the access value.
+``Put_Null_Access`` is called for a null access value; it takes only
+``Type_Name``, identifying the access type, with no representation to
+pass.
+``Put_Big_Integer`` and ``Put_Big_Real`` are not yet defined; types
+with components of ``Ada.Numerics.Big_Numbers`` big-number types are
+not currently supported.
+
+**Record structure**
+
+``Open_Record`` is called first with the fully qualified type name,
+followed by zero or more alternating calls to ``List_Discriminant`` or
+``List_Component`` (each carrying the component name) and the
+corresponding value's ``To_String``. ``Close`` is called last.
+Task types use ``Open_Task`` in place of ``Open_Record``, and include
+the runtime task identity via ``Put_UTF_8`` before any discriminants.
+``Open_Protected`` is reserved for a future correct implementation of
+protected-type ``To_String``; see `Default To_String Procedure`_.
+
+**Array structure**
+
+``Open_Array`` is called first with the fully qualified type name.
+``List_Components`` or ``List_Indexed_Components`` is then called to
+indicate whether index values will be provided with each element.
+``List_First`` and ``List_Last`` each carry the dimension number
+(1-based); ``List_Last`` also carries ``Named``, True when that
+dimension is enumeration-indexed. For a non-enumeration-indexed
+dimension, ``List_First`` and ``List_Last`` bracket the element's
+``To_String``. For an enumeration-indexed dimension, the order is
+instead ``List_First``, the index value's ``To_String``,
+``List_Last``, then the element's ``To_String``, so that ``List_Last``
+can be used to emit a separator before the element rather than after
+it. ``Close`` is called last.
+
+A dimension with a null range makes no ``List_First``/``List_Last``
+calls of its own, nor any for the dimensions nested inside it. If
+that dimension is itself nested inside a non-null enumeration-indexed
+dimension, the enclosing index value is still shown, followed by a
+single further ``List_First`` call, with no matching ``List_Last``,
+representing the resulting empty nested value. A non-enumeration-
+indexed dimension whose nested content is empty this way contributes
+nothing at that position, regardless of its own range.
+
+**String/character output**
+
+``Put``, ``Wide_Put``, and ``Wide_Wide_Put`` write a ``String``,
+``Wide_String``, or ``Wide_Wide_String`` directly to the buffer.
+``Put_UTF_8`` and ``Wide_Put_UTF_16`` write UTF-encoded data.
+
+**Miscellaneous**
+
+``New_Line`` requests a line break. ``Open`` is reserved for future
+use.

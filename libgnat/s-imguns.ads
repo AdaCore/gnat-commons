@@ -39,6 +39,8 @@ with System.Unsigned_Types;
 package System.Img_Uns
   with SPARK_Mode
 is
+   pragma Preelaborate;
+
    subtype Unsigned is Unsigned_Types.Unsigned;
 
    package Impl is new Image_U (Uns => Unsigned);

@@ -1125,6 +1125,8 @@ package Snames is
    Name_Value                          : constant Name_Id := N + $;
    Name_Wide_Image                     : constant Name_Id := N + $;
    Name_Wide_Wide_Image                : constant Name_Id := N + $;
+   Name_Wide_To_String                 : constant Name_Id := N + $;
+   Name_Wide_Wide_To_String            : constant Name_Id := N + $;
    Name_Wide_Value                     : constant Name_Id := N + $;
    Name_Wide_Wide_Value                : constant Name_Id := N + $;
    Last_Renamable_Function_Attribute   : constant Name_Id := N + $;
@@ -1135,6 +1137,7 @@ package Snames is
    Name_Output                         : constant Name_Id := N + $;
    Name_Put_Image                      : constant Name_Id := N + $;
    Name_Read                           : constant Name_Id := N + $;
+   Name_To_String                      : constant Name_Id := N + $;
    Name_Write                          : constant Name_Id := N + $;
    Last_Procedure_Attribute            : constant Name_Id := N + $;
 
@@ -1665,6 +1668,8 @@ package Snames is
       Attribute_Value,
       Attribute_Wide_Image,
       Attribute_Wide_Wide_Image,
+      Attribute_Wide_To_String,
+      Attribute_Wide_Wide_To_String,
       Attribute_Wide_Value,
       Attribute_Wide_Wide_Value,
 
@@ -1673,6 +1678,7 @@ package Snames is
       Attribute_Output,
       Attribute_Put_Image,
       Attribute_Read,
+      Attribute_To_String,
       Attribute_Write,
 
       --  Entity attributes (includes type attributes)

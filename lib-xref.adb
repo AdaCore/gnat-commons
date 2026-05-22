@@ -34,7 +34,6 @@ with Errout;         use Errout;
 with Exp_Tss;        use Exp_Tss;
 with Lib.Util;       use Lib.Util;
 with Nlists;         use Nlists;
-with Opt;            use Opt;
 with Restrict;       use Restrict;
 with Rident;         use Rident;
 with Sem;            use Sem;

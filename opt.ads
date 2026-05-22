@@ -2005,8 +2005,10 @@ package Opt is
    --  really seems wrong for Errout to depend on Expander.
 
    Tagged_Seen : Boolean := False;
-   --  Set True by the parser if the "tagged" reserved word is seen. This is
-   --  needed in Exp_Put_Image (see that package for documentation).
+   --  Set True by the scanner/parser if a tagged-type construct is seen:
+   --  the "tagged" or "interface" reserved word, a record extension ("with
+   --  record" or "with null record"), or a private extension ("with
+   --  private"). Used in Exp_Put_Image (see that package for documentation).
 
    -----------------------------------
    -- Modes for Formal Verification --

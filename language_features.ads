@@ -56,6 +56,7 @@
 --  the places that diagnose a construct. Both must agree, which is why the
 --  classification lives here rather than at the point of use.
 
+with Lib;
 with Opt;   use Opt;
 with Types; use Types;
 
@@ -100,6 +101,7 @@ package Language_Features is
       Feature_Structural_Instantiation,
       Feature_Super_Aspect,
       Feature_Super_Attribute,
+      Feature_To_String,
       Feature_Type_Inference,
       Feature_Unsigned_Base_Range,
 
@@ -273,6 +275,11 @@ package Language_Features is
          In_GNAT     => Experimental_Extension,
          Flare_Since => Flare_0_1),
 
+      Feature_To_String =>
+        (Name        => new String'("attribute ""To_String"""),
+         In_GNAT     => Experimental_Extension,
+         Flare_Since => Flare_0_1),
+
       Feature_Type_Inference =>
         (Name        => new String'("type inference of generic parameters"),
          In_GNAT     => Experimental_Extension,
@@ -344,24 +351,49 @@ package Language_Features is
          In_GNAT     => Experimental_Extension,
          Flare_Since => No_Flare));
 
-   function Flare_Enables (Feature : Feature_Id) return Boolean is
-     (Feature_Table (Feature).Flare_Since /= No_Flare
-        and then Flare_Version >= Feature_Table (Feature).Flare_Since
-        and then
-          (Feature_Table (Feature).In_GNAT /= Not_A_GNAT_Extension
-             or else Flare_Pedantic));
-   --  True if the Flare mode and version of the unit being compiled make
-   --  Feature available. A feature that no GNAT switch enables is not
-   --  backward compatible with Ada, so extensions mode does not offer it.
-
-   function Is_Enabled (Feature : Feature_Id) return Boolean is
+   function Is_Enabled_In_Mode
+     (Feature  : Feature_Id;
+      Ada_Mode : Ada_Version_Type;
+      Flare    : Flare_Version_Type;
+      Pedantic : Boolean) return Boolean
+   is
      ((case Feature_Table (Feature).In_GNAT is
           when Not_A_GNAT_Extension   => False,
-          when Core_Extension         => Core_Extensions_Allowed,
-          when Experimental_Extension => All_Extensions_Allowed)
-      or else Flare_Enables (Feature));
-   --  True if Feature is available in the unit being compiled, either because
-   --  the GNAT extension level that enables it is in effect, or because the
-   --  Flare mode and version of the unit offer it.
+          when Core_Extension         => Ada_Mode >= Ada_With_Core_Extensions,
+          when Experimental_Extension => Ada_Mode = Ada_With_All_Extensions)
+      or else
+        (Feature_Table (Feature).Flare_Since /= No_Flare
+           and then Flare >= Feature_Table (Feature).Flare_Since
+           and then (Feature_Table (Feature).In_GNAT /= Not_A_GNAT_Extension
+                       or else Pedantic)));
+   --  True if a unit compiled in the given language mode offers Feature,
+   --  either because the GNAT extension level that enables it is in effect,
+   --  or because the Flare version and mode offer it. A feature that no GNAT
+   --  switch enables is not backward compatible with Ada, so Flare
+   --  extensions mode does not offer it, pedantic Flare only. This is the
+   --  one place the rule is written; the two functions below project it onto
+   --  the unit being compiled and onto an already analyzed unit.
+
+   function Is_Enabled (Feature : Feature_Id) return Boolean is
+     (Is_Enabled_In_Mode
+        (Feature, Ada_Version, Opt.Flare_Version, Opt.Flare_Pedantic));
+   --  True if Feature is available in the unit being compiled, according to
+   --  the configuration switches in effect.
+
+   function Is_Enabled_In_Unit
+     (Feature : Feature_Id;
+      U       : Unit_Number_Type) return Boolean
+   is
+     (Is_Enabled_In_Mode
+        (Feature,
+         Lib.Unit_Ada_Version (U),
+         Lib.Flare_Version (U),
+         Lib.Flare_Pedantic (U)));
+   --  True if Feature was available in unit U, according to the language mode
+   --  recorded on it. This is what a cross-unit decision has to consult: by
+   --  the time another unit is being compiled, the configuration switches
+   --  describe that other unit rather than U. The Flare state of a unit is
+   --  recorded when its own Flare pragma is seen and when its analysis
+   --  completes, so U should be a unit that has been analyzed.
 
 end Language_Features;

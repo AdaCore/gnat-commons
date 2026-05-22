@@ -37,6 +37,7 @@ generic
    type Uns is mod <>;
 
 package System.Image_U is
+   pragma Preelaborate;
 
    procedure Image_Unsigned
      (V : Uns;

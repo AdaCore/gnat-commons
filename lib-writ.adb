@@ -39,7 +39,6 @@ with Lib.Xref;       use Lib.Xref;
 with Nlists;         use Nlists;
 with Gnatvsn;        use Gnatvsn;
 with GNAT_CUDA;      use GNAT_CUDA;
-with Opt;            use Opt;
 with Osint;          use Osint;
 with Osint.C;        use Osint.C;
 with Output;         use Output;
@@ -132,7 +131,8 @@ package body Lib.Writ is
          Serial_Number          => 0,
          Version                => 0,
          Error_Location         => No_Location,
-         OA_Setting             => 'O');
+         OA_Setting             => 'O',
+         Ada_Version            => Ada_Version_Default);
    end Add_Preprocessing_Dependency;
 
    ------------------------------
@@ -191,7 +191,8 @@ package body Lib.Writ is
          Serial_Number          => 0,
          Version                => 0,
          Error_Location         => No_Location,
-         OA_Setting             => 'O');
+         OA_Setting             => 'O',
+         Ada_Version            => Ada_Version_Default);
       Init_Unit_Name (Units.Last, System_Uname);
 
       --  Parse system.ads so that the checksum is set right. Style checks are

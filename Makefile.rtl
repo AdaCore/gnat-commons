@@ -294,6 +294,7 @@ GNATRTL_NONTASKING_OBJS= \
   a-ststio$(objext) \
   a-ststun$(objext) \
   a-sttebu$(objext) \
+  a-sttefo$(objext) \
   a-stunau$(objext) \
   a-stunha$(objext) \
   a-stuten$(objext) \

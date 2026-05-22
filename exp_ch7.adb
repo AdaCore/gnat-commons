@@ -4487,10 +4487,15 @@ package body Exp_Ch7 is
                      end if;
                   end;
 
-               --  Special
+               --  Special. To_String names both a procedure and function
+               --  attribute, so a name test alone is not enough; the
+               --  function form has a non-void Etype.
 
                when N_Attribute_Reference =>
-                  if Is_Procedure_Attribute_Name (Attribute_Name (Curr)) then
+                  if Is_Procedure_Attribute_Name (Attribute_Name (Curr))
+                    and then (No (Etype (Curr))
+                               or else Etype (Curr) = Standard_Void_Type)
+                  then
                      return Curr;
                   end if;
 

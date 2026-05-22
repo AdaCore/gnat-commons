@@ -992,7 +992,7 @@ package body Sem_Ch10 is
    --  Start of processing for Analyze_Compilation_Unit
 
    begin
-      Exp_Put_Image.Preload_Root_Buffer_Type (N);
+      Exp_Put_Image.Preload_Imaginal_Types (N);
 
       Process_Compilation_Unit_Pragmas (N);
 
@@ -1073,6 +1073,19 @@ package body Sem_Ch10 is
       Save_Style_Check_Options (Options);
 
       Analyze_Context (N);
+
+      --  Retry: Analyze_Context has just processed N's own leading
+      --  configuration pragmas (e.g. pragma Extensions_Allowed), which
+      --  may have modified Ada_Version for this unit after the earlier
+      --  call above tested it. Without this retry, a unit that enables
+      --  the formatter via the pragma form (rather than a compiler
+      --  switch) never gets Root_Formatter_Type preloaded here; the
+      --  type is currently still picked up when the unit's tagged types
+      --  are frozen (Build_Imaginal_Profile calls RTE unconditionally),
+      --  but that leaves the preload silently depending on that other,
+      --  unrelated call site to compensate for this one being skipped.
+
+      Exp_Put_Image.Preload_Imaginal_Types (N);
 
       Set_Context_Pending (N, False);
 
@@ -6962,7 +6975,7 @@ package body Sem_Ch10 is
          return;
       end if;
 
-      --  Create the shadow package wich hides the withed unit and provides
+      --  Create the shadow package which hides the withed unit and provides
       --  incomplete view of all types and packages declared within.
 
       Shadow_Pack := Make_Temporary (Sloc (N), 'Z');

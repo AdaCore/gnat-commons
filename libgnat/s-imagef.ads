@@ -42,6 +42,7 @@ generic
            Round : Boolean);
 
 package System.Image_F is
+   pragma Preelaborate;
 
    procedure Image_Fixed
      (V    : Int;

@@ -33,7 +33,6 @@ with Fname;          use Fname;
 with Fname.UF;       use Fname.UF;
 with Nlists;         use Nlists;
 with Nmake;          use Nmake;
-with Opt;            use Opt;
 with Osint;          use Osint;
 with Osint.C;        use Osint.C;
 with Output;         use Output;
@@ -247,7 +246,8 @@ package body Lib.Load is
          Unit_File_Name         => Fname,
          Unit_Name              => Spec_Name,
          Version                => 0,
-         OA_Setting             => 'O');
+         OA_Setting             => 'O',
+         Ada_Version            => Ada_Version_Default);
 
       Init_Unit_Name (Unum, Spec_Name);
 
@@ -396,7 +396,8 @@ package body Lib.Load is
             Unit_File_Name         => Fname,
             Unit_Name              => No_Unit_Name,
             Version                => Version,
-            OA_Setting             => 'O');
+            OA_Setting             => 'O',
+            Ada_Version            => Ada_Version_Default);
       end if;
    end Load_Main_Source;
 
@@ -781,7 +782,8 @@ package body Lib.Load is
                Unit_File_Name         => Fname,
                Unit_Name              => Uname_Actual,
                Version                => Source_Checksum (Src_Ind),
-               OA_Setting             => 'O');
+               OA_Setting             => 'O',
+               Ada_Version            => Ada_Version_Default);
 
             --  Parse the new unit
 
