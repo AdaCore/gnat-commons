@@ -171,6 +171,9 @@ package Erroutc is
    function Get_Location (E : Error_Msg_Id) return Source_Ptr;
    --  Returns the flag location of the error message with the given id E
 
+   function Get_Diagnostic_Id (E : Error_Msg_Id) return Diagnostic_Id;
+   --  Returns the diagnostic ID of the error message with the given id E
+
    -----------------------------------
    -- Error Message Data Structures --
    -----------------------------------
@@ -429,14 +432,6 @@ package Erroutc is
    function Primary_Location (E : Error_Msg_Object) return Labeled_Span_Id;
    --  Returns the first Primary Labeled_Span associated with the error
    --  message. Otherwise it returns No_Labeled_Span.
-
-   function Get_Switch_Id (E : Error_Msg_Object) return Switch_Id;
-   --  Returns the Switch information identifier for the given error message
-
-   function Get_Switch_Id
-     (Kind : Error_Msg_Type; Warn_Chr : String) return Switch_Id;
-   --  Returns the Switch information identifier based on the error kind and
-   --  the warning character.
 
    --------------------------
    -- Warning Mode Control --

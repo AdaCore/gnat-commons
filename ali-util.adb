@@ -33,6 +33,7 @@ with Fname;   use Fname;
 with Scng;
 with Sinput.C;
 with Stringt;
+with Errid;  use Errid;
 with Styleg;
 
 with System.OS_Lib; use System.OS_Lib;
@@ -45,10 +46,15 @@ package body ALI.Util is
 
    procedure Post_Scan is null;
 
-   procedure Error_Msg (Msg : String; Flag_Location : Source_Ptr) is null;
-   procedure Error_Msg_S (Msg : String) is null;
-   procedure Error_Msg_SC (Msg : String) is null;
-   procedure Error_Msg_SP (Msg : String) is null;
+   procedure Error_Msg
+     (Msg : String; Flag_Location : Source_Ptr;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id) is null;
+   procedure Error_Msg_S
+     (Msg : String; Error_Code : Diagnostic_Id := No_Diagnostic_Id) is null;
+   procedure Error_Msg_SC
+     (Msg : String; Error_Code : Diagnostic_Id := No_Diagnostic_Id) is null;
+   procedure Error_Msg_SP
+     (Msg : String; Error_Code : Diagnostic_Id := No_Diagnostic_Id) is null;
 
    --  Instantiation of Styleg, needed to instantiate Scng
 

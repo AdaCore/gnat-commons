@@ -29,6 +29,7 @@ with Csets;          use Csets;
 with Einfo;          use Einfo;
 with Einfo.Utils;    use Einfo.Utils;
 with Elists;         use Elists;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Exp_Tss;        use Exp_Tss;
 with Lib.Util;       use Lib.Util;
@@ -575,7 +576,8 @@ package body Lib.Xref is
         and then Warn_On_Ada_2005_Compatibility
         and then (Typ = 'm' or else Typ = 'r' or else Typ = 's')
       then
-         Error_Msg_NE ("& is only defined in Ada 2005?y?", N, E);
+         Error_Msg_NE
+           ("& is only defined in Ada 2005?y?", N, E, GNAT0294);
       end if;
 
       --  Warn if reference to Ada 2012 entity not in Ada 2012 mode. We only
@@ -587,7 +589,8 @@ package body Lib.Xref is
         and then Warn_On_Ada_2012_Compatibility
         and then (Typ = 'm' or else Typ = 'r')
       then
-         Error_Msg_NE ("& is only defined in Ada 2012?y?", N, E);
+         Error_Msg_NE
+           ("& is only defined in Ada 2012?y?", N, E, GNAT0295);
       end if;
 
       --  Warn if reference to Ada 2022 entity not in Ada 2022 mode. We only
@@ -600,7 +603,8 @@ package body Lib.Xref is
         and then Warn_On_Ada_2022_Compatibility
         and then (Typ = 'm' or else Typ = 'r')
       then
-         Error_Msg_NE ("& is only defined in Ada 2022?y?", N, E);
+         Error_Msg_NE
+           ("& is only defined in Ada 2022?y?", N, E, GNAT0296);
 
       --  Error on static and dispatching calls to Ada 2022 subprograms that
       --  require overriding if we are not in Ada 2022 mode (since overriding
@@ -617,7 +621,8 @@ package body Lib.Xref is
               ("& is only defined in Ada 2022 and requires overriding", N, E);
 
          elsif Warn_On_Ada_2022_Compatibility then
-            Error_Msg_NE ("& is only defined in Ada 2022?y?", N, E);
+            Error_Msg_NE
+              ("& is only defined in Ada 2022?y?", N, E, GNAT0297);
          end if;
       end if;
 

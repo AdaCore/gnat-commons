@@ -32,8 +32,9 @@
 
 --  This package is used by the preprocessor (gprep.adb).
 
+with Errid;  use Errid;
 with Styleg;
-with Types; use Types;
+with Types;  use Types;
 
 package Errutil is
 
@@ -123,18 +124,27 @@ package Errutil is
    --  being parsed (project file, definition file or input file for the
    --  preprocessor).
 
-   procedure Error_Msg (Msg : String; Flag_Location : Source_Ptr);
+   procedure Error_Msg
+     (Msg           : String;
+      Flag_Location : Source_Ptr;
+      Error_Code    : Diagnostic_Id := No_Diagnostic_Id);
    --  Output a message at specified location
 
-   procedure Error_Msg_S (Msg : String);
+   procedure Error_Msg_S
+     (Msg        : String;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id);
    --  Output a message at current scan pointer location
 
-   procedure Error_Msg_SC (Msg : String);
+   procedure Error_Msg_SC
+     (Msg        : String;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id);
    --  Output a message at the start of the current token, unless we are at
    --  the end of file, in which case we always output the message after the
    --  last real token in the file.
 
-   procedure Error_Msg_SP (Msg : String);
+   procedure Error_Msg_SP
+     (Msg        : String;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id);
    --  Output a message at the start of the previous token
 
    procedure Set_Ignore_Errors (To : Boolean);

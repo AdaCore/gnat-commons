@@ -25,6 +25,7 @@
 
 with Atree;          use Atree;
 with Csets;          use Csets;
+with Errid;          use Errid;
 with Namet;          use Namet;
 with Restrict;       use Restrict;
 with Rident;         use Rident;
@@ -127,9 +128,9 @@ package body Scn is
 
             if Warn_On_Obsolescent_Feature then
                Error_Msg
-                 ("?j?use of "":"" is an obsolescent feature (RM J.2(3))", S);
-               Error_Msg
-                 ("\?j?use ""'#"" instead", S);
+                 ("?j?use of "":"" is an obsolescent feature (RM J.2(3))",
+                  S, GNAT0160);
+               Error_Msg ("\?j?use ""'#"" instead", S, GNAT0160);
             end if;
          end if;
       end Check_Obsolete_Base_Char;
@@ -177,8 +178,9 @@ package body Scn is
 
                if Warn_On_Obsolescent_Feature then
                   Error_Msg_SC
-                    ("?j?use of ""'%"" is an obsolescent feature (RM J.2(4))");
-                  Error_Msg_SC ("\?j?use """""" instead");
+                    ("?j?use of ""'%"" is an obsolescent feature (RM J.2(4))",
+                     GNAT0161);
+                  Error_Msg_SC ("\?j?use """""" instead", GNAT0161);
                end if;
             end if;
 
@@ -193,8 +195,9 @@ package body Scn is
 
                if Warn_On_Obsolescent_Feature then
                   Error_Msg_SC
-                    ("?j?use of ""'!"" is an obsolescent feature (RM J.2(2))");
-                  Error_Msg_SC ("\?j?use ""'|"" instead");
+                    ("?j?use of ""'!"" is an obsolescent feature (RM J.2(2))",
+                     GNAT0162);
+                  Error_Msg_SC ("\?j?use ""'|"" instead", GNAT0162);
                end if;
             end if;
 

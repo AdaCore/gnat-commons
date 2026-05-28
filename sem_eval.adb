@@ -30,6 +30,7 @@ with Debug;          use Debug;
 with Einfo.Entities; use Einfo.Entities;
 with Einfo.Utils;    use Einfo.Utils;
 with Elists;         use Elists;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Eval_Fat;       use Eval_Fat;
 with Exp_Intr;       use Exp_Intr;
@@ -4033,7 +4034,8 @@ package body Sem_Eval is
                     = Entity (Drange)
                then
                   if Warn_On_Redundant_Constructs then
-                     Error_Msg_N ("redundant slice denotes whole array?r?", N);
+                     Error_Msg_N
+                       ("redundant slice denotes whole array?r?", N, GNAT0224);
                   end if;
 
                   --  The following might be a useful optimization???
@@ -7101,14 +7103,19 @@ package body Sem_Eval is
       Left_Typ : constant Entity_Id := Etype (Left);
       Orig_Op  : constant Node_Id   := Original_Node (Op);
 
-      procedure Replacement_Warning (Msg : String);
+      procedure Replacement_Warning
+        (Msg        : String;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id);
       --  Emit a warning on a comparison that can be replaced by '='
 
       -------------------------
       -- Replacement_Warning --
       -------------------------
 
-      procedure Replacement_Warning (Msg : String) is
+      procedure Replacement_Warning
+        (Msg        : String;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id)
+      is
       begin
          if Constant_Condition_Warnings
            and then Comes_From_Source (Orig_Op)
@@ -7117,7 +7124,7 @@ package body Sem_Eval is
            and then not Has_Warnings_Off (Left_Typ)
            and then not In_Instance
          then
-            Error_Msg_N (Msg, Op);
+            Error_Msg_N (Msg, Op, Error_Code);
          end if;
       end Replacement_Warning;
 
@@ -7140,7 +7147,8 @@ package body Sem_Eval is
 
             if Res = LE and then Nkind (Orig_Op) = N_Op_Ge then
                Replacement_Warning
-                 ("can never be greater than, could replace by ""'=""?c?");
+                 ("can never be greater than, could replace by ""'=""?c?",
+                  GNAT0288);
             end if;
 
          when N_Op_Gt =>
@@ -7153,7 +7161,8 @@ package body Sem_Eval is
 
             if Res = GE and then Nkind (Orig_Op) = N_Op_Le then
                Replacement_Warning
-                 ("can never be less than, could replace by ""'=""?c?");
+                 ("can never be less than, could replace by ""'=""?c?",
+                  GNAT0289);
             end if;
 
          when N_Op_Lt =>

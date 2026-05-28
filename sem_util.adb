@@ -4488,17 +4488,17 @@ package body Sem_Util is
                   when Name_Contract_Cases =>
                      Error_Msg_NE (Adjust_Message
                        ("contract case does not check the outcome of calling "
-                        & "&?.t?"), Expr, Subp_Id);
+                        & "&?.t?"), Expr, Subp_Id, GNAT0432);
 
                   when Name_Refined_Post =>
                      Error_Msg_NE (Adjust_Message
                        ("refined postcondition does not check the outcome of "
-                        & "calling &?.t?"), Err_Node, Subp_Id);
+                        & "calling &?.t?"), Err_Node, Subp_Id, GNAT0433);
 
                   when Name_Postcondition =>
                      Error_Msg_NE (Adjust_Message
                        ("postcondition does not check the outcome of calling "
-                        & "&?.t?"), Err_Node, Subp_Id);
+                        & "&?.t?"), Err_Node, Subp_Id, GNAT0434);
 
                   when others => pragma Assert (False);
                end case;
@@ -4767,14 +4767,15 @@ package body Sem_Util is
       then
          Error_Msg_N
            ("neither postcondition nor contract cases mention function "
-            & "result?.t?", Post_Prag);
+            & "result?.t?", Post_Prag, GNAT0435);
 
       --  The function has contract cases only and they do not mention
       --  attribute 'Result.
 
       elsif Present (Case_Prag) and then not Seen_In_Case then
          Error_Msg_N
-           ("contract cases do not mention function result?.t?", Case_Prag);
+           ("contract cases do not mention function result?.t?",
+            Case_Prag, GNAT0436);
 
       --  The function has non-trivial postconditions only and they do not
       --  mention attribute 'Result.
@@ -4785,7 +4786,8 @@ package body Sem_Util is
           (Get_Pragma_Arg (First (Pragma_Argument_Associations (Post_Prag))))
       then
          Error_Msg_N
-           ("postcondition does not mention function result?.t?", Post_Prag);
+           ("postcondition does not mention function result?.t?",
+            Post_Prag, GNAT0437);
       end if;
    end Check_Result_And_Post_State;
 
@@ -6083,12 +6085,13 @@ package body Sem_Util is
    -----------------------------------
 
    function Compile_Time_Constraint_Error
-     (N         : Node_Id;
-      Msg       : String;
-      Ent       : Entity_Id  := Empty;
-      Loc       : Source_Ptr := No_Location;
-      Warn      : Boolean    := False;
-      Extra_Msg : String     := "") return Node_Id
+     (N          : Node_Id;
+      Msg        : String;
+      Ent        : Entity_Id    := Empty;
+      Loc        : Source_Ptr   := No_Location;
+      Warn       : Boolean      := False;
+      Extra_Msg  : String       := "";
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id) return Node_Id
    is
       Msgc : String (1 .. Msg'Length + 3);
       --  Copy of message, with room for possible ?? or << and ! at end
@@ -6182,9 +6185,11 @@ package body Sem_Util is
            and then not Checking_Potentially_Static_Expression
          then
             if Present (Ent) then
-               Error_Msg_NEL (Msgc (1 .. Msgl), N, Ent, Eloc);
+               Error_Msg_NEL
+                 (Msgc (1 .. Msgl), N, Ent, Eloc, Error_Code);
             else
-               Error_Msg_NEL (Msgc (1 .. Msgl), N, Etype (N), Eloc);
+               Error_Msg_NEL
+                 (Msgc (1 .. Msgl), N, Etype (N), Eloc, Error_Code);
             end if;
 
             --  Emit any extra message as a continuation
@@ -8665,7 +8670,11 @@ package body Sem_Util is
    -- Explain_Limited_Type --
    --------------------------
 
-   procedure Explain_Limited_Type (T : Entity_Id; N : Node_Id) is
+   procedure Explain_Limited_Type
+     (T          : Entity_Id;
+      N          : Node_Id;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id)
+   is
       C : Entity_Id;
 
    begin
@@ -8674,8 +8683,9 @@ package body Sem_Util is
       if Is_Array_Type (T) then
          Error_Msg_Node_2 := T;
          Error_Msg_NE
-           ("\component type& of type& is limited", N, Component_Type (T));
-         Explain_Limited_Type (Component_Type (T), N);
+           ("\component type& of type& is limited",
+            N, Component_Type (T), Error_Code);
+         Explain_Limited_Type (Component_Type (T), N, Error_Code);
 
       elsif Is_Record_Type (T) then
 
@@ -8700,8 +8710,9 @@ package body Sem_Util is
                          Comes_From_Source (Original_Record_Component (C))))
             then
                Error_Msg_Node_2 := T;
-               Error_Msg_NE ("\component& of type& has limited type", N, C);
-               Explain_Limited_Type (Etype (C), N);
+               Error_Msg_NE
+                 ("\component& of type& has limited type", N, C, Error_Code);
+               Explain_Limited_Type (Etype (C), N, Error_Code);
                return;
             end if;
 
@@ -26687,7 +26698,7 @@ package body Sem_Util is
                   Error_Msg_Sloc := Sloc (Addr);
                   Error_Msg_NE
                     ("?o?constant& may be modified via address clause#",
-                     N, O_Ent);
+                     N, O_Ent, GNAT0426);
                end;
             end if;
 
@@ -30907,10 +30918,11 @@ package body Sem_Util is
          if On_Use_Clause then
             Error_Msg_Sloc := Sloc (Visible);
             Error_Msg_NE ("visible declaration of&# hides homonym "
-                          & "from use clause?h?", N, Hidden);
+                          & "from use clause?h?", N, Hidden, GNAT0441);
          else
             Error_Msg_Sloc := Sloc (Hidden);
-            Error_Msg_NE ("declaration hides &#?h?", N, Visible);
+            Error_Msg_NE
+              ("declaration hides &#?h?", N, Visible, GNAT0338);
          end if;
       end if;
    end Warn_On_Hiding_Entity;

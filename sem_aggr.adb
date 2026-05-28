@@ -1572,7 +1572,8 @@ package body Sem_Aggr is
         and then Others_Box
         and then not Is_Fully_Initialized_Type (Etype (N))
       then
-         Error_Msg_N ("?v?aggregate not fully initialized", N);
+         Error_Msg_N
+           ("?v?aggregate not fully initialized", N, GNAT0345);
       end if;
 
       Check_Function_Writable_Actuals (N);
@@ -2534,7 +2535,7 @@ package body Sem_Aggr is
       then
          Error_Msg_N
            ("?j?array aggregate using () is an" &
-              " obsolescent syntax, use '['] instead", N);
+              " obsolescent syntax, use '['] instead", N, GNAT0163);
       end if;
 
       --  STEP 1: make sure the aggregate is correctly formatted
@@ -6859,9 +6860,11 @@ package body Sem_Aggr is
                     ("OTHERS must represent at least one component", Selectr);
 
                elsif Others_Box = 1 and then Warn_On_Redundant_Constructs then
-                  Error_Msg_N ("OTHERS choice is redundant?r?", Box_Node);
                   Error_Msg_N
-                    ("\previous choices cover all components?r?", Box_Node);
+                    ("OTHERS choice is redundant?r?", Box_Node, GNAT0199);
+                  Error_Msg_N
+                    ("\previous choices cover all components?r?",
+                     Box_Node, GNAT0199);
                end if;
 
                exit Verification;

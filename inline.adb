@@ -1183,7 +1183,9 @@ package body Inline is
             then
                Cannot_Inline
                  ("cannot inline & (call returns unconstrained type)?",
-                  N, Spec_Id);
+                  N,
+                  Spec_Id,
+                  Error_Code_P => GNAT0467);
                return Abandon;
             else
                return OK;
@@ -1214,7 +1216,8 @@ package body Inline is
         and then Needs_Finalization (Etype (Spec_Id))
       then
          Cannot_Inline
-           ("cannot inline & (controlled return type)?", N, Spec_Id);
+           ("cannot inline & (controlled return type)?", N, Spec_Id,
+            Error_Code_P => GNAT0468);
          return;
       end if;
 
@@ -1229,7 +1232,11 @@ package body Inline is
       if Ekind (Spec_Id) = E_Function
         and then Is_Ghost_Entity (Spec_Id)
       then
-         Cannot_Inline ("cannot inline & (ghost function)?", N, Spec_Id);
+         Cannot_Inline
+           ("cannot inline & (ghost function)?",
+            N,
+            Spec_Id,
+            Error_Code_P => GNAT0469);
          return;
       end if;
 
@@ -1238,7 +1245,8 @@ package body Inline is
             Cannot_Inline
               ("cannot inline& (exception handler)?",
                First (Exception_Handlers (Handled_Statement_Sequence (N))),
-               Spec_Id);
+               Spec_Id,
+               Error_Code_P => GNAT0470);
             return;
 
          elsif Has_Excluded_Statement
@@ -1257,14 +1265,15 @@ package body Inline is
         and then List_Length
                    (Statements (Handled_Statement_Sequence (N))) > Max_Size
       then
-         Cannot_Inline ("cannot inline& (body too large)?", N, Spec_Id);
+         Cannot_Inline ("cannot inline& (body too large)?", N, Spec_Id,
+                        Error_Code_P => GNAT0471);
          return;
       end if;
 
       if Has_Pending_Instantiation then
          Cannot_Inline
            ("cannot inline& (forward instance within enclosing body)?",
-             N, Spec_Id);
+             N, Spec_Id, Error_Code_P => GNAT0472);
          return;
       end if;
 
@@ -1357,7 +1366,8 @@ package body Inline is
                      and then Has_Extended_Return)
          then
             Cannot_Inline
-              ("cannot inline & (unconstrained return type)?", N, Spec_Id);
+              ("cannot inline & (unconstrained return type)?", N, Spec_Id,
+               Error_Code_P => GNAT0473);
             return;
          end if;
 
@@ -2158,8 +2168,9 @@ package body Inline is
      (Msg           : String;
       N             : Node_Id;
       Subp          : Entity_Id;
-      Is_Serious    : Boolean := False;
-      Suppress_Info : Boolean := False)
+      Is_Serious    : Boolean      := False;
+      Suppress_Info : Boolean      := False;
+      Error_Code_P  : Diagnostic_Id := No_Diagnostic_Id)
    is
       Inline_Prefix : constant String := "cannot inline";
       function Starts_With (S, Prefix : String) return Boolean is
@@ -2181,7 +2192,8 @@ package body Inline is
             New_Msg : constant String :=
               "info: no contextual analysis of" & Msg_Txt;
          begin
-            Cannot_Inline (New_Msg, N, Subp, Is_Serious, Suppress_Info);
+            Cannot_Inline
+              (New_Msg, N, Subp, Is_Serious, Suppress_Info, Error_Code_P);
             return;
          end;
       end if;
@@ -2220,7 +2232,7 @@ package body Inline is
             Error_Msg_NE (Msg (Msg'First .. Msg'Last - 1), N, Subp);
 
          elsif Ineffective_Inline_Warnings then
-            Error_Msg_NE (Msg & "p?", N, Subp);
+            Error_Msg_NE (Msg & "p?", N, Subp, Error_Code_P);
          end if;
 
       --  New semantics relying on back-end inlining
@@ -2255,7 +2267,7 @@ package body Inline is
                begin
                   if Is_Predefined_Unit (Get_Source_Unit (Gen_P)) then
                      Set_Is_Inlined (Subp, False);
-                     Error_Msg_NE (Msg & "p?", N, Subp);
+                     Error_Msg_NE (Msg & "p?", N, Subp, Error_Code_P);
                      return;
                   end if;
                end;
@@ -2270,7 +2282,7 @@ package body Inline is
             Set_Is_Inlined (Subp, False);
 
             if Ineffective_Inline_Warnings then
-               Error_Msg_NE (Msg & "p?", N, Subp);
+               Error_Msg_NE (Msg & "p?", N, Subp, Error_Code_P);
             end if;
          end if;
       end if;
@@ -2895,8 +2907,11 @@ package body Inline is
       --  expansion cannot be inlined.
 
       if Check_All_Object_Renamings (Body_Decl) /= OK then
-         Cannot_Inline ("cannot inline & (object renaming)?",
-                        Body_Decl, Spec_Id);
+         Cannot_Inline
+           ("cannot inline & (object renaming)?",
+            Body_Decl,
+            Spec_Id,
+            Error_Code_P => GNAT0474);
          Set_Body_To_Inline (Decl, Empty);
       end if;
    end Check_Object_Renaming_In_GNATprove_Mode;
@@ -3000,8 +3015,9 @@ package body Inline is
                   elsif Ineffective_Inline_Warnings then
                      Error_Msg_Unit_1 := Bname;
                      Error_Msg_N
-                       ("unable to inline subprograms defined in $?p?", P);
-                     Error_Msg_N ("\body not found?p?", P);
+                       ("unable to inline subprograms defined in $?p?",
+                        P, GNAT0342);
+                     Error_Msg_N ("\body not found?p?", P, GNAT0342);
                      return;
                   end if;
                end if;
@@ -3818,7 +3834,8 @@ package body Inline is
 
       if In_Open_Scopes (Subp) then
          Cannot_Inline
-           ("cannot inline call to recursive subprogram?", N, Subp);
+           ("cannot inline call to recursive subprogram?", N, Subp,
+            Error_Code_P => GNAT0475);
          Set_Is_Inlined (Subp, False);
          return;
 
@@ -4351,12 +4368,14 @@ package body Inline is
 
          if Nkind (Decl) = N_Package_Declaration then
             Cannot_Inline
-              ("cannot inline & (nested package declaration)?", Decl, Subp);
+              ("cannot inline & (nested package declaration)?", Decl, Subp,
+               Error_Code_P => GNAT0476);
             return True;
 
          elsif Nkind (Decl) = N_Package_Instantiation then
             Cannot_Inline
-              ("cannot inline & (nested package instantiation)?", Decl, Subp);
+              ("cannot inline & (nested package instantiation)?", Decl, Subp,
+               Error_Code_P => GNAT0477);
             return True;
          end if;
 
@@ -4369,7 +4388,8 @@ package body Inline is
            or else Nkind (Decl) = N_Single_Task_Declaration
          then
             Cannot_Inline
-              ("cannot inline & (nested task type declaration)?", Decl, Subp);
+              ("cannot inline & (nested task type declaration)?", Decl, Subp,
+               Error_Code_P => GNAT0478);
             return True;
 
          elsif Nkind (Decl) in N_Protected_Type_Declaration
@@ -4377,25 +4397,27 @@ package body Inline is
          then
             Cannot_Inline
               ("cannot inline & (nested protected type declaration)?",
-               Decl, Subp);
+               Decl, Subp, Error_Code_P => GNAT0479);
             return True;
 
          elsif Nkind (Decl) = N_Subprogram_Body then
             Cannot_Inline
-              ("cannot inline & (nested subprogram)?", Decl, Subp);
+              ("cannot inline & (nested subprogram)?", Decl, Subp,
+               Error_Code_P => GNAT0480);
             return True;
 
          elsif Nkind (Decl) = N_Function_Instantiation
            and then not Is_Unchecked_Conversion (Decl)
          then
             Cannot_Inline
-              ("cannot inline & (nested function instantiation)?", Decl, Subp);
+              ("cannot inline & (nested function instantiation)?", Decl, Subp,
+               Error_Code_P => GNAT0481);
             return True;
 
          elsif Nkind (Decl) = N_Procedure_Instantiation then
             Cannot_Inline
               ("cannot inline & (nested procedure instantiation)?",
-               Decl, Subp);
+               Decl, Subp, Error_Code_P => GNAT0482);
             return True;
 
          --  Subtype declarations with predicates will generate predicate
@@ -4418,7 +4440,8 @@ package body Inline is
                   then
                      Cannot_Inline
                        ("cannot inline & (subtype declaration with "
-                        & "predicate)?", Decl, Subp);
+                        & "predicate)?", Decl, Subp,
+                        Error_Code_P => GNAT0483);
                      return True;
                   end if;
 
@@ -4462,7 +4485,8 @@ package body Inline is
                        | N_Timed_Entry_Call
          then
             Cannot_Inline
-              ("cannot inline & (non-allowed statement)?", S, Subp);
+              ("cannot inline & (non-allowed statement)?", S, Subp,
+               Error_Code_P => GNAT0484);
             return True;
 
          elsif Nkind (S) = N_Block_Statement then
@@ -4477,9 +4501,10 @@ package body Inline is
                then
                   Cannot_Inline
                     ("cannot inline& (exception handler)?",
-                     First (Exception_Handlers
-                              (Handled_Statement_Sequence (S))),
-                     Subp);
+                     First
+                       (Exception_Handlers (Handled_Statement_Sequence (S))),
+                     Subp,
+                     Error_Code_P => GNAT0485);
                   return True;
 
                elsif Has_Excluded_Statement
@@ -4543,7 +4568,8 @@ package body Inline is
                Cannot_Inline
                  ("cannot inline& (exception handler)?",
                   First (Exception_Handlers (Handled_Statement_Sequence (S))),
-                  Subp);
+                  Subp,
+                  Error_Code_P => GNAT0486);
                return True;
             end if;
          end if;

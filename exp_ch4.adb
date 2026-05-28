@@ -31,6 +31,7 @@ with Debug;          use Debug;
 with Einfo.Entities; use Einfo.Entities;
 with Einfo.Utils;    use Einfo.Utils;
 with Elists;         use Elists;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Exp_Aggr;       use Exp_Aggr;
 with Exp_Ch3;        use Exp_Ch3;
@@ -4524,7 +4525,8 @@ package body Exp_Ch4 is
                        and then Nkind (Associated_Node_For_Itype (PtrT)) =
                                   N_Object_Declaration)
       then
-         Error_Msg_N ("?_a?use of an anonymous access type allocator", N);
+         Error_Msg_N
+           ("?_a?use of an anonymous access type allocator", N, GNAT0346);
       end if;
 
       --  Suppress default initialization on internally generated allocators
@@ -6922,8 +6924,9 @@ package body Exp_Ch4 is
 
             if Lcheck = LT or else Ucheck = GT then
                if Warn then
-                  Error_Msg_N ("?c?range test optimized away", N);
-                  Error_Msg_N ("\?c?value is known to be out of range", N);
+                  Error_Msg_N ("?c?range test optimized away", N, GNAT0283);
+                  Error_Msg_N
+                    ("\?c?value is known to be out of range", N, GNAT0283);
                end if;
 
                Rewrite (N, New_Occurrence_Of (Standard_False, Loc));
@@ -6936,8 +6939,9 @@ package body Exp_Ch4 is
 
             elsif Lcheck in Compare_GE and then Ucheck in Compare_LE then
                if Warn then
-                  Error_Msg_N ("?c?range test optimized away", N);
-                  Error_Msg_N ("\?c?value is known to be in range", N);
+                  Error_Msg_N ("?c?range test optimized away", N, GNAT0284);
+                  Error_Msg_N
+                    ("\?c?value is known to be in range", N, GNAT0284);
                end if;
 
                Rewrite (N, New_Occurrence_Of (Standard_True, Loc));
@@ -6981,13 +6985,15 @@ package body Exp_Ch4 is
 
                if Lcheck = LT or else Ucheck = GT then
                   Error_Msg_N
-                    ("?c?value can only be in range if it is invalid", N);
+                    ("?c?value can only be in range if it is invalid",
+                     N, GNAT0285);
 
                --  Result is in range for valid value
 
                elsif Lcheck in Compare_GE and then Ucheck in Compare_LE then
                   Error_Msg_N
-                    ("?c?value can only be out of range if it is invalid", N);
+                    ("?c?value can only be out of range if it is invalid",
+                     N, GNAT0286);
                end if;
             end if;
          end;
@@ -14783,7 +14789,8 @@ package body Exp_Ch4 is
                if Constant_Condition_Warnings
                  and then Comes_From_Source (Original_Node (N))
                then
-                  Error_Msg_N ("could replace by ""'=""?c?", N);
+                  Error_Msg_N
+                    ("could replace by ""'=""?c?", N, GNAT0287);
                end if;
 
                Op := N_Op_Eq;

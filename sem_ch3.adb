@@ -32,6 +32,7 @@ with Debug;          use Debug;
 with Elists;         use Elists;
 with Einfo.Entities; use Einfo.Entities;
 with Einfo.Utils;    use Einfo.Utils;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Eval_Fat;       use Eval_Fat;
 with Exp_Ch3;        use Exp_Ch3;
@@ -14344,13 +14345,16 @@ package body Sem_Ch3 is
             if Ada_Version < Ada_2005 then
                Error_Msg_N
                  ("access subtype of general access type would not " &
-                  "be allowed in Ada 2005?y?", S);
+                  "be allowed in Ada 2005?y?", S, GNAT0300);
             else
                Error_Msg_N
                  ("access subtype of general access type not allowed", S);
             end if;
 
-            Error_Msg_N ("\discriminants have defaults", S);
+            Error_Msg_N
+              ("\discriminants have defaults", S,
+               (if Ada_Version < Ada_2005
+                then GNAT0300 else No_Diagnostic_Id));
 
          elsif Is_Access_Type (T)
            and then Is_Generic_Type (Desig_Type)
@@ -14360,14 +14364,16 @@ package body Sem_Ch3 is
             if Ada_Version < Ada_2005 then
                Error_Msg_N
                  ("access subtype would not be allowed in generic body "
-                  & "in Ada 2005?y?", S);
+                  & "in Ada 2005?y?", S, GNAT0301);
             else
                Error_Msg_N
                  ("access subtype not allowed in generic body", S);
             end if;
 
             Error_Msg_N
-              ("\designated type is a discriminated formal", S);
+              ("\designated type is a discriminated formal", S,
+               (if Ada_Version < Ada_2005
+                then GNAT0301 else No_Diagnostic_Id));
          end if;
       end if;
    end Constrain_Access;
@@ -15305,7 +15311,7 @@ package body Sem_Ch3 is
          if Warn_On_Obsolescent_Feature then
             Error_Msg_N
               ("subtype digits constraint is an " &
-               "obsolescent feature (RM J.3(8))?j?", C);
+               "obsolescent feature (RM J.3(8))?j?", C, GNAT0172);
          end if;
 
          D := Digits_Expression (C);
@@ -15566,7 +15572,7 @@ package body Sem_Ch3 is
          if Warn_On_Obsolescent_Feature then
             Error_Msg_S
               ("subtype delta constraint is an " &
-               "obsolescent feature (RM J.3(7))?j?");
+               "obsolescent feature (RM J.3(7))?j?", GNAT0173);
          end if;
 
          D := Delta_Expression (C);
@@ -20879,7 +20885,8 @@ package body Sem_Ch3 is
         and then Intval (Right_Opnd (Mod_Expr)) <= Uint_128
       then
          Error_Msg_N
-           ("suspicious MOD value, was '*'* intended'??.m?", Mod_Expr);
+           ("suspicious MOD value, was '*'* intended'??.m?",
+            Mod_Expr, GNAT0387);
       end if;
 
       --  Proceed with analysis of mod expression
@@ -24204,10 +24211,11 @@ package body Sem_Ch3 is
             if Is_Inherently_Limited_Type (Etype (C)) then
                Error_Msg_Node_2 := E;
                Error_Msg_NE
-                 ("?_l?limited component & makes & limited", E, C);
+                 ("?_l?limited component & makes & limited",
+                  E, C, GNAT0380);
                Error_Msg_N
                  ("\\?_l?consider annotating the record type "
-                  & "with a LIMITED keyword", E);
+                  & "with a LIMITED keyword", E, GNAT0380);
                exit;
             end if;
 

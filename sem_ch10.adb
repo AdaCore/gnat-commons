@@ -29,6 +29,7 @@ with Contracts;      use Contracts;
 with Debug;          use Debug;
 with Einfo.Entities; use Einfo.Entities;
 with Einfo.Utils;    use Einfo.Utils;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Exp_Disp;       use Exp_Disp;
 with Exp_Put_Image;
@@ -587,7 +588,8 @@ package body Sem_Ch10 is
                                   or else Used_In_Spec)
                      then
                         Error_Msg_N -- CODEFIX
-                          ("redundant with clause in body?r?", Clause);
+                          ("redundant with clause in body?r?",
+                           Clause, GNAT0204);
                      end if;
                   end;
 
@@ -598,7 +600,8 @@ package body Sem_Ch10 is
                                           Defining_Entity (Unit_Node))
                   then
                      Error_Msg_N
-                       ("unnecessary with of ancestor?r?", Clause);
+                       ("unnecessary with of ancestor?r?",
+                        Clause, GNAT0205);
                   end if;
 
                   declare
@@ -618,7 +621,7 @@ package body Sem_Ch10 is
 
                      if Withed then
                         Error_Msg_N -- CODEFIX
-                          ("redundant with clause?r?", Clause);
+                          ("redundant with clause?r?", Clause, GNAT0206);
                      end if;
                   end;
                end if;
@@ -2980,7 +2983,7 @@ package body Sem_Ch10 is
          if Warn_On_Obsolescent_Feature then
             Error_Msg_N
               ("renamed predefined unit is an obsolescent feature "
-               & "(RM J.1)?j?", N);
+               & "(RM J.1)?j?", N, GNAT0166);
          end if;
       end if;
 
@@ -3051,7 +3054,7 @@ package body Sem_Ch10 is
          --  Self-referential withs are always useless, so warn
 
          if Warn_On_Redundant_Constructs then
-            Error_Msg_N ("unnecessary with of self?r?", N);
+            Error_Msg_N ("unnecessary with of self?r?", N, GNAT0203);
          end if;
 
          declare
@@ -3121,17 +3124,20 @@ package body Sem_Ch10 is
          then
             case Get_Kind_Of_Unit (Get_Source_Unit (U)) is
                when Implementation_Unit =>
-                  Error_Msg_F ("& is an internal 'G'N'A'T unit?i?", Name (N));
+                  Error_Msg_F
+                    ("& is an internal 'G'N'A'T unit?i?",
+                     Name (N), GNAT0321);
 
                   --  Add alternative name if available, otherwise issue a
                   --  general warning message.
 
                   if Error_Msg_Strlen /= 0 then
-                     Error_Msg_F ("\use ""~"" instead?i?", Name (N));
+                     Error_Msg_F
+                       ("\use ""~"" instead?i?", Name (N), GNAT0321);
                   else
                      Error_Msg_F
                        ("\use of this unit is non-portable and "
-                        & "version-dependent?i?", Name (N));
+                        & "version-dependent?i?", Name (N), GNAT0321);
                   end if;
 
                when Not_Predefined_Unit | Ada_95_Unit =>
@@ -3141,21 +3147,24 @@ package body Sem_Ch10 is
                   if Ada_Version < Ada_2005
                     and then Warn_On_Ada_2005_Compatibility
                   then
-                     Error_Msg_N ("& is an Ada 2005 unit?i?", Name (N));
+                     Error_Msg_N
+                       ("& is an Ada 2005 unit?i?", Name (N), GNAT0322);
                   end if;
 
                when Ada_2012_Unit =>
                   if Ada_Version < Ada_2012
                     and then Warn_On_Ada_2012_Compatibility
                   then
-                     Error_Msg_N ("& is an Ada 2012 unit?i?", Name (N));
+                     Error_Msg_N
+                       ("& is an Ada 2012 unit?i?", Name (N), GNAT0323);
                   end if;
 
                when Ada_2022_Unit =>
                   if Ada_Version < Ada_2022
                     and then Warn_On_Ada_2022_Compatibility
                   then
-                     Error_Msg_N ("& is an Ada 2022 unit?i?", Name (N));
+                     Error_Msg_N
+                       ("& is an Ada 2022 unit?i?", Name (N), GNAT0324);
                   end if;
             end case;
          end if;

@@ -507,6 +507,15 @@ package body Erroutc is
       return Errors.Table (E).Sptr.Ptr;
    end Get_Location;
 
+   -----------------------
+   -- Get_Diagnostic_Id --
+   -----------------------
+
+   function Get_Diagnostic_Id (E : Error_Msg_Id) return Diagnostic_Id is
+   begin
+      return Errors.Table (E).Id;
+   end Get_Diagnostic_Id;
+
    ----------------
    -- Get_Msg_Id --
    ----------------
@@ -526,22 +535,9 @@ package body Erroutc is
    end Get_Warning_Option;
 
    function Get_Warning_Option (E : Error_Msg_Object) return String is
-      Is_Style : constant Boolean         := E.Kind in Style;
-      Warn_Chr : constant String (1 .. 2) := E.Warn_Chr;
-
    begin
-      if Has_Switch_Tag (E)
-        and then Warn_Chr (1) /= '?'
-      then
-         if Warn_Chr = "$ " then
-            return "-gnatel";
-         elsif Is_Style then
-            return "-gnaty" & Warn_Chr (1);
-         elsif Warn_Chr (2) = ' ' then
-            return "-gnatw" & Warn_Chr (1);
-         else
-            return "-gnatw" & Warn_Chr;
-         end if;
+      if Has_Switch_Tag (E) then
+         return '-' & Switches (E.Switch).Short_Name.all;
       end if;
 
       return "";
@@ -557,19 +553,31 @@ package body Erroutc is
    end Get_Warning_Tag;
 
    function Get_Warning_Tag (E : Error_Msg_Object) return String is
-      Warn_Chr : constant String (1 .. 2) := E.Warn_Chr;
-      Option   : constant String          := Get_Warning_Option (E);
-
    begin
       if Has_Switch_Tag (E) then
-         if Warn_Chr = "? " then
-            return "[enabled by default]";
-         elsif Warn_Chr = "* " then
+         return "[-" & Switches (E.Switch).Short_Name.all & "]";
+      end if;
+
+      if E.Kind in Warning then
+         --  Restriction warnings have their own tag
+
+         if E.Restriction /= Not_A_Restriction_Id then
             return "[restriction warning]";
-         elsif Option /= "" then
-            return "[" & Option & "]";
+
+         --  Warnings without a switch should have the following tag.
+
+         elsif E.Warn_Chr = "? " then
+            return "[enabled by default]";
+
+         --  Support legacy '?' insertion character that does not use the tag
+         --  as '??' does. This should be removed eventually???
+
+         else
+            return "";
          end if;
       end if;
+
+      --  Other types of diagnostics do not have any tags
 
       return "";
    end Get_Warning_Tag;
@@ -666,7 +674,8 @@ package body Erroutc is
    function Has_Switch_Tag (E_Msg : Error_Msg_Object) return Boolean is
    begin
       return
-        E_Msg.Kind in Warning | Info | Style and then E_Msg.Warn_Chr /= "  ";
+        E_Msg.Kind in Warning | Info | Style
+        and then E_Msg.Switch /= No_Switch_Id;
    end Has_Switch_Tag;
 
    --------------------
@@ -747,55 +756,12 @@ package body Erroutc is
 
    function Get_Doc_Switch (E : Error_Msg_Object) return String is
    begin
-      if Warning_Doc_Switch
-        and then E.Warn_Chr /= "  "
-        and then E.Kind in Info
-          | Style
-          | Warning
-      then
-         if E.Switch = No_Switch_Id then
-            if E.Warn_Chr = "* " then
-               return "[restriction warning]";
-
-               --  Info messages can have a switch tag but they should not have
-               --  a default switch tag.
-
-            elsif E.Kind /= Info then
-
-               --  For Default_Warning
-
-               return "[enabled by default]";
-            end if;
-         else
-            return "[-" & Switches (E.Switch).Short_Name.all & "]";
-         end if;
+      if not Warning_Doc_Switch then
+         return "";
       end if;
 
-      return "";
+      return Get_Warning_Tag (E);
    end Get_Doc_Switch;
-
-   -------------------
-   -- Get_Switch_Id --
-   -------------------
-
-   function Get_Switch_Id (E : Error_Msg_Object) return Switch_Id is
-   begin
-      return Get_Switch_Id (E.Kind, E.Warn_Chr);
-   end Get_Switch_Id;
-
-   function Get_Switch_Id
-     (Kind : Error_Msg_Type; Warn_Chr : String) return Switch_Id is
-   begin
-      if Warn_Chr = "$ " then
-         return Get_Switch_Id ("gnatel");
-      elsif Kind in Warning | Info then
-         return Get_Switch_Id ("gnatw" & Warn_Chr);
-      elsif Kind = Style then
-         return Get_Switch_Id ("gnaty" & Warn_Chr);
-      else
-         return No_Switch_Id;
-      end if;
-   end Get_Switch_Id;
 
    -------------
    -- Matches --

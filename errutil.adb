@@ -25,7 +25,6 @@
 
 with Atree;    use Atree;
 with Err_Vars; use Err_Vars;
-with Errid;    use Errid;
 with Erroutc;  use Erroutc;
 with Namet;    use Namet;
 with Opt;      use Opt;
@@ -154,7 +153,12 @@ package body Errutil is
    -- Error_Msg --
    ---------------
 
-   procedure Error_Msg (Msg : String; Flag_Location : Source_Ptr) is
+   procedure Error_Msg
+     (Msg           : String;
+      Flag_Location : Source_Ptr;
+      Error_Code    : Diagnostic_Id := No_Diagnostic_Id)
+   is
+      pragma Unreferenced (Error_Code);
 
       Next_Msg : Error_Msg_Id;
       --  Pointer to next message at insertion point
@@ -279,16 +283,22 @@ package body Errutil is
    -- Error_Msg_S --
    -----------------
 
-   procedure Error_Msg_S (Msg : String) is
+   procedure Error_Msg_S
+     (Msg        : String;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id)
+   is
    begin
-      Error_Msg (Msg, Scan_Ptr);
+      Error_Msg (Msg, Scan_Ptr, Error_Code);
    end Error_Msg_S;
 
    ------------------
    -- Error_Msg_SC --
    ------------------
 
-   procedure Error_Msg_SC (Msg : String) is
+   procedure Error_Msg_SC
+     (Msg        : String;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id)
+   is
    begin
       --  If we are at end of file, post the flag after the previous token
 
@@ -299,7 +309,7 @@ package body Errutil is
       --  pointer position
 
       else
-         Error_Msg (Msg, Token_Ptr);
+         Error_Msg (Msg, Token_Ptr, Error_Code);
       end if;
    end Error_Msg_SC;
 
@@ -307,13 +317,16 @@ package body Errutil is
    -- Error_Msg_SP --
    ------------------
 
-   procedure Error_Msg_SP (Msg : String) is
+   procedure Error_Msg_SP
+     (Msg        : String;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id)
+   is
    begin
       --  Note: in the case where there is no previous token, Prev_Token_Ptr
       --  is set to Source_First, which is a reasonable position for the
       --  error flag in this situation
 
-      Error_Msg (Msg, Prev_Token_Ptr);
+      Error_Msg (Msg, Prev_Token_Ptr, Error_Code);
    end Error_Msg_SP;
 
    --------------

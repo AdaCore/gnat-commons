@@ -27,6 +27,7 @@ with Atree;                        use Atree;
 with Casing;                       use Casing;
 with Einfo.Entities;               use Einfo.Entities;
 with Einfo.Utils;                  use Einfo.Utils;
+with Errid;                        use Errid;
 with Errid.Restriction_Repository; use Errid.Restriction_Repository;
 with Errout;                       use Errout;
 with Debug;                        use Debug;
@@ -696,7 +697,7 @@ package body Restrict is
 
       if Error_Msg_Sloc /= No_Location then
          Error_Msg_Name_1 := Attr_Nam;
-         Error_Msg_Warn   := No_Use_Of_Attribute_Warning (Attr_Id);
+         Error_Msg_Warn := No_Use_Of_Attribute_Warning (Attr_Id);
          Error_Msg_N
            ("<*<violation of restriction `No_Use_Of_Attribute '='> %` #",
             N,
@@ -1052,9 +1053,11 @@ package body Restrict is
 
       if Warn_On_Obsolescent_Feature then
          Error_Msg_Name_1 := Old_Name;
-         Error_Msg_N ("restriction identifier % is obsolescent?j?", N);
+         Error_Msg_N
+           ("restriction identifier % is obsolescent?j?", N, GNAT0159);
          Error_Msg_Name_1 := New_Name;
-         Error_Msg_N ("\use restriction identifier % instead?j?", N);
+         Error_Msg_N
+           ("\use restriction identifier % instead?j?", N, GNAT0159);
       end if;
 
       return New_Name;

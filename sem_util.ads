@@ -27,6 +27,7 @@
 
 with Aspects;        use Aspects;
 with Atree;          use Atree;
+with Errid;          use Errid;
 with Einfo.Entities; use Einfo.Entities;
 with Exp_Tss;        use Exp_Tss;
 with Namet;          use Namet;
@@ -540,12 +541,13 @@ package Sem_Util is
    --  the type itself.
 
    function Compile_Time_Constraint_Error
-     (N         : Node_Id;
-      Msg       : String;
-      Ent       : Entity_Id  := Empty;
-      Loc       : Source_Ptr := No_Location;
-      Warn      : Boolean    := False;
-      Extra_Msg : String     := "") return Node_Id;
+     (N          : Node_Id;
+      Msg        : String;
+      Ent        : Entity_Id    := Empty;
+      Loc        : Source_Ptr   := No_Location;
+      Warn       : Boolean      := False;
+      Extra_Msg  : String       := "";
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id) return Node_Id;
    --  This is similar to Apply_Compile_Time_Constraint_Error in that it
    --  generates a warning (or error) message in the same manner, but it does
    --  not replace any nodes. For convenience, the function always returns its
@@ -852,7 +854,10 @@ package Sem_Util is
    --  Determine whether exceptions are allowed to be caught, propagated, or
    --  raised.
 
-   procedure Explain_Limited_Type (T : Entity_Id; N : Node_Id);
+   procedure Explain_Limited_Type
+     (T          : Entity_Id;
+      N          : Node_Id;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id);
    --  This procedure is called after issuing a message complaining about an
    --  inappropriate use of limited type T. If useful, it adds additional
    --  continuation lines to the message explaining why type T is limited.

@@ -25,8 +25,9 @@
 
 with GNAT.Dynamic_Tables;
 
-with Namet; use Namet;
-with Types; use Types;
+with Errid;  use Errid;
+with Namet;  use Namet;
+with Types;  use Types;
 
 package Prep is
 
@@ -85,7 +86,9 @@ package Prep is
    --  Access to procedure types used by procedure Initialize below:
 
    type Error_Msg_Proc is access procedure
-     (Msg : String; Flag_Location : Source_Ptr);
+     (Msg           : String;
+      Flag_Location : Source_Ptr;
+      Error_Code    : Diagnostic_Id := No_Diagnostic_Id);
 
    type Scan_Proc is access procedure;
 

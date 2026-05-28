@@ -599,9 +599,13 @@ package body Errout is
    --  will be posted on the generic instantiation, along with additional
    --  messages referencing the generic declaration.
 
-   procedure Error_Msg (Msg : String; Flag_Location : Source_Ptr) is
+   procedure Error_Msg
+     (Msg           : String;
+      Flag_Location : Source_Ptr;
+      Error_Code    : Diagnostic_Id := No_Diagnostic_Id)
+   is
    begin
-      Error_Msg (Msg, To_Span (Flag_Location), Empty);
+      Error_Msg (Msg, To_Span (Flag_Location), Empty, Error_Code);
    end Error_Msg;
 
    procedure Error_Msg (Msg : String; Flag_Span : Source_Span) is
@@ -625,10 +629,11 @@ package body Errout is
    procedure Error_Msg
      (Msg           : String;
       Flag_Location : Source_Ptr;
-      N             : Node_Id)
+      N             : Node_Id;
+      Error_Code    : Diagnostic_Id := No_Diagnostic_Id)
    is
    begin
-      Error_Msg (Msg, To_Span (Flag_Location), N);
+      Error_Msg (Msg, To_Span (Flag_Location), N, Error_Code);
    end Error_Msg;
 
    procedure Error_Msg
@@ -885,10 +890,11 @@ package body Errout is
 
          if Msg (Msg'First) /= '\' then
             Error_Msg_Internal
-              (Msg      => Instantiation_Msg (Sindex),
-               Span     => To_Span (Posting_Error_Loc),
-               Opan     => Flag_Span,
-               Msg_Cont => Treat_As_Continuation_Msg);
+              (Msg        => Instantiation_Msg (Sindex),
+               Span       => To_Span (Posting_Error_Loc),
+               Opan       => Flag_Span,
+               Msg_Cont   => Treat_As_Continuation_Msg,
+               Error_Code => Error_Code);
          end if;
 
          Error_Msg_Sloc := Instantiation (Sindex);
@@ -971,7 +977,10 @@ package body Errout is
    -- Error_Msg_AP --
    ------------------
 
-   procedure Error_Msg_AP (Msg : String) is
+   procedure Error_Msg_AP
+     (Msg        : String;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id)
+   is
       S1 : Source_Ptr;
       C  : Character;
 
@@ -1041,24 +1050,27 @@ package body Errout is
 
       --  S1 is now set to the location for the flag
 
-      Error_Msg (Msg, S1);
+      Error_Msg (Msg, S1, Error_Code);
    end Error_Msg_AP;
 
    ------------------
    -- Error_Msg_BC --
    ------------------
 
-   procedure Error_Msg_BC (Msg : String) is
+   procedure Error_Msg_BC
+     (Msg        : String;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id)
+   is
    begin
       --  If we are at end of file, post the flag after the previous token
 
       if Token = Tok_EOF then
-         Error_Msg_AP (Msg);
+         Error_Msg_AP (Msg, Error_Code);
 
       --  If we are at start of file, post the flag at the current token
 
       elsif Token_Ptr = Source_First (Current_Source_File) then
-         Error_Msg_SC (Msg);
+         Error_Msg_SC (Msg, Error_Code);
 
       --  If the character before the current token is a space or a horizontal
       --  tab, then we place the flag on this character (in the case of a tab
@@ -1068,14 +1080,14 @@ package body Errout is
       elsif Sinput.Source (Token_Ptr - 1) = ' '
          or else Sinput.Source (Token_Ptr - 1) = ASCII.HT
       then
-         Error_Msg (Msg, Token_Ptr - 1);
+         Error_Msg (Msg, Token_Ptr - 1, Error_Code);
 
       --  If there is no space or tab before the current token, then there is
       --  no room to place the flag before the token, so we place it on the
       --  token instead (this happens for example at the start of a line).
 
       else
-         Error_Msg (Msg, Token_Ptr);
+         Error_Msg (Msg, Token_Ptr, Error_Code);
       end if;
    end Error_Msg_BC;
 
@@ -1121,9 +1133,13 @@ package body Errout is
    -- Error_Msg_F --
    -----------------
 
-   procedure Error_Msg_F (Msg : String; N : Node_Id) is
+   procedure Error_Msg_F
+     (Msg        : String;
+      N          : Node_Id;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id)
+   is
    begin
-      Error_Msg_NEL (Msg, N, N, To_Full_Span_First (N));
+      Error_Msg_NEL (Msg, N, N, To_Full_Span_First (N), Error_Code);
    end Error_Msg_F;
 
    ------------------
@@ -1131,12 +1147,13 @@ package body Errout is
    ------------------
 
    procedure Error_Msg_FE
-     (Msg : String;
-      N   : Node_Id;
-      E   : Node_Or_Entity_Id)
+     (Msg        : String;
+      N          : Node_Id;
+      E          : Node_Or_Entity_Id;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id)
    is
    begin
-      Error_Msg_NEL (Msg, N, E, To_Full_Span_First (N));
+      Error_Msg_NEL (Msg, N, E, To_Full_Span_First (N), Error_Code);
    end Error_Msg_FE;
 
    ------------------------------
@@ -1495,9 +1512,17 @@ package body Errout is
                if Errors.Table (Cur_Msg).Kind /= Warning then
                   Errors.Table (Cur_Msg).Kind := Warning;
                   Errors.Table (Cur_Msg).Warn_Chr := Warning_Msg_Char;
+                  Errors.Table (Cur_Msg).Switch :=
+                    Diagnostic_Entries (Error_Code).Switch;
+                  Errors.Table (Cur_Msg).Restriction :=
+                    Diagnostic_Entries (Error_Code).Restriction;
 
                elsif Warning_Msg_Char /= "  " then
                   Errors.Table (Cur_Msg).Warn_Chr := Warning_Msg_Char;
+                  Errors.Table (Cur_Msg).Switch :=
+                    Diagnostic_Entries (Error_Code).Switch;
+                  Errors.Table (Cur_Msg).Restriction :=
+                    Diagnostic_Entries (Error_Code).Restriction;
                end if;
             end if;
          end;
@@ -1536,6 +1561,16 @@ package body Errout is
          end if;
       end loop;
 
+      --  Switch tag generation from the Warning_Msg_Char is deprecated.
+      --  Messages that were linked to a actual switch or a restriction must
+      --  have a Diagnostic_Id associated with them that includes this
+      --  information.
+
+      pragma
+        Assert
+          (Warning_Msg_Char in "  " | "? "
+           or else Error_Code /= No_Diagnostic_Id);
+
       --  Here we build a new error object
 
       Errors.Append
@@ -1558,8 +1593,7 @@ package body Errout is
           Kind                => Error_Msg_Kind,
           Locations           => Primary_Loc,
           Id                  => Error_Code,
-          Switch              =>
-            Get_Switch_Id (Error_Msg_Kind, Warning_Msg_Char),
+          Switch              => Diagnostic_Entries (Error_Code).Switch,
           Restriction         => Diagnostic_Entries (Error_Code).Restriction,
           Fixes               => First_Fix));
       Cur_Msg := Errors.Last;
@@ -1713,9 +1747,13 @@ package body Errout is
    -- Error_Msg_N_Gigi --
    ----------------------
 
-   procedure Error_Msg_N_Gigi (Msg : String; N : Node_Or_Entity_Id) is
+   procedure Error_Msg_N_Gigi
+     (Msg        : String;
+      N          : Node_Or_Entity_Id;
+      Error_Code : Diagnostic_Id)
+   is
    begin
-      Error_Msg_N (Msg, N);
+      Error_Msg_N (Msg, N, Error_Code);
    end Error_Msg_N_Gigi;
 
    ------------------
@@ -1748,12 +1786,13 @@ package body Errout is
    -----------------------
 
    procedure Error_Msg_NE_Gigi
-     (Msg : String;
-      N   : Node_Or_Entity_Id;
-      E   : Node_Or_Entity_Id)
+     (Msg        : String;
+      N          : Node_Or_Entity_Id;
+      E          : Node_Or_Entity_Id;
+      Error_Code : Diagnostic_Id)
    is
    begin
-      Error_Msg_NE (Msg, N, E);
+      Error_Msg_NE (Msg, N, E, Error_Code);
    end Error_Msg_NE_Gigi;
 
    -------------------
@@ -1764,7 +1803,8 @@ package body Errout is
      (Msg           : String;
       N             : Node_Or_Entity_Id;
       E             : Node_Or_Entity_Id;
-      Flag_Location : Source_Ptr)
+      Flag_Location : Source_Ptr;
+      Error_Code    : Diagnostic_Id := No_Diagnostic_Id)
    is
       Fst, Lst : Node_Id;
    begin
@@ -1773,7 +1813,8 @@ package body Errout is
         (Msg, N, E,
          To_Span (Ptr   => Flag_Location,
                   First => Source_Ptr'Min (Flag_Location, First_Sloc (Fst)),
-                  Last  => Source_Ptr'Max (Flag_Location, Last_Sloc (Lst))));
+                  Last  => Source_Ptr'Max (Flag_Location, Last_Sloc (Lst))),
+         Error_Code);
    end Error_Msg_NEL;
 
    procedure Error_Msg_NEL
@@ -1841,16 +1882,17 @@ package body Errout is
    ------------------
 
    procedure Error_Msg_NW
-     (Eflag : Boolean;
-      Msg   : String;
-      N     : Node_Or_Entity_Id)
+     (Eflag      : Boolean;
+      Msg        : String;
+      N          : Node_Or_Entity_Id;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id)
    is
    begin
       if Eflag
         and then In_Extended_Main_Source_Unit (N)
         and then Comes_From_Source (N)
       then
-         Error_Msg_NEL (Msg, N, N, To_Full_Span (N));
+         Error_Msg_NEL (Msg, N, N, To_Full_Span (N), Error_Code);
       end if;
    end Error_Msg_NW;
 
@@ -1858,27 +1900,33 @@ package body Errout is
    -- Error_Msg_S --
    -----------------
 
-   procedure Error_Msg_S (Msg : String) is
+   procedure Error_Msg_S
+     (Msg        : String;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id)
+   is
    begin
-      Error_Msg (Msg, Scan_Ptr);
+      Error_Msg (Msg, Scan_Ptr, Error_Code);
    end Error_Msg_S;
 
    ------------------
    -- Error_Msg_SC --
    ------------------
 
-   procedure Error_Msg_SC (Msg : String) is
+   procedure Error_Msg_SC
+     (Msg        : String;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id)
+   is
    begin
       --  If we are at end of file, post the flag after the previous token
 
       if Token = Tok_EOF then
-         Error_Msg_AP (Msg);
+         Error_Msg_AP (Msg, Error_Code);
 
       --  For all other cases the message is posted at the current token
       --  pointer position
 
       else
-         Error_Msg (Msg, Token_Ptr);
+         Error_Msg (Msg, Token_Ptr, Error_Code);
       end if;
    end Error_Msg_SC;
 
@@ -1886,13 +1934,16 @@ package body Errout is
    -- Error_Msg_SP --
    ------------------
 
-   procedure Error_Msg_SP (Msg : String) is
+   procedure Error_Msg_SP
+     (Msg        : String;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id)
+   is
    begin
       --  Note: in the case where there is no previous token, Prev_Token_Ptr
       --  is set to Source_First, which is a reasonable position for the
       --  error flag in this situation
 
-      Error_Msg (Msg, Prev_Token_Ptr);
+      Error_Msg (Msg, Prev_Token_Ptr, Error_Code);
    end Error_Msg_SP;
 
    --------------
@@ -2240,7 +2291,7 @@ package body Errout is
                if SWE.Open then
                   Error_Msg
                     ("?.w?pragma Warnings Off with no matching Warnings On",
-                     SWE.Start);
+                     SWE.Start, GNAT0398);
 
                --  Warn for ineffective Warnings (Off, ..)
 
@@ -2255,7 +2306,7 @@ package body Errout is
                then
                   Error_Msg
                     ("?.w?no warning suppressed by this pragma",
-                     SWE.Start);
+                     SWE.Start, GNAT0399);
                end if;
             end if;
          end;

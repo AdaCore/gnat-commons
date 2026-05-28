@@ -338,10 +338,11 @@ package body Sem_Ch13 is
    --  overloaded, resolve according to required signature.
 
    procedure Set_Biased
-     (E      : Entity_Id;
-      N      : Node_Id;
-      Msg    : String;
-      Biased : Boolean := True);
+     (E          : Entity_Id;
+      N          : Node_Id;
+      Msg        : String;
+      Biased     : Boolean       := True;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id);
    --  If Biased is True, sets Has_Biased_Representation flag for E, and
    --  outputs a warning message at node N if Warn_On_Biased_Representation is
    --  is True. This warning inserts the string Msg to describe the construct
@@ -537,18 +538,24 @@ package body Sem_Ch13 is
                      --  This is the case to give a warning if enabled
 
                      if Warn_On_Reverse_Bit_Order then
-                        Error_Msg_N
-                          ("multi-byte field specified with "
-                           & "non-standard Bit_Order?.v?", CC);
-
                         if Bytes_Big_Endian then
                            Error_Msg_N
-                             ("\bytes are not reversed "
-                              & "(component is big-endian)?.v?", CC);
-                        else
+                             ("multi-byte field specified with "
+                              & "non-standard Bit_Order?.v?",
+                              CC, GNAT0393);
                            Error_Msg_N
                              ("\bytes are not reversed "
-                              & "(component is little-endian)?.v?", CC);
+                              & "(component is big-endian)?.v?",
+                              CC, GNAT0393);
+                        else
+                           Error_Msg_N
+                             ("multi-byte field specified with "
+                              & "non-standard Bit_Order?.v?",
+                              CC, GNAT0455);
+                           Error_Msg_N
+                             ("\bytes are not reversed "
+                              & "(component is little-endian)?.v?",
+                              CC, GNAT0455);
                         end if;
                      end if;
 
@@ -763,19 +770,19 @@ package body Sem_Ch13 is
                      Error_Msg_Uint_1 := MSS;
                      Error_Msg_N
                        ("reverse bit order in machine scalar of "
-                        & "length^?.v?", First_Bit (CC));
+                        & "length^?.v?", First_Bit (CC), GNAT0394);
                      Error_Msg_Uint_1 := NFB;
                      Error_Msg_Uint_2 := NLB;
 
                      if Bytes_Big_Endian then
                         Error_Msg_NE
                           ("\big-endian range for component & is ^ .. ^?.v?",
-                           First_Bit (CC), Comp);
+                           First_Bit (CC), Comp, GNAT0394);
                      else
                         Error_Msg_NE
                           ("\little-endian range for component " &
                            "& is ^ .. ^?.v?",
-                           First_Bit (CC), Comp);
+                           First_Bit (CC), Comp, GNAT0394);
                      end if;
                   end if;
 
@@ -837,18 +844,21 @@ package body Sem_Ch13 is
                   if Start_Bit mod System_Storage_Unit = 0
                     and then CSZ mod System_Storage_Unit = 0
                   then
-                     Error_Msg_N
-                       ("multi-byte field specified with non-standard "
-                        & "Bit_Order?.v?", CLC);
-
                      if Bytes_Big_Endian then
                         Error_Msg_N
-                          ("\bytes are not reversed "
-                           & "(component is big-endian)?.v?", CLC);
-                     else
+                          ("multi-byte field specified with non-standard "
+                           & "Bit_Order?.v?", CLC, GNAT0395);
                         Error_Msg_N
                           ("\bytes are not reversed "
-                           & "(component is little-endian)?.v?", CLC);
+                           & "(component is big-endian)?.v?", CLC, GNAT0395);
+                     else
+                        Error_Msg_N
+                          ("multi-byte field specified with non-standard "
+                           & "Bit_Order?.v?", CLC, GNAT0456);
+                        Error_Msg_N
+                          ("\bytes are not reversed "
+                           & "(component is little-endian)?.v?",
+                           CLC, GNAT0456);
                      end if;
 
                   --  Do not allow non-contiguous field
@@ -872,13 +882,13 @@ package body Sem_Ch13 is
                   then
                      Error_Msg_N
                        ("Bit_Order clause does not affect byte "
-                        & "ordering?.v?", Pos);
+                        & "ordering?.v?", Pos, GNAT0396);
                      Error_Msg_Uint_1 :=
                        Intval (Pos) + Intval (FB) /
                        System_Storage_Unit;
                      Error_Msg_N
                        ("position normalized to ^ before bit order "
-                        & "interpreted?.v?", Pos);
+                        & "interpreted?.v?", Pos, GNAT0397);
                   end if;
 
                   --  Here is where we fix up the Component_Bit_Offset value
@@ -6101,9 +6111,11 @@ package body Sem_Ch13 is
 
       if Warn_On_Obsolescent_Feature then
          Error_Msg_N
-           ("?j?at clause is an obsolescent feature (RM J.7(2))", N);
+           ("?j?at clause is an obsolescent feature (RM J.7(2))", N,
+            GNAT0168);
          Error_Msg_N
-           ("\?j?use address attribute definition clause instead", N);
+           ("\?j?use address attribute definition clause instead", N,
+            GNAT0168);
       end if;
 
       --  Rewrite as address clause
@@ -6944,9 +6956,9 @@ package body Sem_Ch13 is
                if Warn_On_Obsolescent_Feature then
                   Error_Msg_N
                     ("?j?attaching interrupt to task entry is an obsolescent "
-                     & "feature (RM J.7.1)", N);
+                     & "feature (RM J.7.1)", N, GNAT0169);
                   Error_Msg_N
-                    ("\?j?use interrupt procedure instead", N);
+                    ("\?j?use interrupt procedure instead", N, GNAT0169);
                end if;
 
             --  Case of address clause for an object
@@ -7111,7 +7123,8 @@ package body Sem_Ch13 is
                     and then not Overlays_Constant (U_Ent)
                     and then Address_Clause_Overlay_Warnings
                   then
-                     Error_Msg_N ("?o?constant overlays a variable", Expr);
+                     Error_Msg_N
+                       ("?o?constant overlays a variable", Expr, GNAT0344);
 
                   --  Imported variables can have an address clause, but then
                   --  the import is pretty meaningless except to suppress
@@ -7347,7 +7360,9 @@ package body Sem_Ch13 is
                   Set_Associated_Node_For_Itype (New_Ctyp, U_Ent);
 
                   Set_Component_Type (Btype, New_Ctyp);
-                  Set_Biased (New_Ctyp, N, "component size clause");
+                  Set_Biased
+                    (New_Ctyp, N, "component size clause",
+                     Error_Code => GNAT0408);
                end if;
 
                Set_Component_Size (Btype, Csize);
@@ -7359,7 +7374,8 @@ package body Sem_Ch13 is
                  and then RM_Size (Ctyp) /= Csize
                then
                   Error_Msg_NE
-                    ("component size overrides size clause for&?.s?", N, Ctyp);
+                    ("component size overrides size clause for&?.s?",
+                     N, Ctyp, GNAT0378);
                end if;
 
                Set_Has_Component_Size_Clause (Btype, True);
@@ -7880,7 +7896,9 @@ package body Sem_Ch13 is
                         Biased : Boolean;
                      begin
                         Check_Size (Expr, Etyp, Size, Biased);
-                        Set_Biased (U_Ent, N, Attr_Name & " clause", Biased);
+                        Set_Biased
+                          (U_Ent, N, Attr_Name & " clause", Biased,
+                           Error_Code => GNAT0409);
                      end;
                   end if;
 
@@ -8363,8 +8381,9 @@ package body Sem_Ch13 is
                   if Warn_On_Obsolescent_Feature then
                      Error_Msg_N
                        ("?j?storage size clause for task is an obsolescent "
-                        & "feature (RM J.9)", N);
-                     Error_Msg_N ("\?j?use Storage_Size pragma instead", N);
+                        & "feature (RM J.9)", N, GNAT0170);
+                     Error_Msg_N
+                       ("\?j?use Storage_Size pragma instead", N, GNAT0170);
                   end if;
                end if;
 
@@ -8956,7 +8975,8 @@ package body Sem_Ch13 is
 
                   else
                      Set_Biased
-                       (Enumtype, Size_Clause (Enumtype), "size clause");
+                       (Enumtype, Size_Clause (Enumtype), "size clause",
+                        Error_Code => GNAT0410);
                   end if;
                end if;
 
@@ -9122,9 +9142,11 @@ package body Sem_Ch13 is
 
             if Warn_On_Obsolescent_Feature then
                Error_Msg_N
-                 ("?j?mod clause is an obsolescent feature (RM J.8)", N);
+                 ("?j?mod clause is an obsolescent feature (RM J.8)", N,
+                  GNAT0171);
                Error_Msg_N
-                 ("\?j?use alignment attribute definition clause instead", N);
+                 ("\?j?use alignment attribute definition clause instead", N,
+                  GNAT0171);
             end if;
 
             if Present (P) then
@@ -9294,7 +9316,7 @@ package body Sem_Ch13 is
                            elsif Warn_On_Redundant_Constructs then
                               Error_Msg_N
                                 ("?r?redundant confirming component clause "
-                                 & "for component!", CC);
+                                 & "for component!", CC, GNAT0209);
                            end if;
                         end;
                      end if;
@@ -9336,7 +9358,7 @@ package body Sem_Ch13 is
                         then
                            Error_Msg_NE
                              ("?.s?component size overrides size clause for&",
-                              Component_Name (CC), Etype (Comp));
+                              Component_Name (CC), Etype (Comp), GNAT0379);
                         end if;
 
                         Check_Size
@@ -9346,7 +9368,8 @@ package body Sem_Ch13 is
                            Biased);
 
                         Set_Biased
-                          (Comp, First_Node (CC), "component clause", Biased);
+                          (Comp, First_Node (CC), "component clause", Biased,
+                           Error_Code => GNAT0411);
 
                         --  This information is also set in the corresponding
                         --  component of the base type, found by accessing the
@@ -9484,7 +9507,7 @@ package body Sem_Ch13 is
                      Error_Msg_Sloc := Sloc (Comp);
                      Error_Msg_NE
                        ("?.c?no component clause given for & declared #",
-                        N, Comp);
+                        N, Comp, GNAT0370);
                   end if;
 
                   Next_Component_Or_Discriminant (Comp);
@@ -10442,15 +10465,21 @@ package body Sem_Ch13 is
 
       procedure Warn_If_Test_Ineffective (REntry : REnt; N : Node_Id) is
 
-         procedure IPT_Warning (Msg : String);
+         procedure IPT_Warning
+           (Msg        : String;
+            Error_Code : Diagnostic_Id := No_Diagnostic_Id);
          --  Emit warning
 
          -----------------
          -- IPT_Warning --
          -----------------
-         procedure IPT_Warning (Msg : String) is
+         procedure IPT_Warning
+           (Msg        : String;
+            Error_Code : Diagnostic_Id := No_Diagnostic_Id)
+         is
          begin
-            Error_Msg_N ("ineffective predicate test " & Msg & "?_s?", N);
+            Error_Msg_N
+              ("ineffective predicate test " & Msg & "?_s?", N, Error_Code);
          end IPT_Warning;
 
       --  Start of processing for Warn_If_Test_Ineffective
@@ -10472,13 +10501,13 @@ package body Sem_Ch13 is
             Error_Msg_Uint_1 := REntry.Lo;
             if REntry.Lo /= REntry.Hi then
                Error_Msg_Uint_2 := REntry.Hi;
-               IPT_Warning ("range: ^ .. ^");
+               IPT_Warning ("range: ^ .. ^", GNAT0383);
             elsif Is_Enumeration_Type (Typ) and then
                Nkind (N) in N_Identifier | N_Expanded_Name
             then
-               IPT_Warning ("value: &");
+               IPT_Warning ("value: &", GNAT0384);
             else
-               IPT_Warning ("value: ^");
+               IPT_Warning ("value: ^", GNAT0385);
             end if;
          end if;
       end Warn_If_Test_Ineffective;
@@ -10883,7 +10912,8 @@ package body Sem_Ch13 is
             then
                Error_Msg_Sloc := Sloc (Predicate_Function (T));
                Error_Msg_Node_2 := T;
-               Error_Msg_N ("info: & inherits predicate from & #?.l?", Typ);
+               Error_Msg_N
+                 ("info: & inherits predicate from & #?.l?", Typ, GNAT0350);
             end if;
          end if;
       end Add_Call;
@@ -13502,8 +13532,8 @@ package body Sem_Ch13 is
               and then Ekind (Entity (Component_Name (Clause))) = E_Component
             then
                if Entity (Component_Name (Clause)) /= Comp then
-                  Error_Msg_N (OOO, Comp);
-                  Error_Msg_N (OOO, Clause);
+                  Error_Msg_N (OOO, Comp, GNAT0443);
+                  Error_Msg_N (OOO, Clause, GNAT0443);
                   exit;
                end if;
 
@@ -13511,7 +13541,8 @@ package body Sem_Ch13 is
                  and then not Reverse_Storage_Order (Rectype)
                  and then Component_Bit_Offset (Comp) < Prev_Bit_Offset
                then
-                  Error_Msg_N ("?_r?memory layout out of order", Clause);
+                  Error_Msg_N
+                    ("?_r?memory layout out of order", Clause, GNAT0348);
                   exit;
                end if;
 
@@ -13746,7 +13777,7 @@ package body Sem_Ch13 is
                         Error_Msg_NE
                           ("?.h?^-bit gap before component&",
                            Component_Name (Component_Clause (CEnt)),
-                           CEnt);
+                           CEnt, GNAT0372);
                      end if;
 
                      Nbit := CBO + Esize (CEnt);
@@ -19009,10 +19040,11 @@ package body Sem_Ch13 is
    ----------------
 
    procedure Set_Biased
-     (E      : Entity_Id;
-      N      : Node_Id;
-      Msg    : String;
-      Biased : Boolean := True)
+     (E          : Entity_Id;
+      N          : Node_Id;
+      Msg        : String;
+      Biased     : Boolean       := True;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id)
    is
    begin
       if Biased then
@@ -19020,7 +19052,8 @@ package body Sem_Ch13 is
 
          if Warn_On_Biased_Representation then
             Error_Msg_NE
-              ("?.b?" & Msg & " forces biased representation for&", N, E);
+              ("?.b?" & Msg & " forces biased representation for&",
+               N, E, Error_Code);
          end if;
       end if;
    end Set_Biased;
@@ -19906,7 +19939,7 @@ package body Sem_Ch13 is
             pragma Assert (Is_Private_Type (RTE (RE)));
             Error_Msg_NE
               ("?z?representation of & values may change between "
-               & "'G'N'A'T versions", N, RTE (RE));
+               & "'G'N'A'T versions", N, RTE (RE), GNAT0309);
          end if;
       end Warn_Nonportable;
 
@@ -19986,7 +20019,7 @@ package body Sem_Ch13 is
          then
             Error_Msg_N
               ("?z?conversion between pointers with different conventions!",
-               N);
+               N, GNAT0310);
          end if;
       end if;
 
@@ -20114,7 +20147,7 @@ package body Sem_Ch13 is
                if Source_Siz /= Target_Siz then
                   Error_Msg
                     ("?z?types for unchecked conversion have different sizes!",
-                     Eloc, Act_Unit);
+                     Eloc, Act_Unit, GNAT0311);
 
                   if All_Errors_Mode then
                      Error_Msg_Name_1 := Chars (Source);
@@ -20122,7 +20155,8 @@ package body Sem_Ch13 is
                      Error_Msg_Name_2 := Chars (Target);
                      Error_Msg_Uint_2 := Target_Siz;
                      Error_Msg
-                       ("\size of % is ^, size of % is ^?z?", Eloc, Act_Unit);
+                       ("\size of % is ^, size of % is ^?z?",
+                        Eloc, Act_Unit, GNAT0311);
 
                      Error_Msg_Uint_1 := UI_Abs (Source_Siz - Target_Siz);
 
@@ -20133,17 +20167,17 @@ package body Sem_Ch13 is
                         if Source_Siz > Target_Siz then
                            Error_Msg
                              ("\?z?^ high order bits of source will "
-                              & "be ignored!", Eloc, Act_Unit);
+                              & "be ignored!", Eloc, Act_Unit, GNAT0311);
 
                         elsif Is_Unsigned_Type (Source) then
                            Error_Msg
                              ("\?z?source will be extended with ^ high order "
-                              & "zero bits!", Eloc, Act_Unit);
+                              & "zero bits!", Eloc, Act_Unit, GNAT0311);
 
                         else
                            Error_Msg
                              ("\?z?source will be extended with ^ high order "
-                              & "sign bits!", Eloc, Act_Unit);
+                              & "sign bits!", Eloc, Act_Unit, GNAT0311);
                         end if;
 
                      elsif Source_Siz < Target_Siz then
@@ -20151,17 +20185,19 @@ package body Sem_Ch13 is
                            if Bytes_Big_Endian then
                               Error_Msg
                                 ("\?z?target value will include ^ undefined "
-                                 & "low order bits!", Eloc, Act_Unit);
+                                 & "low order bits!",
+                                 Eloc, Act_Unit, GNAT0311);
                            else
                               Error_Msg
                                 ("\?z?target value will include ^ undefined "
-                                 & "high order bits!", Eloc, Act_Unit);
+                                 & "high order bits!",
+                                 Eloc, Act_Unit, GNAT0311);
                            end if;
 
                         else
                            Error_Msg
                              ("\?z?^ trailing bits of target value will be "
-                              & "undefined!", Eloc, Act_Unit);
+                              & "undefined!", Eloc, Act_Unit, GNAT0311);
                         end if;
 
                      else pragma Assert (Source_Siz > Target_Siz);
@@ -20169,17 +20205,17 @@ package body Sem_Ch13 is
                            if Bytes_Big_Endian then
                               Error_Msg
                                 ("\?z?^ low order bits of source will be "
-                                 & "ignored!", Eloc, Act_Unit);
+                                 & "ignored!", Eloc, Act_Unit, GNAT0311);
                            else
                               Error_Msg
                                 ("\?z?^ high order bits of source will be "
-                                 & "ignored!", Eloc, Act_Unit);
+                                 & "ignored!", Eloc, Act_Unit, GNAT0311);
                            end if;
 
                         else
                            Error_Msg
                              ("\?z?^ trailing bits of source will be "
-                              & "ignored!", Eloc, Act_Unit);
+                              & "ignored!", Eloc, Act_Unit, GNAT0311);
                         end if;
                      end if;
                   end if;
@@ -20233,10 +20269,11 @@ package body Sem_Ch13 is
                            Error_Msg_Node_2 := D_Source;
                            Error_Msg
                              ("?z?alignment of & (^) is stricter than "
-                              & "alignment of & (^)!", Eloc, Act_Unit);
+                              & "alignment of & (^)!", Eloc, Act_Unit,
+                              GNAT0312);
                            Error_Msg
                              ("\?z?resulting access value may have invalid "
-                              & "alignment!", Eloc, Act_Unit);
+                              & "alignment!", Eloc, Act_Unit, GNAT0312);
                         end if;
                      end;
                   end if;

@@ -32,6 +32,7 @@ with Debug;          use Debug;
 with Einfo.Entities; use Einfo.Entities;
 with Einfo.Utils;    use Einfo.Utils;
 with Elists;         use Elists;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Expander;       use Expander;
 with Exp_Aggr;       use Exp_Aggr;
@@ -283,7 +284,8 @@ package body Sem_Ch6 is
                    or else Scop /= Scope (Etype (First_Formal (Subp_Id))))
       then
          Error_Msg_N
-           ("abstract subprogram is not dispatching or overriding?r?", N);
+           ("abstract subprogram is not dispatching or overriding?r?",
+            N, GNAT0213);
       end if;
 
       Generate_Reference_To_Formals (Subp_Id);
@@ -981,7 +983,7 @@ package body Sem_Ch6 is
                then
                   Error_Msg_N
                     ("ALIASED only allowed for immutably limited return " &
-                     "objects in Ada 2012?y?", N);
+                     "objects in Ada 2012?y?", N, GNAT0308);
 
                else
                   Error_Msg_N
@@ -6178,7 +6180,7 @@ package body Sem_Ch6 is
                           (Old_Id, Old_Type, New_Type)
          then
             Error_Msg_N ("result subtypes conform but come from different "
-                          & "declarations?_p?", New_Id);
+                          & "declarations?_p?", New_Id, GNAT0381);
          end if;
 
          --  Ada 2005 (AI-231): In case of anonymous access types check the
@@ -6386,7 +6388,8 @@ package body Sem_Ch6 is
                           (Old_Id, Old_Formal_Base, New_Formal_Base)
          then
             Error_Msg_N ("formal subtypes conform but come from "
-                          & "different declarations?_p?", New_Formal);
+                          & "different declarations?_p?",
+                          New_Formal, GNAT0382);
          end if;
 
          --  For mode conformance, mode must match
@@ -6903,16 +6906,16 @@ package body Sem_Ch6 is
             if Inside_A_Generic then
                Error_Msg_N
                  ("return of limited object not permitted in Ada 2005 "
-                  & "(RM-2005 6.5(5.5/2))?y?", Expr);
+                  & "(RM-2005 6.5(5.5/2))?y?", Expr, GNAT0303);
 
             elsif Is_Inherently_Limited_Type (R_Type) then
                Error_Msg_N
                  ("return by reference not permitted in Ada 2005 "
-                  & "(RM-2005 6.5(5.5/2))?y?", Expr);
+                  & "(RM-2005 6.5(5.5/2))?y?", Expr, GNAT0304);
             else
                Error_Msg_N
                  ("cannot copy object of a limited type in Ada 2005 "
-                  & "(RM-2005 6.5(5.5/2))?y?", Expr);
+                  & "(RM-2005 6.5(5.5/2))?y?", Expr, GNAT0305);
             end if;
 
          --  Ada 95 mode, and compatibility warnings disabled
@@ -6924,9 +6927,15 @@ package body Sem_Ch6 is
          end if;
 
          if not Inside_A_Generic then
-            Error_Msg_N
-              ("\consider switching to return of access type", Expr);
-            Explain_Limited_Type (R_Type, Expr);
+            declare
+               Code : constant Diagnostic_Id :=
+                 (if Is_Inherently_Limited_Type (R_Type)
+                  then GNAT0304 else GNAT0305);
+            begin
+               Error_Msg_N
+                 ("\consider switching to return of access type", Expr, Code);
+               Explain_Limited_Type (R_Type, Expr, Code);
+            end;
          end if;
       end if;
    end Check_Limited_Return;
@@ -8197,10 +8206,11 @@ package body Sem_Ch6 is
                N);
 
          else
-            Error_Msg_NE ("type& is frozen by ~ (Ada 2012)?y?", N, Typ);
+            Error_Msg_NE
+              ("type& is frozen by ~ (Ada 2012)?y?", N, Typ, GNAT0306);
             Error_Msg_N
               ("\an equality operator cannot be declared after this point"
-               & " (Ada 2012)?y?", N);
+               & " (Ada 2012)?y?", N, GNAT0306);
          end if;
       end Freezing_Point_Warning;
 
@@ -8356,7 +8366,8 @@ package body Sem_Ch6 is
             else
                Error_Msg_NE
                  ("equality operator must be declared before type& is "
-                  & "frozen (RM 4.5.2 (9.8)) (Ada 2012)?y?", Eq_Op, Typ);
+                  & "frozen (RM 4.5.2 (9.8)) (Ada 2012)?y?",
+                  Eq_Op, Typ, GNAT0307);
             end if;
 
             --  If we have found no freezing point and the declaration of the
@@ -8378,11 +8389,11 @@ package body Sem_Ch6 is
                   if Nkind (Eq_Decl) = N_Subprogram_Body then
                      Error_Msg_N
                        ("\put declaration in package spec (Ada 2012)?y?",
-                        Eq_Op);
+                        Eq_Op, GNAT0307);
                   else
                      Error_Msg_N
                        ("\move declaration to package spec (Ada 2012)?y?",
-                        Eq_Op);
+                        Eq_Op, GNAT0307);
                   end if;
                end if;
             end if;
@@ -10011,14 +10022,16 @@ package body Sem_Ch6 is
                     and then Matches_Predefined_Op
                   then
                      Error_Msg_N
-                       ("declaration of & hides predefined operator?h?", S);
+                       ("declaration of & hides predefined operator?h?",
+                        S, GNAT0440);
                   end if;
 
                --  E not immediately within Standard
 
                else
                   Error_Msg_Sloc := Sloc (E);
-                  Error_Msg_N ("declaration of & hides one #?h?", S);
+                  Error_Msg_N
+                    ("declaration of & hides one #?h?", S, GNAT0337);
                end if;
             end if;
          end loop;
@@ -11576,11 +11589,11 @@ package body Sem_Ch6 is
                         if Pragma_Name (Prag) = Name_Precondition then
                            Error_Msg_N
                              ("info: & inherits `Pre''Class` aspect from "
-                              & "#?.l?", E);
+                              & "#?.l?", E, GNAT0427);
                         else
                            Error_Msg_N
                              ("info: & inherits `Post''Class` aspect from "
-                              & "#?.l?", E);
+                              & "#?.l?", E, GNAT0428);
                         end if;
                      end if;
 

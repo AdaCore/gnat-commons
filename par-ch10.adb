@@ -346,7 +346,7 @@ package body Ch10 is
          and then Start_Column /= 0
       then
          Error_Msg_BC -- CODEFIX
-           ("(style) incorrect layout?l?");
+           ("(style) incorrect layout?l?", GNAT0133);
       end if;
 
       --  Remaining processing depends on particular type of compilation unit

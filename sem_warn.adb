@@ -855,7 +855,9 @@ package body Sem_Warn is
       --  be referenced in one of the subunits. We make an exception for
       --  subunits that contain no other stubs.
 
-      procedure Output_Reference_Error (M : String);
+      procedure Output_Reference_Error
+        (M          : String;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id);
       --  Used to output an error message. Deals with posting the error on the
       --  body formal in the accept case.
 
@@ -1014,7 +1016,10 @@ package body Sem_Warn is
       -- Output_Reference_Error --
       ----------------------------
 
-      procedure Output_Reference_Error (M : String) is
+      procedure Output_Reference_Error
+        (M          : String;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id)
+      is
       begin
          --  Never issue messages for internal names or renamings
 
@@ -1038,12 +1043,14 @@ package body Sem_Warn is
          --  Other than accept case, post error on defining identifier
 
          if No (Anod) then
-            Error_Msg_N (M, E1);
+            Error_Msg_N (M, E1, Error_Code);
 
          --  Accept case, find body formal to post the message
 
          else
-            Error_Msg_NE (M, Body_Formal (E1, Accept_Statement => Anod), E1);
+            Error_Msg_NE
+              (M, Body_Formal (E1, Accept_Statement => Anod), E1,
+               Error_Code);
 
          end if;
       end Output_Reference_Error;
@@ -1504,7 +1511,7 @@ package body Sem_Warn is
                            then
                               Output_Reference_Error
                                 ("?v?formal parameter& is read but "
-                                 & "never assigned!");
+                                 & "never assigned!", GNAT0354);
                            end if;
 
                         elsif not Has_Pragma_Unreferenced_Check_Spec (E1)
@@ -1513,7 +1520,8 @@ package body Sem_Warn is
                           and then Check_Unreferenced_Formals
                         then
                            Output_Reference_Error
-                             ("?f?formal parameter& is not referenced!");
+                             ("?f?formal parameter& is not referenced!",
+                              GNAT0359);
                         end if;
                      end if;
 
@@ -1528,7 +1536,8 @@ package body Sem_Warn is
                         then
                            if not Type_OK_For_No_Value_Assigned (E1T) then
                               Output_Reference_Error
-                                ("?v?variable& is read but never assigned!");
+                                ("?v?variable& is read but never assigned!",
+                                 GNAT0355);
                            end if;
 
                            May_Need_Initialized_Actual (E1);
@@ -1540,7 +1549,8 @@ package body Sem_Warn is
                        and then not Has_Junk_Name (E1)
                      then
                         Output_Reference_Error -- CODEFIX
-                          ("?u?variable& is never read and never assigned!");
+                          ("?u?variable& is never read and never assigned!",
+                           GNAT0236);
                      end if;
 
                      --  Deal with special case where this variable is hidden
@@ -1553,12 +1563,12 @@ package body Sem_Warn is
                      then
                         Error_Msg_N
                           ("?h?for loop implicitly declares loop variable!",
-                           Hiding_Loop_Variable (E1));
+                           Hiding_Loop_Variable (E1), GNAT0442);
 
                         Error_Msg_Sloc := Sloc (E1);
                         Error_Msg_N
                           ("\?h?declaration hides & declared#!",
-                           Hiding_Loop_Variable (E1));
+                           Hiding_Loop_Variable (E1), GNAT0442);
                      end if;
                   end if;
 
@@ -1596,7 +1606,7 @@ package body Sem_Warn is
                         then
                            Error_Msg_NE
                              ("?v?OUT parameter& not set before return",
-                              UR, E1);
+                              UR, E1, GNAT0356);
                         end if;
 
                         --  If the unset reference is a selected component
@@ -2406,7 +2416,7 @@ package body Sem_Warn is
                      Error_Msg_Qual_Level := 1;
                      Error_Msg_NE -- CODEFIX
                        ("?u?no entities of package& are referenced!",
-                          Name (N), Pack);
+                          Name (N), Pack, GNAT0237);
                      Error_Msg_Qual_Level := 0;
                   end if;
                end if;
@@ -2534,6 +2544,7 @@ package body Sem_Warn is
 
          --  Local variables
 
+         Code  : Diagnostic_Id := No_Diagnostic_Id;
          Ent   : Entity_Id;
          Item  : Node_Id;
          Lunit : Entity_Id;
@@ -2593,7 +2604,8 @@ package body Sem_Warn is
 
                      elsif Has_Visible_Entities (Lunit) then
                         Error_Msg_N -- CODEFIX
-                          ("?u?unit& is not referenced!", Name (Item));
+                          ("?u?unit& is not referenced!",
+                           Name (Item), GNAT0238);
                      end if;
                   end if;
 
@@ -2697,7 +2709,7 @@ package body Sem_Warn is
 
                                  Error_Msg_N -- CODEFIX
                                    ("?u?no entities of & are referenced!",
-                                    Name (Item));
+                                    Name (Item), GNAT0239);
 
                                  --  Flag renaming of package as well. If
                                  --  the original package has warnings off,
@@ -2710,7 +2722,8 @@ package body Sem_Warn is
                                  then
                                     Error_Msg_NE -- CODEFIX
                                       ("?u?no entities of& are referenced!",
-                                       Unit_Declaration_Node (Pack), Pack);
+                                       Unit_Declaration_Node (Pack), Pack,
+                                       GNAT0240);
                                  end if;
                               end if;
                            end if;
@@ -2760,12 +2773,14 @@ package body Sem_Warn is
                            elsif Unreferenced_In_Spec (Item) then
                               Error_Msg_N -- CODEFIX
                                 ("?u?unit& is not referenced in spec!",
-                                 Name (Item));
+                                 Name (Item), GNAT0241);
+                              Code := GNAT0241;
 
                            elsif No_Entities_Ref_In_Spec (Item) then
                               Error_Msg_N -- CODEFIX
                                 ("?u?no entities of & are referenced in spec!",
-                                 Name (Item));
+                                 Name (Item), GNAT0242);
+                              Code := GNAT0242;
 
                            else
                               if Ekind (Ent) = E_Package then
@@ -2778,7 +2793,7 @@ package body Sem_Warn is
                            if not Is_Visible_Renaming then
                               Error_Msg_N -- CODEFIX
                                 ("\?u?with clause might be moved to body!",
-                                 Name (Item));
+                                 Name (Item), Code);
                            end if;
 
                            exit;
@@ -2805,7 +2820,8 @@ package body Sem_Warn is
                         Set_Unreferenced_In_Spec (Item);
                      else
                         Error_Msg_N -- CODEFIX
-                          ("?u?unit& is never instantiated!", Name (Item));
+                          ("?u?unit& is never instantiated!",
+                           Name (Item), GNAT0243);
                      end if;
 
                   --  If unit was indeed instantiated, make sure that flag is
@@ -2814,9 +2830,13 @@ package body Sem_Warn is
 
                   elsif Unreferenced_In_Spec (Item) then
                      Error_Msg_N
-                       ("?u?unit& is not instantiated in spec!", Name (Item));
+                       ("?u?unit& is not instantiated in spec!",
+                        Name (Item),
+                        GNAT0244);
                      Error_Msg_N -- CODEFIX
-                       ("\?u?with clause can be moved to body!", Name (Item));
+                       ("\?u?with clause can be moved to body!",
+                        Name (Item),
+                        GNAT0244);
                   end if;
                end if;
             end if;
@@ -3284,7 +3304,8 @@ package body Sem_Warn is
                         GNAT0009,
                         Fixes => Change_In_Out_To_In_Fix (E1));
                      Error_Msg_N
-                       ("\?k?mode could be IN instead of `IN OUT`!", E1);
+                       ("\?k?mode could be IN instead of `IN OUT`!",
+                        E1, GNAT0009);
 
                      --  We do not generate warnings for IN OUT parameters
                      --  unless we have at least -gnatwu. This is deliberately
@@ -3295,7 +3316,7 @@ package body Sem_Warn is
                   elsif Check_Unreferenced then
                      Error_Msg_N
                        ("?u?formal parameter& is read but "
-                        & "never assigned!", E1);
+                        & "never assigned!", E1, GNAT0245);
                   end if;
                end if;
 
@@ -3313,8 +3334,9 @@ package body Sem_Warn is
    ----------------------------------------
 
    procedure Output_Obsolescent_Entity_Warnings (N : Node_Id; E : Entity_Id) is
-      P : constant Node_Id := Parent (N);
-      S : Entity_Id;
+      P          : constant Node_Id := Parent (N);
+      S          : Entity_Id;
+      Last_Code  : Diagnostic_Id := No_Diagnostic_Id;
 
    begin
       S := Current_Scope;
@@ -3353,13 +3375,16 @@ package body Sem_Warn is
       if Nkind (P) = N_With_Clause then
          if Ekind (E) = E_Package then
             Error_Msg_NE
-              ("?j?with of obsolescent package& declared#", N, E);
+              ("?j?with of obsolescent package& declared#", N, E, GNAT0185);
+            Last_Code := GNAT0185;
          elsif Ekind (E) = E_Procedure then
             Error_Msg_NE
-              ("?j?with of obsolescent procedure& declared#", N, E);
+              ("?j?with of obsolescent procedure& declared#", N, E, GNAT0186);
+            Last_Code := GNAT0186;
          else
             Error_Msg_NE
-              ("?j?with of obsolescent function& declared#", N, E);
+              ("?j?with of obsolescent function& declared#", N, E, GNAT0187);
+            Last_Code := GNAT0187;
          end if;
 
       --  If we do not have a with clause, then ignore any reference to an
@@ -3373,50 +3398,61 @@ package body Sem_Warn is
 
       elsif Nkind (P) = N_Procedure_Call_Statement then
          Error_Msg_NE
-           ("?j?call to obsolescent procedure& declared#", N, E);
+           ("?j?call to obsolescent procedure& declared#", N, E, GNAT0188);
+         Last_Code := GNAT0188;
 
       --  Function call
 
       elsif Nkind (P) = N_Function_Call then
          Error_Msg_NE
-           ("?j?call to obsolescent function& declared#", N, E);
+           ("?j?call to obsolescent function& declared#", N, E, GNAT0189);
+         Last_Code := GNAT0189;
 
       --  Reference to obsolescent type
 
       elsif Is_Type (E) then
          Error_Msg_NE
-           ("?j?reference to obsolescent type& declared#", N, E);
+           ("?j?reference to obsolescent type& declared#", N, E, GNAT0190);
+         Last_Code := GNAT0190;
 
       --  Reference to obsolescent component
 
       elsif Ekind (E) in E_Component | E_Discriminant then
          Error_Msg_NE
-           ("?j?reference to obsolescent component& declared#", N, E);
+           ("?j?reference to obsolescent component& declared#", N, E,
+            GNAT0191);
+         Last_Code := GNAT0191;
 
       --  Reference to obsolescent variable
 
       elsif Ekind (E) = E_Variable then
          Error_Msg_NE
-           ("?j?reference to obsolescent variable& declared#", N, E);
+           ("?j?reference to obsolescent variable& declared#", N, E,
+            GNAT0192);
+         Last_Code := GNAT0192;
 
       --  Reference to obsolescent constant
 
       elsif Ekind (E) = E_Constant or else Ekind (E) in Named_Kind then
          Error_Msg_NE
-           ("?j?reference to obsolescent constant& declared#", N, E);
+           ("?j?reference to obsolescent constant& declared#", N, E,
+            GNAT0193);
+         Last_Code := GNAT0193;
 
       --  Reference to obsolescent enumeration literal
 
       elsif Ekind (E) = E_Enumeration_Literal then
          Error_Msg_NE
            ("?j?reference to obsolescent enumeration literal& declared#",
-            N, E);
+            N, E, GNAT0194);
+         Last_Code := GNAT0194;
 
       --  Generic message for any other case we missed
 
       else
          Error_Msg_NE
-           ("?j?reference to obsolescent entity& declared#", N, E);
+           ("?j?reference to obsolescent entity& declared#", N, E, GNAT0195);
+         Last_Code := GNAT0195;
       end if;
 
       --  Output additional warning if present
@@ -3426,7 +3462,7 @@ package body Sem_Warn is
             String_To_Name_Buffer (Obsolescent_Warnings.Table (J).Msg);
             Error_Msg_Strlen := Name_Len;
             Error_Msg_String (1 .. Name_Len) := Name_Buffer (1 .. Name_Len);
-            Error_Msg_N ("\\?j?~", N);
+            Error_Msg_N ("\\?j?~", N, Last_Code);
             exit;
          end if;
       end loop;
@@ -3479,21 +3515,23 @@ package body Sem_Warn is
             elsif Warnings_Off_Used_Unmodified (E) then
                Error_Msg_NE
                  ("?.w?could use Unmodified instead of "
-                  & "Warnings Off for &", Pragma_Identifier (N), E);
+                  & "Warnings Off for &",
+                  Pragma_Identifier (N), E, GNAT0400);
 
             --  Used only in context where Unreferenced would have worked
 
             elsif Warnings_Off_Used_Unreferenced (E) then
                Error_Msg_NE
                  ("?.w?could use Unreferenced instead of "
-                  & "Warnings Off for &", Pragma_Identifier (N), E);
+                  & "Warnings Off for &",
+                  Pragma_Identifier (N), E, GNAT0401);
 
             --  Not used at all
 
             else
                Error_Msg_NE
                  ("?.w?pragma Warnings Off for & unused, "
-                  & "could be omitted", N, E);
+                  & "could be omitted", N, E, GNAT0402);
             end if;
          end;
       end loop;
@@ -3638,11 +3676,13 @@ package body Sem_Warn is
 
          elsif True_Result then
             Error_Msg_N
-              ("condition can only be False if invalid values present?c?", Op);
+              ("condition can only be False if invalid values present?c?",
+               Op, GNAT0290);
 
          elsif False_Result then
             Error_Msg_N
-              ("condition can only be True if invalid values present?c?", Op);
+              ("condition can only be True if invalid values present?c?",
+               Op, GNAT0291);
          end if;
       end if;
    end Warn_On_Constant_Valid_Condition;
@@ -3658,10 +3698,13 @@ package body Sem_Warn is
    begin
       if Warn_On_Ignored_Equality then
          Error_Msg_Node_2 := Comp_Typ;
-         Error_Msg_N ("?_q?""="" for type & uses predefined ""="" for }", Typ);
+         Error_Msg_N
+           ("?_q?""="" for type & uses predefined ""="" for }",
+            Typ, GNAT0341);
 
          Error_Msg_Sloc := Loc;
-         Error_Msg_N ("\?_q?""="" # is ignored here", Typ);
+         Error_Msg_N
+           ("\?_q?""="" # is ignored here", Typ, GNAT0341);
       end if;
    end Warn_On_Ignored_Equality_Operator;
 
@@ -3682,7 +3725,7 @@ package body Sem_Warn is
       --  determined, and Test_Result is set True/False accordingly. Otherwise
       --  False is returned, and Test_Result is unchanged.
 
-      procedure Track (N : Node_Id);
+      procedure Track (N : Node_Id; Error_Code : Diagnostic_Id);
       --  Adds continuation warning(s) pointing to reason (assignment or test)
       --  for the operand of the conditional having a known value (or at least
       --  enough is known about the value to issue the warning).
@@ -3719,7 +3762,7 @@ package body Sem_Warn is
       -- Track --
       -----------
 
-      procedure Track (N : Node_Id) is
+      procedure Track (N : Node_Id; Error_Code : Diagnostic_Id) is
 
          procedure Rec (Sub_N : Node_Id);
          --  Recursive helper to do the work of Track, so we can refer to N's
@@ -3741,15 +3784,18 @@ package body Sem_Warn is
                      Error_Msg_Sloc := Sloc (CV);
 
                      if Nkind (CV) not in N_Subexpr then
-                        Error_Msg_N ("\\?c?(see test #)", N);
+                        Error_Msg_N
+                          ("\\?c?(see test #)", N, Error_Code);
 
                      elsif Nkind (Parent (CV)) =
                              N_Case_Statement_Alternative
                      then
-                        Error_Msg_N ("\\?c?(see case alternative #)", N);
+                        Error_Msg_N
+                          ("\\?c?(see case alternative #)", N, Error_Code);
 
                      else
-                        Error_Msg_N ("\\?c?(see assignment #)", N);
+                        Error_Msg_N
+                          ("\\?c?(see assignment #)", N, Error_Code);
                      end if;
                   end if;
                end;
@@ -3881,12 +3927,14 @@ package body Sem_Warn is
 
                else
                   if True_Branch then
-                     Error_Msg_N ("condition is always True?c?", Cond);
+                     Error_Msg_N
+                       ("condition is always True?c?", Cond, GNAT0292);
+                     Track (Cond, GNAT0292);
                   else
-                     Error_Msg_N ("condition is always False?c?", Cond);
+                     Error_Msg_N
+                       ("condition is always False?c?", Cond, GNAT0293);
+                     Track (Cond, GNAT0293);
                   end if;
-
-                  Track (Cond);
                end if;
             end;
          end if;
@@ -4096,7 +4144,7 @@ package body Sem_Warn is
                         --  This is one of the messages
 
                         Error_Msg_FE ("<.i<writable actual for & overlaps with"
-                          & " actual for &", Act1, Form1);
+                          & " actual for &", Act1, Form1, GNAT0422);
                      end if;
                   end if;
                end if;
@@ -4174,7 +4222,7 @@ package body Sem_Warn is
          function Length_Reference (N : Node_Id) return Boolean;
          --  Check if node N is of the form Name'Length
 
-         procedure Warn1;
+         procedure Warn1 (Error_Code : Diagnostic_Id := No_Diagnostic_Id);
          --  Generate first warning line
 
          procedure Warn_On_Index_Below_Lower_Bound;
@@ -4202,11 +4250,12 @@ package body Sem_Warn is
          -- Warn1 --
          -----------
 
-         procedure Warn1 is
+         procedure Warn1 (Error_Code : Diagnostic_Id := No_Diagnostic_Id) is
          begin
             Error_Msg_Uint_1 := Low_Bound;
             Error_Msg_FE -- CODEFIX
-              ("?w?index for& may assume lower bound of^", X, Ent);
+              ("?w?index for& may assume lower bound of^", X, Ent,
+               Error_Code);
          end Warn1;
 
          -------------------------------------
@@ -4218,13 +4267,15 @@ package body Sem_Warn is
             if Is_Standard_String_Type (Typ) then
                Discard_Node
                  (Compile_Time_Constraint_Error
-                   (N   => X,
-                    Msg => "?w?string index should be positive"));
+                   (N          => X,
+                    Msg        => "?w?string index should be positive",
+                    Error_Code => GNAT0364));
             else
                Discard_Node
                  (Compile_Time_Constraint_Error
-                   (N   => X,
-                    Msg => "?w?index out of the allowed range"));
+                   (N          => X,
+                    Msg        => "?w?index out of the allowed range",
+                    Error_Code => GNAT0365));
             end if;
          end Warn_On_Index_Below_Lower_Bound;
 
@@ -4234,24 +4285,28 @@ package body Sem_Warn is
 
          procedure Warn_On_Literal_Index is
          begin
-            Warn1;
-
             --  Case where original form of subscript is an integer literal
 
             if Nkind (Original_Node (X)) = N_Integer_Literal then
                if Intval (X) = Low_Bound then
+                  Warn1 (GNAT0450);
                   Error_Msg_FE -- CODEFIX
-                    ("\?w?suggested replacement: `&''First`", X, Ent);
+                    ("\?w?suggested replacement: `&''First`", X, Ent,
+                     GNAT0450);
                else
+                  Warn1 (GNAT0451);
                   Error_Msg_Uint_1 := Intval (X) - Low_Bound;
                   Error_Msg_FE -- CODEFIX
-                    ("\?w?suggested replacement: `&''First + ^`", X, Ent);
+                    ("\?w?suggested replacement: `&''First + ^`", X, Ent,
+                     GNAT0451);
 
                end if;
 
             --  Case where original form of subscript is more complex
 
             else
+               Warn1 (GNAT0452);
+
                --  Build string X'First - 1 + expression where the expression
                --  is the original subscript. If the expression starts with "1
                --  + ", then the "- 1 + 1" is elided.
@@ -4351,7 +4406,8 @@ package body Sem_Warn is
                --  Replacement subscript is now in string buffer
 
                Error_Msg_FE -- CODEFIX
-                 ("\?w?suggested replacement: `&~`", Original_Node (X), Ent);
+                 ("\?w?suggested replacement: `&~`", Original_Node (X), Ent,
+                  GNAT0452);
             end if;
          end Warn_On_Literal_Index;
 
@@ -4385,22 +4441,22 @@ package body Sem_Warn is
          --  Case where subscript is of the form X'Length
 
          elsif Length_Reference (X) then
-            Warn1;
+            Warn1 (GNAT0453);
             Error_Msg_Node_2 := Ent;
             Error_Msg_FE
               ("\?w?suggest replacement of `&''Length` by `&''Last`",
-               X, Ent);
+               X, Ent, GNAT0453);
 
          --  Case where subscript is of the form X'Length - expression
 
          elsif Nkind (X) = N_Op_Subtract
            and then Length_Reference (Left_Opnd (X))
          then
-            Warn1;
+            Warn1 (GNAT0454);
             Error_Msg_Node_2 := Ent;
             Error_Msg_FE
               ("\?w?suggest replacement of `&''Length` by `&''Last`",
-               Left_Opnd (X), Ent);
+               Left_Opnd (X), Ent, GNAT0454);
          end if;
       end Test_Suspicious_Index;
 
@@ -4454,11 +4510,11 @@ package body Sem_Warn is
                if Nkind (Par) = N_Op_Eq then
                   Error_Msg_N
                     ("suspicious equality test with modified version of "
-                     & "same object?.t?", Par);
+                     & "same object?.t?", Par, GNAT0438);
                else
                   Error_Msg_N
                     ("suspicious inequality test with modified version of "
-                     & "same object?.t?", Par);
+                     & "same object?.t?", Par, GNAT0439);
                end if;
             end if;
          end if;
@@ -4561,7 +4617,8 @@ package body Sem_Warn is
                   then
                      if not Has_Pragma_Unmodified_Check_Spec (E) then
                         Error_Msg_N -- CODEFIX
-                          ("?m?variable & is assigned but never read!", E);
+                          ("?m?variable & is assigned but never read!",
+                           E, GNAT0366);
                      end if;
 
                      Set_Last_Assignment (E, Empty);
@@ -4585,10 +4642,11 @@ package body Sem_Warn is
                        and then Comes_From_Source (Renamed_Object (E))
                      then
                         Error_Msg_N -- CODEFIX
-                          ("?u?renamed variable & is not referenced!", E);
+                          ("?u?renamed variable & is not referenced!",
+                           E, GNAT0246);
                      else
                         Error_Msg_N -- CODEFIX
-                          ("?u?variable & is not referenced!", E);
+                          ("?u?variable & is not referenced!", E, GNAT0247);
                      end if;
                   end if;
                end if;
@@ -4599,10 +4657,11 @@ package body Sem_Warn is
                     and then Comes_From_Source (Renamed_Object (E))
                   then
                      Error_Msg_N -- CODEFIX
-                       ("?u?renamed constant & is not referenced!", E);
+                       ("?u?renamed constant & is not referenced!",
+                        E, GNAT0248);
                   else
                      Error_Msg_N -- CODEFIX
-                       ("?u?constant & is not referenced!", E);
+                       ("?u?constant & is not referenced!", E, GNAT0249);
                   end if;
                end if;
 
@@ -4657,7 +4716,7 @@ package body Sem_Warn is
                         then
                            Error_Msg_NE -- CODEFIX
                              ("?f?formal parameter & is not referenced!",
-                              E, Spec_E);
+                              E, Spec_E, GNAT0360);
                         end if;
                      end;
                   end if;
@@ -4667,61 +4726,64 @@ package body Sem_Warn is
                null;
 
             when E_Discriminant =>
-               Error_Msg_N ("?u?discriminant & is not referenced!", E);
+               Error_Msg_N
+                 ("?u?discriminant & is not referenced!", E, GNAT0250);
 
             when E_Named_Integer
                | E_Named_Real
             =>
                Error_Msg_N -- CODEFIX
-                 ("?u?named number & is not referenced!", E);
+                 ("?u?named number & is not referenced!", E, GNAT0251);
 
             when Formal_Object_Kind =>
                Error_Msg_N -- CODEFIX
-                 ("?u?formal object & is not referenced!", E);
+                 ("?u?formal object & is not referenced!", E, GNAT0252);
 
             when E_Enumeration_Literal =>
                Error_Msg_N -- CODEFIX
-                 ("?u?literal & is not referenced!", E);
+                 ("?u?literal & is not referenced!", E, GNAT0253);
 
             when E_Function =>
                if not Is_Abstract_Subprogram (E) then
                   Error_Msg_N -- CODEFIX
-                    ("?u?function & is not referenced!", E);
+                    ("?u?function & is not referenced!", E, GNAT0254);
                end if;
 
             when E_Procedure =>
                if not Is_Abstract_Subprogram (E) then
                   Error_Msg_N -- CODEFIX
-                    ("?u?procedure & is not referenced!", E);
+                    ("?u?procedure & is not referenced!", E, GNAT0255);
                end if;
 
             when E_Package =>
                Error_Msg_N -- CODEFIX
-                 ("?u?package & is not referenced!", E);
+                 ("?u?package & is not referenced!", E, GNAT0256);
 
             when E_Exception =>
                Error_Msg_N -- CODEFIX
-                 ("?u?exception & is not referenced!", E);
+                 ("?u?exception & is not referenced!", E, GNAT0257);
 
             when E_Label =>
                Error_Msg_N -- CODEFIX
-                 ("?u?label & is not referenced!", E);
+                 ("?u?label & is not referenced!", E, GNAT0258);
 
             when E_Generic_Procedure =>
                Error_Msg_N -- CODEFIX
-                 ("?u?generic procedure & is never instantiated!", E);
+                 ("?u?generic procedure & is never instantiated!",
+                  E, GNAT0259);
 
             when E_Generic_Function =>
                Error_Msg_N -- CODEFIX
-                 ("?u?generic function & is never instantiated!", E);
+                 ("?u?generic function & is never instantiated!",
+                  E, GNAT0260);
 
             when Type_Kind =>
                Error_Msg_N -- CODEFIX
-                 ("?u?type & is not referenced!", E);
+                 ("?u?type & is not referenced!", E, GNAT0261);
 
             when others =>
                Error_Msg_N -- CODEFIX
-                 ("?u?& is not referenced!", E);
+                 ("?u?& is not referenced!", E, GNAT0262);
          end case;
 
          --  Kill warnings on the entity on which the message has been posted
@@ -4841,12 +4903,13 @@ package body Sem_Warn is
                            if Warn_On_All_Unread_Out_Parameters then
                               Error_Msg_NE
                                 ("?.o?& modified by call, but value might not "
-                                 & "be referenced", LA, Ent);
+                                 & "be referenced", LA, Ent, GNAT0375);
                            end if;
                         else
                            Error_Msg_NE -- CODEFIX
                              ("?m?possibly useless assignment to&, value "
-                              & "might not be referenced!", LA, Ent);
+                              & "might not be referenced!",
+                              LA, Ent, GNAT0367);
                         end if;
                      end if;
                   end;
@@ -4869,12 +4932,12 @@ package body Sem_Warn is
                         if Warn_On_All_Unread_Out_Parameters then
                            Error_Msg_NE
                             ("?m?& modified by call, but value overwritten #!",
-                             LA, Ent);
+                             LA, Ent, GNAT0368);
                         end if;
                      else
                         Error_Msg_NE -- CODEFIX
                           ("?m?useless assignment to&, value overwritten #!",
-                           LA, Ent);
+                           LA, Ent, GNAT0369);
                      end if;
                   end;
                end if;

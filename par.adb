@@ -28,6 +28,7 @@ with Atree;          use Atree;
 with Casing;         use Casing;
 with Debug;          use Debug;
 with Elists;         use Elists;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Lib;            use Lib;
 with Namet;          use Namet;

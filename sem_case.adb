@@ -27,6 +27,7 @@ with Atree;          use Atree;
 with Einfo.Entities; use Einfo.Entities;
 with Einfo.Utils;    use Einfo.Utils;
 with Elists;         use Elists;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Namet;          use Namet;
 with Nlists;         use Nlists;
@@ -3040,8 +3041,10 @@ package body Sem_Case is
         and then Comes_From_Source (Others_Choice)
         and then Is_Empty_List (Choice_List)
       then
-         Error_Msg_N ("?r?OTHERS choice is redundant", Others_Choice);
-         Error_Msg_N ("\?r?previous choices cover all values", Others_Choice);
+         Error_Msg_N
+           ("?r?OTHERS choice is redundant", Others_Choice, GNAT0201);
+         Error_Msg_N
+           ("\?r?previous choices cover all values", Others_Choice, GNAT0201);
       end if;
    end Expand_Others_Choice;
 
@@ -3052,7 +3055,7 @@ package body Sem_Case is
    procedure No_OP (C : Node_Id) is
    begin
       if Nkind (C) = N_Range and then Warn_On_Redundant_Constructs then
-         Error_Msg_N ("choice is an empty range?r?", C);
+         Error_Msg_N ("choice is an empty range?r?", C, GNAT0202);
       end if;
    end No_OP;
 

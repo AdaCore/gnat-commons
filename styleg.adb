@@ -172,7 +172,7 @@ package body Styleg is
       if Style_Check_Attribute_Casing then
          if Determine_Token_Casing /= Mixed_Case then
             Error_Msg_SC -- CODEFIX
-              ("(style) bad capitalization, mixed case required?a?");
+              ("(style) bad capitalization, mixed case required?a?", GNAT0110);
          end if;
       end if;
    end Check_Attribute_Name;
@@ -424,7 +424,7 @@ package body Styleg is
            and then Source (Scan_Ptr - 1) > ' '
          then
             Error_Msg_S -- CODEFIX
-              ("(style) space required?c?");
+              ("(style) space required?c?", GNAT0116);
          end if;
       end if;
 
@@ -438,7 +438,7 @@ package body Styleg is
               and then not Is_Special_Character (Source (Scan_Ptr + 2))
             then
                Error_Msg -- CODEFIX
-                 ("(style) space required?c?", Scan_Ptr + 2);
+                 ("(style) space required?c?", Scan_Ptr + 2, GNAT0117);
             end if;
          end if;
 
@@ -455,7 +455,7 @@ package body Styleg is
                  and then not Same_Column_As_Previous_Line
                then
                   Error_Msg_S -- CODEFIX
-                    ("(style) bad column?0?");
+                    ("(style) bad column?0?", GNAT0131);
                end if;
 
                return;
@@ -499,10 +499,11 @@ package body Styleg is
                     or else Style_Check_Comments_Spacing = 1
                   then
                      Error_Msg -- CODEFIX
-                       ("(style) space required?C?", Scan_Ptr + 2);
+                       ("(style) space required?C?", Scan_Ptr + 2, GNAT0118);
                   else
                      Error_Msg -- CODEFIX
-                       ("(style) two spaces required?c?", Scan_Ptr + 2);
+                       ("(style) two spaces required?c?",
+                        Scan_Ptr + 2, GNAT0119);
                   end if;
 
                   return;
@@ -527,7 +528,7 @@ package body Styleg is
 
          elsif not Is_Box_Comment then
             Error_Msg -- CODEFIX
-              ("(style) space required?c?", Scan_Ptr + 3);
+              ("(style) space required?c?", Scan_Ptr + 3, GNAT0120);
          end if;
       end if;
    end Check_Comment;
@@ -544,7 +545,8 @@ package body Styleg is
                | All_Upper_Case
             =>
                Error_Msg_SC -- CODEFIX
-                 ("(style) bad capitalization, mixed case required?D?");
+                 ("(style) bad capitalization, mixed case required?D?",
+                  GNAT0122);
 
             --  The Unknown case is something like A_B_C, which is both all
             --  caps and mixed case.
@@ -586,12 +588,12 @@ package body Styleg is
          if Blank_Lines = 2 then
             Error_Msg -- CODEFIX
               ("(style) blank line not allowed at end of file?u?",
-               Blank_Line_Location);
+               Blank_Line_Location, GNAT0154);
 
          elsif Blank_Lines >= 3 then
             Error_Msg -- CODEFIX
               ("(style) blank lines not allowed at end of file?u?",
-               Blank_Line_Location);
+               Blank_Line_Location, GNAT0155);
          end if;
       end if;
    end Check_EOF;
@@ -617,7 +619,7 @@ package body Styleg is
    begin
       if Style_Check_Horizontal_Tabs then
          Error_Msg_S -- CODEFIX
-           ("(style) horizontal tab not allowed?h?");
+           ("(style) horizontal tab not allowed?h?", GNAT0127);
       end if;
    end Check_HT;
 
@@ -636,7 +638,7 @@ package body Styleg is
            and then Start_Column rem Style_Check_Indentation /= 0
          then
             Error_Msg_SC -- CODEFIX
-              ("(style) bad indentation?0?");
+              ("(style) bad indentation?0?", GNAT0132);
          end if;
       end if;
    end Check_Indentation;
@@ -677,7 +679,8 @@ package body Styleg is
             Error_Msg_Uint_1 := UI_From_Int (Len);
             Error_Msg
               ("(style) this line is too long: ^?M?",
-               Current_Line_Start + Source_Ptr (Style_Max_Line_Length));
+               Current_Line_Start + Source_Ptr (Style_Max_Line_Length),
+               GNAT0140);
          end if;
       end if;
    end Check_Line_Max_Length;
@@ -713,10 +716,10 @@ package body Styleg is
       if Style_Check_Form_Feeds then
          if Source (Scan_Ptr) = ASCII.FF then
             Error_Msg_S -- CODEFIX
-              ("(style) form feed not allowed?f?");
+              ("(style) form feed not allowed?f?", GNAT0125);
          elsif Source (Scan_Ptr) = ASCII.VT then
             Error_Msg_S -- CODEFIX
-              ("(style) vertical tab not allowed?f?");
+              ("(style) vertical tab not allowed?f?", GNAT0126);
          end if;
       end if;
 
@@ -734,7 +737,7 @@ package body Styleg is
          --  Bad terminator if we don't have an LF
 
          elsif Source (Scan_Ptr) /= LF then
-            Error_Msg_S ("(style) incorrect line terminator?d?");
+            Error_Msg_S ("(style) incorrect line terminator?d?", GNAT0121);
          end if;
       end if;
 
@@ -750,7 +753,7 @@ package body Styleg is
 
       if Style_Check_Blanks_At_End and then L < Len then
          Error_Msg -- CODEFIX
-           ("(style) trailing spaces not permitted?b?", S);
+           ("(style) trailing spaces not permitted?b?", S, GNAT0113);
       end if;
 
       --  Deal with empty (blank) line
@@ -772,7 +775,8 @@ package body Styleg is
       else
          if Style_Check_Blank_Lines and then Blank_Lines > 1 then
             Error_Msg -- CODEFIX
-              ("(style) multiple blank lines?u?", Blank_Line_Location);
+              ("(style) multiple blank lines?u?",
+               Blank_Line_Location, GNAT0156);
          end if;
 
          --  And reset blank line count
@@ -795,7 +799,7 @@ package body Styleg is
          then -- CODEFIX?
             Error_Msg
               ("(style) single space must separate NOT and IN?t?",
-               Token_Ptr - 1);
+               Token_Ptr - 1, GNAT0151);
          end if;
       end if;
    end Check_Not_In;
@@ -855,7 +859,7 @@ package body Styleg is
       if Style_Check_Pragma_Casing then
          if Determine_Token_Casing /= Mixed_Case then
             Error_Msg_SC -- CODEFIX
-              ("(style) bad capitalization, mixed case required?p?");
+              ("(style) bad capitalization, mixed case required?p?", GNAT0146);
          end if;
       end if;
    end Check_Pragma_Name;
@@ -965,10 +969,12 @@ package body Styleg is
       else
          if Token = Tok_Then then
             Error_Msg -- CODEFIX
-              ("(style) no statements may follow THEN on same line?S?", S);
+              ("(style) no statements may follow THEN on same line?S?",
+               S, GNAT0149);
          else
             Error_Msg
-              ("(style) no statements may follow ELSE on same line?S?", S);
+              ("(style) no statements may follow ELSE on same line?S?",
+               S, GNAT0150);
          end if;
       end if;
    end Check_Separate_Stmt_Lines_Cont;
@@ -993,7 +999,7 @@ package body Styleg is
             if If_Line = Then_Line then
                null;
             elsif Token_Ptr /= First_Non_Blank_Location then
-               Error_Msg_SC ("(style) misplaced THEN?i?");
+               Error_Msg_SC ("(style) misplaced THEN?i?", GNAT0128);
             end if;
          end;
       end if;
@@ -1053,7 +1059,8 @@ package body Styleg is
              else 0)
       then
          Error_Msg -- CODEFIX
-           ("(style) redundant parentheses?x?", Errout.First_Sloc (N));
+           ("(style) redundant parentheses?x?",
+            Errout.First_Sloc (N), GNAT0157);
       end if;
    end Check_Xtra_Parens;
 
@@ -1073,7 +1080,7 @@ package body Styleg is
    procedure Error_Space_Not_Allowed (S : Source_Ptr) is
    begin
       Error_Msg -- CODEFIX
-        ("(style) space not allowed?t?", S);
+        ("(style) space not allowed?t?", S, GNAT0152);
    end Error_Space_Not_Allowed;
 
    --------------------------
@@ -1083,7 +1090,7 @@ package body Styleg is
    procedure Error_Space_Required (S : Source_Ptr) is
    begin
       Error_Msg -- CODEFIX
-        ("(style) space required?t?", S);
+        ("(style) space required?t?", S, GNAT0153);
    end Error_Space_Required;
 
    --------------------
@@ -1116,7 +1123,7 @@ package body Styleg is
       if Style_Check_End_Labels then
          Error_Msg_Node_1 := Name;
          Error_Msg_SP -- CODEFIX
-           ("(style) `END &` required?e?");
+           ("(style) `END &` required?e?", GNAT0123);
       end if;
    end No_End_Name;
 
@@ -1132,7 +1139,7 @@ package body Styleg is
       if Style_Check_End_Labels then
          Error_Msg_Node_1 := Name;
          Error_Msg_SP -- CODEFIX
-           ("(style) `EXIT &` required?e?");
+           ("(style) `EXIT &` required?e?", GNAT0124);
       end if;
    end No_Exit_Name;
 
@@ -1148,7 +1155,7 @@ package body Styleg is
    begin
       if Style_Check_Keyword_Casing then
          Error_Msg_SC -- CODEFIX
-           ("(style) reserved words must be all lower case?k?");
+           ("(style) reserved words must be all lower case?k?", GNAT0130);
       end if;
    end Non_Lower_Case_Keyword;
 

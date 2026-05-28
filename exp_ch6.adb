@@ -30,6 +30,7 @@ with Checks;         use Checks;
 with Debug;          use Debug;
 with Einfo.Entities; use Einfo.Entities;
 with Einfo.Utils;    use Einfo.Utils;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Elists;         use Elists;
 with Expander;       use Expander;
@@ -5245,7 +5246,9 @@ package body Exp_Ch6 is
                   then
                      Cannot_Inline
                        ("cannot inline& (body not seen yet)?",
-                        Call_Node, Subp);
+                        Call_Node,
+                        Subp,
+                        Error_Code_P => GNAT0487);
                   end if;
                end if;
             end Inlined_Subprogram;

@@ -31,6 +31,7 @@ with Debug;          use Debug;
 with Einfo.Entities; use Einfo.Entities;
 with Einfo.Utils;    use Einfo.Utils;
 with Elists;         use Elists;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Exp_Ch7;        use Exp_Ch7;
 with Exp_Disp;       use Exp_Disp;
@@ -729,7 +730,7 @@ package body Freeze is
                   Error_Msg_Sloc := Sloc (Addr);
                   Error_Msg_NE
                     ("?o?constant& may be modified via address clause#",
-                     Decl, O_Ent);
+                     Decl, O_Ent, GNAT0423);
                end if;
             end;
          end if;
@@ -3448,6 +3449,7 @@ package body Freeze is
                Cprag : constant Node_Id :=
                          Get_Rep_Pragma (Rec_Type, Name_Convention);
                A2    : Node_Id;
+               Code  : Diagnostic_Id;
 
             begin
                if Present (Cprag) then
@@ -3456,16 +3458,18 @@ package body Freeze is
                   if Convention (Rec_Type) = Convention_C then
                      Error_Msg_N
                        ("?x?discriminated record has no direct equivalent in "
-                        & "C", A2);
+                        & "C", A2, GNAT0265);
+                     Code := GNAT0265;
                   else
                      Error_Msg_N
                        ("?x?discriminated record has no direct equivalent in "
-                        & "C++", A2);
+                        & "C++", A2, GNAT0266);
+                     Code := GNAT0266;
                   end if;
 
                   Error_Msg_NE
                     ("\?x?use of convention for type& is dubious",
-                     A2, Rec_Type);
+                     A2, Rec_Type, Code);
                end if;
             end;
          end if;
@@ -3538,7 +3542,7 @@ package body Freeze is
                            Error_Msg_Uint_1 := Modv;
                            Error_Msg_N
                              ("?.m?2 '*'*^' may have been intended here",
-                              Modulus);
+                              Modulus, GNAT0386);
                         end;
                      end if;
                   end;
@@ -3870,9 +3874,11 @@ package body Freeze is
                      then
                         Error_Msg_Sloc := Sloc (Comp_Size_C);
                         Error_Msg_NE
-                          ("?r?pragma Pack for& ignored!", Pack_Pragma, Ent);
+                          ("?r?pragma Pack for& ignored!",
+                           Pack_Pragma, Ent, GNAT0197);
                         Error_Msg_N
-                          ("\?r?explicit component size given#!", Pack_Pragma);
+                          ("\?r?explicit component size given#!",
+                           Pack_Pragma, GNAT0197);
                         Set_Is_Packed (Base_Type (Ent), False);
                         Set_Is_Bit_Packed_Array (Base_Type (Ent), False);
                      end if;
@@ -4740,7 +4746,8 @@ package body Freeze is
                             or else not Is_Access_Subprogram_Type (F_Type))
                then
                   Error_Msg_N
-                    ("?x?type of & does not correspond to C pointer!", Formal);
+                    ("?x?type of & does not correspond to C pointer!",
+                     Formal, GNAT0267);
 
                --  Check suspicious return of boolean
 
@@ -4752,10 +4759,10 @@ package body Freeze is
                  and then Esize (F_Type) = 8
                then
                   Error_Msg_N
-                    ("& is an 8-bit Ada Boolean?x?", Formal);
+                    ("& is an 8-bit Ada Boolean?x?", Formal, GNAT0268);
                   Error_Msg_N
                     ("\use appropriate corresponding type in C "
-                     & "(e.g. char)?x?", Formal);
+                     & "(e.g. char)?x?", Formal, GNAT0268);
 
                --  Check suspicious tagged type
 
@@ -4767,7 +4774,7 @@ package body Freeze is
                then
                   Error_Msg_N
                     ("?x?& involves a tagged type which does not "
-                     & "correspond to any C type!", Formal);
+                     & "correspond to any C type!", Formal, GNAT0269);
 
                --  Check wrong convention subprogram pointer
 
@@ -4776,11 +4783,11 @@ package body Freeze is
                then
                   Error_Msg_N
                     ("?x?subprogram pointer & should "
-                     & "have foreign convention!", Formal);
+                     & "have foreign convention!", Formal, GNAT0270);
                   Error_Msg_Sloc := Sloc (F_Type);
                   Error_Msg_NE
                     ("\?x?add Convention pragma to declaration of &#",
-                     Formal, F_Type);
+                     Formal, F_Type, GNAT0270);
                end if;
 
                --  Turn off name qualification after message output
@@ -4810,17 +4817,20 @@ package body Freeze is
                   Warn_Node := Formal;
                end if;
 
-               Error_Msg_NE ("?x?type of argument& is unconstrained array",
-                  Warn_Node, Formal);
+               Error_Msg_NE
+                 ("?x?type of argument& is unconstrained array",
+                  Warn_Node, Formal, GNAT0271);
 
                if Nkind (Original_Node (Parent (E))) = N_Full_Type_Declaration
                  and then Formal = First_Formal (E)
                then
-                  Error_Msg_NE ("\?x?in inherited operation&", Warn_Node, E);
+                  Error_Msg_NE
+                    ("\?x?in inherited operation&", Warn_Node, E, GNAT0271);
                end if;
 
-               Error_Msg_N ("\?x?foreign caller must pass bounds explicitly",
-                  Warn_Node);
+               Error_Msg_N
+                 ("\?x?foreign caller must pass bounds explicitly",
+                  Warn_Node, GNAT0271);
                Error_Msg_Qual_Level := 0;
             end if;
 
@@ -4876,7 +4886,7 @@ package body Freeze is
                then
                   Error_Msg_N
                     ("?x?return type of& does not correspond to C pointer!",
-                     E);
+                     E, GNAT0272);
 
                --  Check suspicious return of boolean
 
@@ -4891,10 +4901,11 @@ package body Freeze is
                            Result_Definition (Declaration_Node (E));
                   begin
                      Error_Msg_NE
-                       ("return type of & is an 8-bit Ada Boolean?x?", N, E);
+                       ("return type of & is an 8-bit Ada Boolean?x?",
+                        N, E, GNAT0273);
                      Error_Msg_NE
                        ("\use appropriate corresponding type in C "
-                        & "(e.g. char)?x?", N, E);
+                        & "(e.g. char)?x?", N, E, GNAT0273);
                   end;
 
                --  Check suspicious return tagged type
@@ -4909,7 +4920,7 @@ package body Freeze is
                  and then not Has_Warnings_Off (R_Type)
                then
                   Error_Msg_N ("?x?return type of & does not "
-                     & "correspond to C type!", E);
+                     & "correspond to C type!", E, GNAT0274);
 
                --  Check return of wrong convention subprogram pointer
 
@@ -4919,11 +4930,11 @@ package body Freeze is
                  and then not Has_Warnings_Off (R_Type)
                then
                   Error_Msg_N ("?x?& should return a foreign "
-                     & "convention subprogram pointer", E);
+                     & "convention subprogram pointer", E, GNAT0275);
                   Error_Msg_Sloc := Sloc (R_Type);
                   Error_Msg_NE
                     ("\?x?add Convention pragma to declaration of& #",
-                     E, R_Type);
+                     E, R_Type, GNAT0275);
                end if;
             end if;
 
@@ -4951,7 +4962,7 @@ package body Freeze is
             then
                Error_Msg_N
                  ("?x?foreign convention function& should not return "
-                  & "unconstrained array!", E);
+                  & "unconstrained array!", E, GNAT0276);
             end if;
          end if;
 
@@ -5298,10 +5309,10 @@ package body Freeze is
                then
                   Error_Msg_N
                     ("?_j?implicitly inherits aspect 'First_'Controlling_'"
-                     & "Parameter!", Tag_Typ);
+                     & "Parameter!", Tag_Typ, GNAT0317);
                   Error_Msg_NE
                     ("\?_j?from & and must be confirmed explicitly!",
-                     Tag_Typ, Etype (Tag_Typ));
+                     Tag_Typ, Etype (Tag_Typ), GNAT0317);
                end if;
 
             elsif Present (Interfaces (Tag_Typ))
@@ -5340,10 +5351,10 @@ package body Freeze is
                                (Tag_Typ));
                            Error_Msg_N
                              ("?_j?implicitly inherits aspect 'First_'"
-                              & "Controlling_'Parameter", Tag_Typ);
+                              & "Controlling_'Parameter", Tag_Typ, GNAT0318);
                            Error_Msg_NE
                              ("\?_j?from & and must be confirmed explicitly!",
-                              Tag_Typ, Iface);
+                              Tag_Typ, Iface, GNAT0318);
                            exit;
                         end if;
 
@@ -5821,7 +5832,7 @@ package body Freeze is
             if Warn_On_Redundant_Constructs then
                Error_Msg_N -- CODEFIX
                  ("?r?pragma Pack has no effect, no unplaced components",
-                  Get_Rep_Pragma (Rec, Name_Pack));
+                  Get_Rep_Pragma (Rec, Name_Pack), GNAT0198);
             end if;
          end if;
 
@@ -6841,7 +6852,7 @@ package body Freeze is
                         then
                            Error_Msg_NE
                              ("useless postcondition, & is marked "
-                              & "No_Return?.t?", Exp, E);
+                              & "No_Return?.t?", Exp, E, GNAT0430);
                         end if;
                      end if;
 
@@ -7232,23 +7243,32 @@ package body Freeze is
                      Loc := SC;
                      Error_Msg_NE
                        ("?.z?size is not a multiple of alignment for &",
-                        Loc, E);
+                        Loc, E, GNAT0329);
                      Error_Msg_Sloc := Sloc (AC);
                      Error_Msg_Uint_1 := Alignment (E);
-                     Error_Msg_N ("\?.z?alignment of ^ specified #", Loc);
+                     Error_Msg_N
+                       ("\?.z?alignment of ^ specified #", Loc, GNAT0329);
+                     Error_Msg_Uint_1 :=
+                       ((RM_Size (E) / Abits) + 1) * Abits;
+                     Error_Msg_N
+                       ("\?.z?Object_Size will be increased to ^",
+                        Loc, GNAT0329);
 
                   else
                      Loc := AC;
                      Error_Msg_NE
                        ("?.z?size is not a multiple of alignment for &",
-                        Loc, E);
+                        Loc, E, GNAT0330);
                      Error_Msg_Sloc := Sloc (SC);
                      Error_Msg_Uint_1 := RM_Size (E);
-                     Error_Msg_N ("\?.z?size of ^ specified #", Loc);
+                     Error_Msg_N
+                       ("\?.z?size of ^ specified #", Loc, GNAT0330);
+                     Error_Msg_Uint_1 :=
+                       ((RM_Size (E) / Abits) + 1) * Abits;
+                     Error_Msg_N
+                       ("\?.z?Object_Size will be increased to ^",
+                        Loc, GNAT0330);
                   end if;
-
-                  Error_Msg_Uint_1 := ((RM_Size (E) / Abits) + 1) * Abits;
-                  Error_Msg_N ("\?.z?Object_Size will be increased to ^", Loc);
                end if;
             end;
          end if;
@@ -10666,7 +10686,7 @@ package body Freeze is
             then
                Error_Msg_N
                 ("?x?foreign convention function& should not return " &
-                  "unconstrained array", E);
+                  "unconstrained array", E, GNAT0277);
                return;
             end if;
          end if;
@@ -10683,7 +10703,7 @@ package body Freeze is
                then
                   Error_Msg_N
                     ("?x?parameter cannot be defaulted in non-Ada call",
-                     Default_Value (F));
+                     Default_Value (F), GNAT0278);
                end if;
 
                Next_Formal (F);
@@ -11242,50 +11262,57 @@ package body Freeze is
 
          --  Otherwise give warning message
 
-         if Present (Old) then
-            Error_Msg_Node_2 := Old;
+         declare
+            Overlay_Code : Diagnostic_Id;
+         begin
+            if Present (Old) then
+               Error_Msg_Node_2 := Old;
+               Error_Msg_N
+                 ("default initialization of & may modify &?o?",
+                  Nam, GNAT0424);
+               Overlay_Code := GNAT0424;
+            else
+               Error_Msg_N
+                 ("default initialization of & may modify overlaid storage?o?",
+                  Nam, GNAT0425);
+               Overlay_Code := GNAT0425;
+            end if;
+
+            --  Add friendly warning if initialization comes from a packed
+            --  array component.
+
+            if Is_Record_Type (Typ) then
+               declare
+                  Comp : Entity_Id;
+
+               begin
+                  Comp := First_Component (Typ);
+                  while Present (Comp) loop
+                     if Nkind (Parent (Comp)) = N_Component_Declaration
+                       and then Present (Expression (Parent (Comp)))
+                     then
+                        exit;
+                     elsif Is_Array_Type (Etype (Comp))
+                        and then Present
+                                   (Packed_Array_Impl_Type (Etype (Comp)))
+                     then
+                        Error_Msg_NE
+                          ("\packed array component& " &
+                           "will be initialized to zero?o?",
+                           Nam, Comp, Overlay_Code);
+                        exit;
+                     else
+                        Next_Component (Comp);
+                     end if;
+                  end loop;
+               end;
+            end if;
+
             Error_Msg_N
-              ("default initialization of & may modify &?o?",
-               Nam);
-         else
-            Error_Msg_N
-              ("default initialization of & may modify overlaid storage?o?",
-               Nam);
-         end if;
-
-         --  Add friendly warning if initialization comes from a packed array
-         --  component.
-
-         if Is_Record_Type (Typ) then
-            declare
-               Comp : Entity_Id;
-
-            begin
-               Comp := First_Component (Typ);
-               while Present (Comp) loop
-                  if Nkind (Parent (Comp)) = N_Component_Declaration
-                    and then Present (Expression (Parent (Comp)))
-                  then
-                     exit;
-                  elsif Is_Array_Type (Etype (Comp))
-                     and then Present (Packed_Array_Impl_Type (Etype (Comp)))
-                  then
-                     Error_Msg_NE
-                       ("\packed array component& " &
-                        "will be initialized to zero?o?",
-                        Nam, Comp);
-                     exit;
-                  else
-                     Next_Component (Comp);
-                  end if;
-               end loop;
-            end;
-         end if;
-
-         Error_Msg_N
-           ("\use pragma Import for & to " &
-            "suppress initialization (RM B.1(24))?o?",
-            Nam);
+              ("\use pragma Import for & to " &
+               "suppress initialization (RM B.1(24))?o?",
+               Nam, Overlay_Code);
+         end;
       end if;
    end Warn_Overlay;
 

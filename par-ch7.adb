@@ -257,7 +257,8 @@ package body Ch7 is
                        and then Start_Column /= Error_Msg_Col
                      then
                         Error_Msg_SC
-                          ("(style) PRIVATE in wrong column, should be@?l?");
+                          ("(style) PRIVATE in wrong column, should be@?l?",
+                           GNAT0136);
                      end if;
                   end if;
 

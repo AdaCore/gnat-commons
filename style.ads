@@ -65,10 +65,10 @@ package Style is
    --  Remaining style routines come from instantiation of Styleg
 
    package Style_Inst is new Styleg
-     (Errout.Error_Msg,
-      Errout.Error_Msg_S,
-      Errout.Error_Msg_SC,
-      Errout.Error_Msg_SP);
+     (Error_Msg    => Errout.Error_Msg,
+      Error_Msg_S  => Errout.Error_Msg_S,
+      Error_Msg_SC => Errout.Error_Msg_SC,
+      Error_Msg_SP => Errout.Error_Msg_SP);
    --  Instantiation of Styleg for compiler use
 
    procedure Check_Abs_Not

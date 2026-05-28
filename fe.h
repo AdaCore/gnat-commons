@@ -114,9 +114,9 @@ extern Node_Id Get_Attribute_Definition_Clause (Entity_Id, unsigned char);
 #define Error_Msg_NE		errout__error_msg_ne_gigi
 #define Set_Identifier_Casing	errout__set_identifier_casing
 
-extern void Error_Msg_N			(String_Pointer, Node_Id);
-extern void Error_Msg_NE		(String_Pointer, Node_Id, Entity_Id);
-extern void Set_Identifier_Casing	(void *, const void *);
+extern void Error_Msg_N  (String_Pointer, Node_Id, Diagnostic_Id);
+extern void Error_Msg_NE (String_Pointer, Node_Id, Entity_Id, Diagnostic_Id);
+extern void Set_Identifier_Casing (void *, const void *);
 
 /* err_vars: */
 

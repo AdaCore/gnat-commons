@@ -28,6 +28,7 @@ with Debug;          use Debug;
 with Einfo.Entities; use Einfo.Entities;
 with Einfo.Utils;    use Einfo.Utils;
 with Elists;         use Elists;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Exp_Ch7;        use Exp_Ch7;
 with Exp_Intr;       use Exp_Intr;
@@ -59,7 +60,9 @@ package body Exp_Ch11 is
    -- Local Subprograms --
    -----------------------
 
-   procedure Warn_No_Exception_Propagation_Active (N : Node_Id);
+   procedure Warn_No_Exception_Propagation_Active
+     (N          : Node_Id;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id);
    --  Generates warning that pragma Restrictions (No_Exception_Propagation)
    --  is in effect. Caller then generates appropriate continuation message.
    --  N is the node on which the warning is placed.
@@ -1734,14 +1737,14 @@ package body Exp_Ch11 is
            and then Nkind (N) /= N_Call_Marker
            and then Nkind (N) not in N_Generic_Instantiation
          then
-            Warn_No_Exception_Propagation_Active (N);
-
             if Configurable_Run_Time_Mode then
+               Warn_No_Exception_Propagation_Active (N, GNAT0403);
                Error_Msg_NE
-                 ("\?.x?& may call Last_Chance_Handler", N, E);
+                 ("\?.x?& may call Last_Chance_Handler", N, E, GNAT0403);
             else
+               Warn_No_Exception_Propagation_Active (N, GNAT0404);
                Error_Msg_NE
-                 ("\?.x?& may result in unhandled exception", N, E);
+                 ("\?.x?& may result in unhandled exception", N, E, GNAT0404);
             end if;
          end if;
       end;
@@ -2023,10 +2026,11 @@ package body Exp_Ch11 is
       if Restriction_Active (No_Exception_Propagation)
         and then Warn_On_Non_Local_Exception
       then
-         Warn_No_Exception_Propagation_Active (N);
+         Warn_No_Exception_Propagation_Active (N, GNAT0405);
 
          Error_Msg_N
-           ("\?.x?this handler can never be entered, and has been removed", N);
+           ("\?.x?this handler can never be entered, and has been removed",
+            N, GNAT0405);
       end if;
    end Warn_If_No_Local_Raise;
 
@@ -2039,14 +2043,15 @@ package body Exp_Ch11 is
       if Restriction_Check_Required (No_Exception_Propagation)
         and then Warn_On_Non_Local_Exception
       then
-         Warn_No_Exception_Propagation_Active (N);
-
          if Configurable_Run_Time_Mode then
+            Warn_No_Exception_Propagation_Active (N, GNAT0406);
             Error_Msg_N
-              ("\?.x?Last_Chance_Handler will be called on exception", N);
+              ("\?.x?Last_Chance_Handler will be called on exception",
+               N, GNAT0406);
          else
+            Warn_No_Exception_Propagation_Active (N, GNAT0407);
             Error_Msg_N
-              ("\?.x?execution may raise unhandled exception", N);
+              ("\?.x?execution may raise unhandled exception", N, GNAT0407);
          end if;
       end if;
    end Warn_If_No_Propagation;
@@ -2055,10 +2060,14 @@ package body Exp_Ch11 is
    -- Warn_No_Exception_Propagation_Active --
    ------------------------------------------
 
-   procedure Warn_No_Exception_Propagation_Active (N : Node_Id) is
+   procedure Warn_No_Exception_Propagation_Active
+     (N          : Node_Id;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id)
+   is
    begin
       Error_Msg_N
-        ("?.x?pragma Restrictions (No_Exception_Propagation) in effect", N);
+        ("?.x?pragma Restrictions (No_Exception_Propagation) in effect",
+         N, Error_Code);
    end Warn_No_Exception_Propagation_Active;
 
 end Exp_Ch11;

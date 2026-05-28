@@ -30,6 +30,7 @@ with Debug;          use Debug;
 with Einfo.Entities; use Einfo.Entities;
 with Einfo.Utils;    use Einfo.Utils;
 with Elists;         use Elists;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Exp_Util;       use Exp_Util;
 with Exp_Ch3;        use Exp_Ch3;
@@ -4768,7 +4769,8 @@ package body Exp_Aggr is
                        -- with an aggregate of the form "(others => ...)".
                        and then Vals'Length > 0
                      then
-                        Error_Msg_N ("there are no others?r?", Elmt);
+                        Error_Msg_N
+                          ("there are no others?r?", Elmt, GNAT0196);
                      end if;
 
                      exit Component_Loop;

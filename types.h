@@ -390,6 +390,22 @@ typedef unsigned int any_slot;
    version of static_assert. */
 static_assert (Slot_Size == 32, "");
 
+/* Diagnostic identifier type:  */
+
+/* Plain integer matching the Ada Diagnostic_Id enumeration order in errid.ads
+   (No_Diagnostic_Id = 0, GNAT0001 = 1, ...).
+   All diagnostic IDs used in gigi must be listed here.
+
+   WARNING: There is a matching Ada declaration of this type in errid.ads  */
+typedef int Diagnostic_Id;
+
+/* No_Diagnostic_Id — use when no specific diagnostic ID is associated.  */
+#define NO_DIAGNOSTIC_ID 0
+
+/* IDs for ?.q? messages in gcc-interface/decl.cc.  */
+#define GNAT0500  500   /* record layout may cause performance issues */
+#define GNAT0501  501   /* variant layout may cause performance issues */
+
 /* Definitions of Reason codes for Raise_xxx_Error nodes.  */
 enum RT_Exception_Code
 {

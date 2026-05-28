@@ -27,6 +27,7 @@ with Atree;          use Atree;
 with Debug;          use Debug;
 with Einfo.Utils;    use Einfo.Utils;
 with Elists;         use Elists;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Exp_Disp;       use Exp_Disp;
 with Exp_Tss;        use Exp_Tss;
@@ -1346,13 +1347,14 @@ package body Sem_Ch8 is
                  and then Comes_From_Source (Nam)
                then
                   Error_Msg_N
-                    ("renaming function result object is suspicious?.r?", Nam);
+                    ("renaming function result object is suspicious?.r?",
+                     Nam, GNAT0377);
                   Error_Msg_NE
                     ("\function & will be called only once?.r?", Nam,
-                     Entity (Name (Nam)));
+                     Entity (Name (Nam)), GNAT0377);
                   Error_Msg_N -- CODEFIX
                     ("\suggest using an initialized constant object "
-                     & "instead?.r?", Nam);
+                     & "instead?.r?", Nam, GNAT0377);
                end if;
          end case;
       end if;
@@ -4239,7 +4241,8 @@ package body Sem_Ch8 is
         and then Chars (Current_Scope) /= Chars (Old_S)
       then
          Error_Msg_N
-           ("redundant renaming, entity is directly visible?r?", Name (N));
+           ("redundant renaming, entity is directly visible?r?",
+            Name (N), GNAT0221);
       end if;
 
       --  Implementation-defined aspect specifications can appear in a renaming
@@ -8800,7 +8803,8 @@ package body Sem_Ch8 is
                         if Warn_On_Obsolescent_Feature then
                            Error_Msg_N
                              ("applying ''Class to an untagged incomplete type"
-                              & " is an obsolescent feature (RM J.11)?r?", N);
+                              & " is an obsolescent feature (RM J.11)?r?",
+                              N, GNAT0222);
                         end if;
                      end if;
                   end if;
@@ -8894,7 +8898,8 @@ package body Sem_Ch8 is
                  and then Base_Type (Typ) = Typ
                then
                   Error_Msg_NE -- CODEFIX
-                    ("redundant attribute, & is its own base type?r?", N, Typ);
+                    ("redundant attribute, & is its own base type?r?",
+                     N, Typ, GNAT0223);
                end if;
 
                T := Base_Type (Typ);
@@ -10407,7 +10412,7 @@ package body Sem_Ch8 is
                      Error_Msg_Node_1 := Entity (N);
                      Error_Msg_NE
                        ("use clause for package & has no effect?u?",
-                        Curr, Entity (N));
+                        Curr, Entity (N), GNAT0263);
                   end if;
 
                --  We are dealing with an unused use_type_clause
@@ -10415,7 +10420,8 @@ package body Sem_Ch8 is
                else
                   Error_Msg_Node_1 := Etype (N);
                   Error_Msg_NE
-                    ("use clause for } has no effect?u?", Curr, Etype (N));
+                    ("use clause for } has no effect?u?",
+                     Curr, Etype (N), GNAT0264);
                end if;
             end if;
 
@@ -10677,7 +10683,7 @@ package body Sem_Ch8 is
             Error_Msg_Sloc := Sloc (Prev_Use);
             Error_Msg_NE -- CODEFIX
               ("& is already use-visible through previous use_clause #?r?",
-               Redundant, Pack_Name);
+               Redundant, Pack_Name, GNAT0214);
          end if;
       end Note_Redundant_Use;
 
@@ -10745,7 +10751,7 @@ package body Sem_Ch8 is
             if Warn_On_Redundant_Constructs and then P = Current_Scope then
                Error_Msg_NE -- CODEFIX
                  ("& is already use-visible within itself?r?",
-                   Pack_Name, P);
+                  Pack_Name, P, GNAT0215);
             end if;
 
             return;
@@ -11252,7 +11258,7 @@ package body Sem_Ch8 is
                      Error_Msg_Sloc := Sloc (Clause1);
                      Error_Msg_NE -- CODEFIX
                        ("& is already use-visible through previous "
-                        & "use_type_clause #?r?", Clause2, T);
+                        & "use_type_clause #?r?", Clause2, T, GNAT0216);
                      return;
                   end if;
 
@@ -11324,7 +11330,7 @@ package body Sem_Ch8 is
 
                      Error_Msg_NE -- CODEFIX
                        ("& is already use-visible through previous "
-                        & "use_type_clause #?r?", Err_No, Id);
+                        & "use_type_clause #?r?", Err_No, Id, GNAT0217);
                   end if;
                end Use_Clause_Known;
 
@@ -11334,7 +11340,7 @@ package body Sem_Ch8 is
             else
                Error_Msg_NE -- CODEFIX
                  ("& is already use-visible through previous "
-                  & "use_type_clause?r?", Id, T);
+                  & "use_type_clause?r?", Id, T, GNAT0218);
             end if;
 
          --  The package where T is declared is already used
@@ -11350,7 +11356,7 @@ package body Sem_Ch8 is
                  Sloc (Find_First_Use (Current_Use_Clause (Scope (T))));
                Error_Msg_NE -- CODEFIX
                  ("& is already use-visible through package use clause #?r?",
-                  Id, T);
+                  Id, T, GNAT0219);
             end if;
 
          --  The current scope is the package where T is declared
@@ -11358,7 +11364,8 @@ package body Sem_Ch8 is
          else
             Error_Msg_Node_2 := Scope (T);
             Error_Msg_NE -- CODEFIX
-              ("& is already use-visible inside package &?r?", Id, T);
+              ("& is already use-visible inside package &?r?",
+               Id, T, GNAT0220);
          end if;
       end if;
    end Use_One_Type;

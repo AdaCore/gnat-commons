@@ -27,6 +27,7 @@ with Atree;          use Atree;
 with Casing;         use Casing;
 with Csets;          use Csets;
 with Einfo.Entities; use Einfo.Entities;
+with Errid;          use Errid;
 with Einfo.Utils;    use Einfo.Utils;
 with Errout;         use Errout;
 with Namet;          use Namet;
@@ -65,7 +66,8 @@ package body Style is
             end;
          end if;
 
-         Error_Msg_N ("(style) subprogram body has no previous spec?s?", N);
+         Error_Msg_N
+           ("(style) subprogram body has no previous spec?s?", N, GNAT0148);
       end if;
    end Body_With_No_Spec;
 
@@ -83,11 +85,11 @@ package body Style is
          if D = 1 and then Present (E1) then
             Error_Msg_N -- CODEFIX
               ("(style) index number not allowed for one dimensional array?A?",
-               E1);
+               E1, GNAT0111);
          elsif D > 1 and then No (E1) then
             Error_Msg_N -- CODEFIX
               ("(style) index number required for multi-dimensional array?A?",
-               N);
+               N, GNAT0112);
          end if;
       end if;
    end Check_Array_Attribute_Index;
@@ -162,10 +164,12 @@ package body Style is
 
                   elsif Nkind (Orig) = N_Op_And then
                      Error_Msg -- CODEFIX
-                       ("(style) `AND THEN` required?B?", Sloc (Orig), Orig);
+                       ("(style) `AND THEN` required?B?",
+                        Sloc (Orig), Orig, GNAT0114);
                   else
                      Error_Msg -- CODEFIX
-                       ("(style) `OR ELSE` required?B?", Sloc (Orig), Orig);
+                       ("(style) `OR ELSE` required?B?",
+                        Sloc (Orig), Orig, GNAT0115);
                   end if;
                end;
             end if;
@@ -246,7 +250,8 @@ package body Style is
                      Error_Msg_Node_1 := Def;
                      Error_Msg_Sloc := Sloc (Def);
                      Error_Msg -- CODEFIX
-                       ("(style) bad casing of & declared#?r?", Sref, Ref);
+                       ("(style) bad casing of & declared#?r?",
+                        Sref, Ref, GNAT0147);
                      return;
                   end if;
 
@@ -328,7 +333,8 @@ package body Style is
                   Set_Casing (Cas);
                   Error_Msg_Name_1 := Name_Enter;
                   Error_Msg_N -- CODEFIX
-                    ("(style) bad casing of %% declared in Standard?n?", Ref);
+                    ("(style) bad casing of %% declared in Standard?n?",
+                     Ref, GNAT0141);
                end if;
             end if;
          end if;
@@ -355,7 +361,7 @@ package body Style is
              else 0)
       then
          Error_Msg -- CODEFIX
-           ("(style) redundant parentheses?z?", First_Sloc (N), N);
+           ("(style) redundant parentheses?z?", First_Sloc (N), N, GNAT0158);
       end if;
    end Check_Xtra_Parens_Precedence;
 
@@ -396,17 +402,18 @@ package body Style is
 
          if Nkind (N) = N_Subprogram_Body then
             Error_Msg_NE -- CODEFIX
-              ("(style) missing OVERRIDING indicator in body of&?O?", N, E);
+              ("(style) missing OVERRIDING indicator in body of&?O?",
+               N, E, GNAT0143);
 
          elsif Nkind (N) = N_Abstract_Subprogram_Declaration then
             Error_Msg_NE -- CODEFIX
               ("(style) missing OVERRIDING indicator in declaration of&?O?",
-                Specification (N), E);
+                Specification (N), E, GNAT0144);
 
          else
             Error_Msg_NE -- CODEFIX
               ("(style) missing OVERRIDING indicator in declaration of&?O?",
-               Nod, E);
+               Nod, E, GNAT0145);
          end if;
       end if;
    end Missing_Overriding;
@@ -419,7 +426,8 @@ package body Style is
    begin
       if Style_Check_Order_Subprograms then
          Error_Msg_N -- CODEFIX
-           ("(style) subprogram body& not in alphabetical order?o?", Name);
+           ("(style) subprogram body& not in alphabetical order?o?",
+            Name, GNAT0142);
       end if;
    end Subprogram_Not_In_Alpha_Order;
 end Style;

@@ -733,7 +733,7 @@ package body Checks is
             else
                Error_Msg_N
                  ("\address value may be incompatible with alignment of "
-                  & "object?.x?", AC);
+                  & "object?.x?", AC, Get_Diagnostic_Id (Warning_Msg));
             end if;
          end if;
 

@@ -42,6 +42,7 @@
 --  Inline_Always subprograms, but there are fewer restrictions on the source
 --  of subprograms.
 
+with Errid;    use Errid;
 with Opt;      use Opt;
 with Sem;      use Sem;
 with Sem_Util; use Sem_Util;
@@ -172,8 +173,9 @@ package Inline is
      (Msg           : String;
       N             : Node_Id;
       Subp          : Entity_Id;
-      Is_Serious    : Boolean := False;
-      Suppress_Info : Boolean := False)
+      Is_Serious    : Boolean      := False;
+      Suppress_Info : Boolean      := False;
+      Error_Code_P  : Diagnostic_Id := No_Diagnostic_Id)
      with
        Pre => Msg'First <= Msg'Last
        and then Msg (Msg'Last) = '?';
@@ -181,8 +183,10 @@ package Inline is
    --  subprogram Subp, cannot be inlined. Msg is the message to be issued,
    --  which ends with ? (it does not end with ?p?, this routine takes care of
    --  the need to change ? to ?p?). Suppress_Info is set to True to prevent
-   --  issuing an info message in GNATprove mode. The behavior of this routine
-   --  depends on the value of Back_End_Inlining:
+   --  issuing an info message in GNATprove mode. Error_Code_P is the
+   --  diagnostic ID used for messages emitted with the ?p? switch suffix;
+   --  each call site should pass a unique ID associated with -gnatwp.
+   --  The behavior of this routine depends on the value of Back_End_Inlining:
    --
    --    * If Back_End_Inlining is not set (ie. legacy frontend inlining model)
    --      then if Subp has a pragma Always_Inlined, then an error message is

@@ -30,6 +30,7 @@ with Debug;          use Debug;
 with Einfo.Entities; use Einfo.Entities;
 with Einfo.Utils;    use Einfo.Utils;
 with Elists;         use Elists;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Expander;       use Expander;
 with Exp_Dbug;       use Exp_Dbug;
@@ -13441,10 +13442,11 @@ package body Sem_Ch12 is
                      Error_Msg_Node_2 := Formal;
                      Error_Msg_NE
                        ("generic unit has uninitialized variable& of "
-                        & "formal private type &?v?", Actual, Uninit_Var);
+                        & "formal private type &?v?",
+                        Actual, Uninit_Var, GNAT0357);
                      Error_Msg_NE
                        ("actual type for& should be fully initialized type?v?",
-                        Actual, Formal);
+                        Actual, Formal, GNAT0358);
                      exit;
                   end if;
 

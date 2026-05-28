@@ -33,6 +33,7 @@ with Exp_Util;       use Exp_Util;
 with Exp_Ch6;        use Exp_Ch6;
 with Exp_Ch7;        use Exp_Ch7;
 with Exp_Tss;        use Exp_Tss;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Freeze;         use Freeze;
 with Lib.Xref;       use Lib.Xref;
@@ -1243,12 +1244,12 @@ package body Sem_Disp is
                   Error_Msg_Sloc := Sloc (E);
                   Error_Msg_N
                     ("?.j?primitive of type % defined after private extension "
-                     & "% #", Prim);
+                     & "% #", Prim, GNAT0316);
                   Error_Msg_Name_1 := Chars (Prim);
                   Error_Msg_Name_2 := Chars (E);
                   Error_Msg_N
                     ("\spec of % should appear before declaration of type %!",
-                     Prim);
+                     Prim, GNAT0316);
                   exit;
                end if;
 
@@ -1827,10 +1828,10 @@ package body Sem_Disp is
             if Warn_On_Non_Dispatching_Primitives then
                Error_Msg_NE
                  ("?_j?not a dispatching primitive of tagged type&",
-                  Subp, Tagged_Type);
+                  Subp, Tagged_Type, GNAT0319);
                Error_Msg_NE
                  ("\?_j?disallowed by 'First_'Controlling_'Parameter on &",
-                  Subp, Tagged_Type);
+                  Subp, Tagged_Type, GNAT0319);
             end if;
 
             return;

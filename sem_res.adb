@@ -32,6 +32,7 @@ with Debug_A;        use Debug_A;
 with Einfo.Entities; use Einfo.Entities;
 with Einfo.Utils;    use Einfo.Utils;
 with Elists;         use Elists;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Expander;       use Expander;
 with Exp_Ch6;        use Exp_Ch6;
@@ -3916,7 +3917,8 @@ package body Sem_Res is
 
                if Wrong_Order then
                   Error_Msg_N
-                    ("?.p?actuals for this call may be in wrong order", N);
+                    ("?.p?actuals for this call may be in wrong order",
+                     N, GNAT0376);
                end if;
             end;
          end;
@@ -7411,13 +7413,15 @@ package body Sem_Res is
             elsif In_Assertion_Expr /= 0 then
                Cannot_Inline
                  ("cannot inline & (in assertion expression)?", N, Nam_UA,
-                  Suppress_Info => No (Body_Id));
+                  Suppress_Info => No (Body_Id),
+                  Error_Code_P => GNAT0488);
 
             --  Calls cannot be inlined inside default expressions
 
             elsif In_Default_Expr then
                Cannot_Inline
-                 ("cannot inline & (in default expression)?", N, Nam_UA);
+                 ("cannot inline & (in default expression)?", N, Nam_UA,
+                  Error_Code_P => GNAT0489);
 
             --  Calls cannot be inlined inside potentially unevaluated
             --  expressions, as this would create complex actions inside
@@ -7426,7 +7430,7 @@ package body Sem_Res is
             elsif Is_Potentially_Unevaluated (N) then
                Cannot_Inline
                   ("cannot inline & (in potentially unevaluated context)?",
-                   N, Nam_UA);
+                   N, Nam_UA, Error_Code_P => GNAT0490);
 
             --  Calls are not inlined inside the loop_parameter_specification
             --  or iterator_specification of the quantified expression, as they
@@ -7435,7 +7439,8 @@ package body Sem_Res is
 
             elsif In_Quantified_Expression (N) then
                Cannot_Inline
-                 ("cannot inline & (in quantified expression)?", N, Nam_UA);
+                 ("cannot inline & (in quantified expression)?", N, Nam_UA,
+                  Error_Code_P => GNAT0491);
 
             --  Inlining should not be performed during preanalysis
 
@@ -7463,22 +7468,26 @@ package body Sem_Res is
                      if Is_Predicate_Function (Current_Subprogram) then
                         Cannot_Inline
                           ("cannot inline & (inside predicate)?",
-                           N, Nam_UA, Suppress_Info => not Issue_Msg);
+                           N, Nam_UA, Suppress_Info => not Issue_Msg,
+                           Error_Code_P => GNAT0492);
 
                      elsif Is_Invariant_Procedure (Current_Subprogram) then
                         Cannot_Inline
                           ("cannot inline & (inside invariant)?",
-                           N, Nam_UA, Suppress_Info => not Issue_Msg);
+                           N, Nam_UA, Suppress_Info => not Issue_Msg,
+                           Error_Code_P => GNAT0493);
 
                      elsif Is_DIC_Procedure (Current_Subprogram) then
                         Cannot_Inline
                         ("cannot inline & (inside Default_Initial_Condition)?",
-                         N, Nam_UA, Suppress_Info => not Issue_Msg);
+                         N, Nam_UA, Suppress_Info => not Issue_Msg,
+                         Error_Code_P => GNAT0494);
 
                      else
                         Cannot_Inline
                           ("cannot inline & (inside expression function)?",
-                           N, Nam_UA, Suppress_Info => not Issue_Msg);
+                           N, Nam_UA, Suppress_Info => not Issue_Msg,
+                           Error_Code_P => GNAT0495);
                      end if;
                   end;
 
@@ -7489,14 +7498,16 @@ package body Sem_Res is
 
                elsif Is_Record_Type (Current_Scope) then
                   Cannot_Inline
-                    ("cannot inline & (inside record type)?", N, Nam_UA);
+                    ("cannot inline & (inside record type)?", N, Nam_UA,
+                     Error_Code_P => GNAT0496);
 
                --  With the one-pass inlining technique, a call cannot be
                --  inlined if the corresponding body has not been seen yet.
 
                elsif No (Body_Id) then
                   Cannot_Inline
-                    ("cannot inline & (body not seen yet)?", N, Nam_UA);
+                    ("cannot inline & (body not seen yet)?", N, Nam_UA,
+                     Error_Code_P => GNAT0497);
 
                --  Nothing to do if there is no body to inline, indicating that
                --  the subprogram is not suitable for inlining in GNATprove
@@ -7511,7 +7522,8 @@ package body Sem_Res is
 
                elsif In_Statement_Condition_With_Actions (N) then
                   Cannot_Inline
-                    ("cannot inline & (in while loop condition)?", N, Nam_UA);
+                    ("cannot inline & (in while loop condition)?", N, Nam_UA,
+                     Error_Code_P => GNAT0498);
 
                --  Do not inline calls which would possibly lead to missing a
                --  type conversion check on an input parameter or a memory leak
@@ -7520,7 +7532,7 @@ package body Sem_Res is
                elsif not Call_Can_Be_Inlined_In_GNATprove_Mode (N, Nam) then
                   Cannot_Inline
                     ("cannot inline & (possible check on parameters)?",
-                     N, Nam_UA);
+                     N, Nam_UA, Error_Code_P => GNAT0499);
 
                --  Otherwise, inline the call, issuing an info message when
                --  -gnatd_f is set.
@@ -7741,7 +7753,7 @@ package body Sem_Res is
          Error_Msg_Sloc := Sloc (Etype (L));
          Error_Msg_NE
            ("comparison on unordered enumeration type& declared#?.u?",
-            N, Etype (L));
+            N, Etype (L), GNAT0391);
       end if;
 
       Analyze_Dimension (N);
@@ -8867,13 +8879,14 @@ package body Sem_Res is
                Add_Str_To_Name_Buffer ("& is always True!");
                Error := Name_Find;
 
-               Error_Msg_NE (Get_Name_String (Error), Val, Val_Id);
+               Error_Msg_NE
+                 (Get_Name_String (Error), Val, Val_Id, GNAT0449);
             end if;
 
          --  The construct is too complex to disect, issue a general message
 
          else
-            Error_Msg_N ("?r?expression is always True!", Val);
+            Error_Msg_N ("?r?expression is always True!", Val, GNAT0234);
          end if;
       end Explain_Redundancy;
 
@@ -9138,7 +9151,7 @@ package body Sem_Res is
                Nkind (L) in N_Op)
          then
             Error_Msg_N -- CODEFIX
-              ("?r?comparison with True is redundant!", N);
+              ("?r?comparison with True is redundant!", N, GNAT0235);
             Explain_Redundancy (Original_Node (R));
          end if;
 
@@ -9157,7 +9170,8 @@ package body Sem_Res is
            and then Is_Boolean_Type (T)
            and then Suspicious_Prio_For_Equality
          then
-            Error_Msg_N ("?q?equality should be parenthesized here!", N);
+            Error_Msg_N
+              ("?q?equality should be parenthesized here!", N, GNAT0339);
          end if;
 
          Check_Unset_Reference (L);
@@ -10914,7 +10928,9 @@ package body Sem_Res is
            and then not Is_Boolean_Type (Typ)
            and then Parent_Is_Boolean
          then
-            Error_Msg_N ("?q?not expression should be parenthesized here!", N);
+            Error_Msg_N
+              ("?q?not expression should be parenthesized here!",
+               N, GNAT0340);
          end if;
 
          --  Warn on double negation if checking redundant constructs
@@ -10925,7 +10941,7 @@ package body Sem_Res is
            and then Root_Type (Typ) = Standard_Boolean
            and then Nkind (Right_Opnd (N)) = N_Op_Not
          then
-            Error_Msg_N ("redundant double negation?r?", N);
+            Error_Msg_N ("redundant double negation?r?", N, GNAT0230);
          end if;
 
          --  Complete resolution and evaluation of NOT
@@ -11150,7 +11166,8 @@ package body Sem_Res is
       then
          Error_Msg_Sloc := Sloc (Typ);
          Error_Msg_NE
-           ("subrange of unordered enumeration type& declared#?.u?", N, Typ);
+           ("subrange of unordered enumeration type& declared#?.u?",
+            N, Typ, GNAT0392);
       end if;
 
       Check_Unset_Reference (L);
@@ -11269,7 +11286,7 @@ package body Sem_Res is
                then
                   Error_Msg_N
                     ("?b?static fixed-point value is not a multiple of Small!",
-                     N);
+                     N, GNAT0361);
                end if;
 
                --  Replace literal by a value that is the exact representation
@@ -12418,11 +12435,11 @@ package body Sem_Res is
                   Error_Msg_Node_2 := Orig_T;
                   Error_Msg_NE -- CODEFIX
                     ("?r?redundant conversion, & is of type &!",
-                     N, Entity (Orig_N));
+                     N, Entity (Orig_N), GNAT0231);
                else
                   Error_Msg_NE
                     ("?r?redundant conversion, expression is of type&!",
-                     N, Orig_T);
+                     N, Orig_T, GNAT0232);
                end if;
             end if;
          end if;
@@ -12601,12 +12618,15 @@ package body Sem_Res is
         and then Expr_Value (R) > Uint_1
       then
          Error_Msg_N
-           ("?.m?negative literal of modular type is in fact positive", N);
+           ("?.m?negative literal of modular type is in fact positive",
+            N, GNAT0389);
          Error_Msg_Uint_1 := (-Expr_Value (R)) mod Modulus (B_Typ);
          Error_Msg_Uint_2 := Expr_Value (R);
-         Error_Msg_N ("\do you really mean^ when writing -^ '?", N);
          Error_Msg_N
-           ("\if you do, use qualification to avoid this warning", N);
+           ("\do you really mean^ when writing -^ '?", N, GNAT0389);
+         Error_Msg_N
+           ("\if you do, use qualification to avoid this warning",
+            N, GNAT0389);
       end if;
 
       --  Generate warning for expressions like abs (x mod 2)
@@ -12618,7 +12638,8 @@ package body Sem_Res is
 
          if OK and then Hi >= Lo and then Lo >= 0 then
             Error_Msg_N -- CODEFIX
-             ("?r?abs applied to known non-negative value has no effect", N);
+             ("?r?abs applied to known non-negative value has no effect",
+              N, GNAT0233);
          end if;
       end if;
 

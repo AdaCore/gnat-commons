@@ -34,6 +34,7 @@ with Debug;          use Debug;
 with Einfo.Entities; use Einfo.Entities;
 with Einfo.Utils;    use Einfo.Utils;
 with Elists;         use Elists;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Eval_Fat;
 with Exp_Dist;       use Exp_Dist;
@@ -3201,7 +3202,7 @@ package body Sem_Attr is
             Error_Msg_Sloc := Sloc (P_Base_Type);
             Error_Msg_NE
               ("comparison on unordered enumeration type& declared#?.u?",
-               N, P_Base_Type);
+               N, P_Base_Type, GNAT0390);
          end if;
       end Min_Max;
 
@@ -3906,7 +3907,8 @@ package body Sem_Attr is
            and then Warn_On_Redundant_Constructs
          then
             Error_Msg_NE -- CODEFIX
-              ("?r?redundant attribute, & is its own base type", N, Typ);
+              ("?r?redundant attribute, & is its own base type",
+               N, Typ, GNAT0200);
          end if;
 
          Set_Etype (N, Base_Type (Entity (P)));
@@ -4163,7 +4165,7 @@ package body Sem_Attr is
             if Warn_On_Obsolescent_Feature then
                Error_Msg_N
                  ("constrained for private type is an obsolescent feature "
-                  & "(RM J.4)?j?", N);
+                  & "(RM J.4)?j?", N, GNAT0164);
             end if;
 
             --  If we are within an instance, the attribute must be legal
@@ -8003,8 +8005,10 @@ package body Sem_Attr is
 
       begin
          if Warn_On_Obsolescent_Feature then
-            Error_Msg_N ("?j?attribute Update is an obsolescent feature", N);
-            Error_Msg_N ("\?j?use a delta aggregate instead", N);
+            Error_Msg_N
+              ("?j?attribute Update is an obsolescent feature", N, GNAT0165);
+            Error_Msg_N
+              ("\?j?use a delta aggregate instead", N, GNAT0165);
          end if;
 
          Check_E1;

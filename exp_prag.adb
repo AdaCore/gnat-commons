@@ -31,6 +31,7 @@ with Debug;          use Debug;
 with Einfo.Entities; use Einfo.Entities;
 with Einfo.Utils;    use Einfo.Utils;
 with Elists;         use Elists;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Exp_Ch11;       use Exp_Ch11;
 with Exp_Util;       use Exp_Util;
@@ -685,9 +686,11 @@ package body Exp_Prag is
          elsif Nam = Name_Subprogram_Variant then
             null;
          elsif Nam = Name_Assert then
-            Error_Msg_N ("?.a?assertion will fail at run time", N);
+            Error_Msg_N
+              ("?.a?assertion will fail at run time", N, GNAT0331);
          else
-            Error_Msg_N ("?.a?check will fail at run time", N);
+            Error_Msg_N
+              ("?.a?check will fail at run time", N, GNAT0332);
          end if;
       end if;
    end Expand_Pragma_Check;

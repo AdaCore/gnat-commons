@@ -747,7 +747,8 @@ package body Sem_Ch4 is
 
             elsif Warn_On_Ada_2012_Compatibility then
                Error_Msg_N
-                 ("null value not allowed here in Ada 2012?y?", E);
+                 ("null value not allowed here in Ada 2012?y?",
+                  E, GNAT0302);
             end if;
          end if;
 
@@ -2864,7 +2865,8 @@ package body Sem_Ch4 is
 
             if Is_Access_Type (Array_Type) then
                Error_Msg_NW
-                 (Warn_On_Dereference, "?d?implicit dereference", N);
+                 (Warn_On_Dereference, "?d?implicit dereference", N,
+                  GNAT0351);
                Array_Type := Implicitly_Designated_Type (Array_Type);
             end if;
 
@@ -3034,7 +3036,8 @@ package body Sem_Ch4 is
             if Is_Access_Type (Typ) then
                Typ := Designated_Type (Typ);
                Error_Msg_NW
-                 (Warn_On_Dereference, "?d?implicit dereference", N);
+                 (Warn_On_Dereference, "?d?implicit dereference", N,
+                  GNAT0352);
             end if;
 
             if Is_Array_Type (Typ) then
@@ -3727,7 +3730,8 @@ package body Sem_Ch4 is
         and then Intval (Right_Opnd (Parent (N))) <= Uint_128
       then
          Error_Msg_N
-           ("suspicious MOD value, was '*'* intended'??.m?", Parent (N));
+           ("suspicious MOD value, was '*'* intended'??.m?",
+            Parent (N), GNAT0388);
       end if;
 
       --  Remaining processing is same as for other arithmetic operators
@@ -4525,7 +4529,8 @@ package body Sem_Ch4 is
       while Present (It.Typ) loop
          if Is_Access_Type (It.Typ) then
             T := Designated_Type (It.Typ);
-            Error_Msg_NW (Warn_On_Dereference, "?d?implicit dereference", N);
+            Error_Msg_NW
+              (Warn_On_Dereference, "?d?implicit dereference", N, GNAT0325);
          else
             T := It.Typ;
          end if;
@@ -4897,10 +4902,11 @@ package body Sem_Ch4 is
                     (if Kind = Conjunct then "conjunct" else "disjunct");
                begin
                   Error_Msg_NE
-                    ("?.t?unused variable & in " & Sub, Expr, Loop_Id);
+                    ("?.t?unused variable & in " & Sub,
+                     Expr, Loop_Id, GNAT0431);
                   Error_Msg_NE
                     ("\consider extracting " & Sub & " from quantified "
-                     & "expression", Expr, Loop_Id);
+                     & "expression", Expr, Loop_Id, GNAT0431);
                end;
             end if;
          end Check_Subexpr;
@@ -4918,7 +4924,8 @@ package body Sem_Ch4 is
             elsif Referenced (Loop_Id, Cond) then
                Check_Subexpr (Cond, Kind => Full);
             elsif not Is_Trivial_Boolean (Cond) then
-               Error_Msg_N ("?.t?unused variable &", Loop_Id);
+               Error_Msg_N
+                 ("?.t?unused variable &", Loop_Id, GNAT0333);
             end if;
          end if;
       end;
@@ -4937,9 +4944,11 @@ package body Sem_Ch4 is
         and then Nkind (Cond) = N_If_Expression
         and then No_Else_Or_Trivial_True (Cond)
       then
-         Error_Msg_N ("?.t?suspicious expression", N);
-         Error_Msg_N ("\\did you mean (for all X ='> (if P then Q))", N);
-         Error_Msg_N ("\\or (for some X ='> P and then Q) instead'?", N);
+         Error_Msg_N ("?.t?suspicious expression", N, GNAT0334);
+         Error_Msg_N
+           ("\\did you mean (for all X ='> (if P then Q))", N, GNAT0334);
+         Error_Msg_N
+           ("\\or (for some X ='> P and then Q) instead'?", N, GNAT0334);
       end if;
    end Analyze_Quantified_Expression;
 
@@ -5567,7 +5576,8 @@ package body Sem_Ch4 is
          --  Normal case of selected component applied to access type
 
          else
-            Error_Msg_NW (Warn_On_Dereference, "?d?implicit dereference", N);
+            Error_Msg_NW
+              (Warn_On_Dereference, "?d?implicit dereference", N, GNAT0326);
             Prefix_Type := Implicitly_Designated_Type (Prefix_Type);
          end if;
 
@@ -6486,7 +6496,8 @@ package body Sem_Ch4 is
             if Is_Access_Type (Typ) then
                Typ := Designated_Type (Typ);
                Error_Msg_NW
-                 (Warn_On_Dereference, "?d?implicit dereference", N);
+                 (Warn_On_Dereference, "?d?implicit dereference", N,
+                  GNAT0353);
             end if;
 
             if Is_Array_Type (Typ)
@@ -6518,7 +6529,8 @@ package body Sem_Ch4 is
          Set_Etype (N, Any_Type);
 
          if Is_Access_Type (Array_Type) then
-            Error_Msg_NW (Warn_On_Dereference, "?d?implicit dereference", N);
+            Error_Msg_NW
+              (Warn_On_Dereference, "?d?implicit dereference", N, GNAT0327);
             Array_Type := Implicitly_Designated_Type (Array_Type);
          end if;
 
@@ -9515,7 +9527,8 @@ package body Sem_Ch4 is
       if Is_Access_Type (Pref_Typ) then
          Pref_Typ := Implicitly_Designated_Type (Pref_Typ);
          Insert_Explicit_Dereference (Prefix);
-         Error_Msg_NW (Warn_On_Dereference, "?d?implicit dereference", N);
+         Error_Msg_NW
+           (Warn_On_Dereference, "?d?implicit dereference", N, GNAT0328);
       end if;
 
       C_Type := Base_Type (Pref_Typ);

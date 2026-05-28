@@ -27,6 +27,7 @@ with Atree;          use Atree;
 with Debug;          use Debug;
 with Einfo.Entities; use Einfo.Entities;
 with Einfo.Utils;    use Einfo.Utils;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Opt;            use Opt;
 with Sem_Aux;        use Sem_Aux;
@@ -320,7 +321,8 @@ package body Layout is
                  Convention (E) = Convention_CPP)
             then
                Error_Msg_N
-                 ("?x?this access type does not correspond to C pointer", E);
+                 ("?x?this access type does not correspond to C pointer",
+                  E, GNAT0279);
             end if;
 
          --  If the designated type is a limited view it is unanalyzed. We can

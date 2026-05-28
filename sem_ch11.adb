@@ -27,6 +27,7 @@ with Atree;          use Atree;
 with Checks;         use Checks;
 with Einfo.Entities; use Einfo.Entities;
 with Einfo.Utils;    use Einfo.Utils;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Lib.Xref;       use Lib.Xref;
 with Namet;          use Namet;
@@ -282,7 +283,8 @@ package body Sem_Ch11 is
                        and then Scope (Entity (Id)) = Current_Scope
                      then
                         Error_Msg_NE
-                          ("exception & is never raised?r?", Entity (Id), Id);
+                          ("exception & is never raised?r?",
+                           Entity (Id), Id, GNAT0207);
                      end if;
 
                      if Present (Renamed_Entity (Entity (Id))) then
@@ -292,9 +294,11 @@ package body Sem_Ch11 is
                            if Warn_On_Obsolescent_Feature then
                               Error_Msg_N
                                 ("Numeric_Error is an " &
-                                 "obsolescent feature (RM J.6(1))?j?", Id);
+                                 "obsolescent feature (RM J.6(1))?j?",
+                                 Id, GNAT0167);
                               Error_Msg_N
-                                ("\use Constraint_Error instead?j?", Id);
+                                ("\use Constraint_Error instead?j?",
+                                 Id, GNAT0167);
                            end if;
                         end if;
                      end if;
@@ -362,7 +366,7 @@ package body Sem_Ch11 is
             then
                Error_Msg_N
                  ("useless handler contains only a reraise statement?r?",
-                  Handler);
+                  Handler, GNAT0208);
             end if;
 
             --  Now analyze the statements of this handler

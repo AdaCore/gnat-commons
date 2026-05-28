@@ -29,6 +29,7 @@ with Checks;         use Checks;
 with Debug;          use Debug;
 with Einfo.Entities; use Einfo.Entities;
 with Einfo.Utils;    use Einfo.Utils;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Expander;       use Expander;
 with Exp_Ch6;        use Exp_Ch6;
@@ -1088,10 +1089,11 @@ package body Sem_Ch5 is
       then
          if Nkind (Lhs) in N_Has_Entity then
             Error_Msg_NE -- CODEFIX
-              ("?r?useless assignment of & to itself!", N, Entity (Lhs));
+              ("?r?useless assignment of & to itself!",
+               N, Entity (Lhs), GNAT0210);
          else
             Error_Msg_N -- CODEFIX
-              ("?r?useless assignment of object to itself!", N);
+              ("?r?useless assignment of object to itself!", N, GNAT0211);
          end if;
       end if;
 
@@ -2146,7 +2148,7 @@ package body Sem_Ch5 is
 
          begin
             if Comes_From_Source (S) and then Nkind (S) = N_Null_Statement then
-               Error_Msg_N ("if statement has no effect?r?", N);
+               Error_Msg_N ("if statement has no effect?r?", N, GNAT0212);
             end if;
          end;
       end if;

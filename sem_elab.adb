@@ -30,6 +30,7 @@ with Debug;          use Debug;
 with Einfo.Entities; use Einfo.Entities;
 with Einfo.Utils;    use Einfo.Utils;
 with Elists;         use Elists;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Exp_Ch11;       use Exp_Ch11;
 with Exp_Tss;        use Exp_Tss;
@@ -1042,12 +1043,14 @@ package body Sem_Elab is
       ---------
 
       procedure Output_Active_Scenarios
-        (Error_Nod : Node_Id;
-         In_State  : Processing_In_State);
+        (Error_Nod  : Node_Id;
+         In_State   : Processing_In_State;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id);
       pragma Inline (Output_Active_Scenarios);
       --  Output the contents of the active scenario stack from earliest to
       --  latest to supplement an earlier error emitted for node Error_Nod.
       --  In_State denotes the current state of the Processing phase.
+      --  Error_Code is passed to each continuation message emitted.
 
       procedure Pop_Active_Scenario (N : Node_Id);
       pragma Inline (Pop_Active_Scenario);
@@ -1276,11 +1279,12 @@ package body Sem_Elab is
       ---------
 
       procedure Elab_Msg_NE
-        (Msg      : String;
-         N        : Node_Id;
-         Id       : Entity_Id;
-         Info_Msg : Boolean;
-         In_SPARK : Boolean);
+        (Msg             : String;
+         N               : Node_Id;
+         Id              : Entity_Id;
+         Info_Msg        : Boolean;
+         In_SPARK        : Boolean;
+         Elab_Error_Code : Diagnostic_Id := No_Diagnostic_Id);
       pragma Inline (Elab_Msg_NE);
       --  Wrapper around Error_Msg_NE. Emit message Msg concerning arbitrary
       --  node N and entity. If flag Info_Msg is set, the routine emits an
@@ -2091,18 +2095,20 @@ package body Sem_Elab is
       -----------------------
 
       procedure Output_Access_Taken
-        (Attr      : Node_Id;
-         Attr_Rep  : Scenario_Rep_Id;
-         Error_Nod : Node_Id);
+        (Attr       : Node_Id;
+         Attr_Rep   : Scenario_Rep_Id;
+         Error_Nod  : Node_Id;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id);
       pragma Inline (Output_Access_Taken);
       --  Emit a specific diagnostic message for 'Access attribute reference
       --  Attr with representation Attr_Rep. The message is associated with
       --  node Error_Nod.
 
       procedure Output_Active_Scenario
-        (N         : Node_Id;
-         Error_Nod : Node_Id;
-         In_State  : Processing_In_State);
+        (N          : Node_Id;
+         Error_Nod  : Node_Id;
+         In_State   : Processing_In_State;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id);
       pragma Inline (Output_Active_Scenario);
       --  Top level dispatcher for outputting a scenario. Emit a specific
       --  diagnostic message for scenario N. The message is associated with
@@ -2110,58 +2116,66 @@ package body Sem_Elab is
       --  phase.
 
       procedure Output_Call
-        (Call      : Node_Id;
-         Call_Rep  : Scenario_Rep_Id;
-         Error_Nod : Node_Id);
+        (Call       : Node_Id;
+         Call_Rep   : Scenario_Rep_Id;
+         Error_Nod  : Node_Id;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id);
       pragma Inline (Output_Call);
       --  Emit a diagnostic message for call Call with representation Call_Rep.
       --  The message is associated with node Error_Nod.
 
-      procedure Output_Header (Error_Nod : Node_Id);
+      procedure Output_Header
+        (Error_Nod  : Node_Id;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id);
       pragma Inline (Output_Header);
       --  Emit a specific diagnostic message for the unit of the root scenario.
       --  The message is associated with node Error_Nod.
 
       procedure Output_Instantiation
-        (Inst      : Node_Id;
-         Inst_Rep  : Scenario_Rep_Id;
-         Error_Nod : Node_Id);
+        (Inst       : Node_Id;
+         Inst_Rep   : Scenario_Rep_Id;
+         Error_Nod  : Node_Id;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id);
       pragma Inline (Output_Instantiation);
       --  Emit a specific diagnostic message for instantiation Inst with
       --  representation Inst_Rep. The message is associated with node
       --  Error_Nod.
 
       procedure Output_Refined_State_Pragma
-        (Prag      : Node_Id;
-         Prag_Rep  : Scenario_Rep_Id;
-         Error_Nod : Node_Id);
+        (Prag       : Node_Id;
+         Prag_Rep   : Scenario_Rep_Id;
+         Error_Nod  : Node_Id;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id);
       pragma Inline (Output_Refined_State_Pragma);
       --  Emit a specific diagnostic message for Refined_State pragma Prag
       --  with representation Prag_Rep. The message is associated with node
       --  Error_Nod.
 
       procedure Output_Task_Activation
-        (Call      : Node_Id;
-         Call_Rep  : Scenario_Rep_Id;
-         Error_Nod : Node_Id);
+        (Call       : Node_Id;
+         Call_Rep   : Scenario_Rep_Id;
+         Error_Nod  : Node_Id;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id);
       pragma Inline (Output_Task_Activation);
       --  Emit a specific diagnostic message for activation call Call
       --  with representation Call_Rep. The message is associated with
       --  node Error_Nod.
 
       procedure Output_Variable_Assignment
-        (Asmt      : Node_Id;
-         Asmt_Rep  : Scenario_Rep_Id;
-         Error_Nod : Node_Id);
+        (Asmt       : Node_Id;
+         Asmt_Rep   : Scenario_Rep_Id;
+         Error_Nod  : Node_Id;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id);
       pragma Inline (Output_Variable_Assignment);
       --  Emit a specific diagnostic message for assignment statement Asmt
       --  with representation Asmt_Rep. The message is associated with node
       --  Error_Nod.
 
       procedure Output_Variable_Reference
-        (Ref      : Node_Id;
-         Ref_Rep  : Scenario_Rep_Id;
-         Error_Nod : Node_Id);
+        (Ref        : Node_Id;
+         Ref_Rep    : Scenario_Rep_Id;
+         Error_Nod  : Node_Id;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id);
       pragma Inline (Output_Variable_Reference);
       --  Emit a specific diagnostic message for read reference Ref with
       --  representation Ref_Rep. The message is associated with node
@@ -2172,16 +2186,18 @@ package body Sem_Elab is
       -------------------
 
       procedure Output_Access_Taken
-        (Attr      : Node_Id;
-         Attr_Rep  : Scenario_Rep_Id;
-         Error_Nod : Node_Id)
+        (Attr       : Node_Id;
+         Attr_Rep   : Scenario_Rep_Id;
+         Error_Nod  : Node_Id;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id)
       is
          Subp_Id : constant Entity_Id := Target (Attr_Rep);
 
       begin
          Error_Msg_Name_1 := Attribute_Name (Attr);
          Error_Msg_Sloc   := Sloc (Attr);
-         Error_Msg_NE ("\\  % of & taken #", Error_Nod, Subp_Id);
+         Error_Msg_NE
+           ("\\  % of & taken #", Error_Nod, Subp_Id, Error_Code);
       end Output_Access_Taken;
 
       ----------------------------
@@ -2189,9 +2205,10 @@ package body Sem_Elab is
       ----------------------------
 
       procedure Output_Active_Scenario
-        (N         : Node_Id;
-         Error_Nod : Node_Id;
-         In_State  : Processing_In_State)
+        (N          : Node_Id;
+         Error_Nod  : Node_Id;
+         In_State   : Processing_In_State;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id)
       is
          Scen     : constant Node_Id := Scenario (N);
          Scen_Rep : Scenario_Rep_Id;
@@ -2201,9 +2218,10 @@ package body Sem_Elab is
 
          if Is_Suitable_Access_Taken (Scen) then
             Output_Access_Taken
-              (Attr      => Scen,
-               Attr_Rep  => Scenario_Representation_Of (Scen, In_State),
-               Error_Nod => Error_Nod);
+              (Attr       => Scen,
+               Attr_Rep   => Scenario_Representation_Of (Scen, In_State),
+               Error_Nod  => Error_Nod,
+               Error_Code => Error_Code);
 
          --  Call or task activation
 
@@ -2212,50 +2230,56 @@ package body Sem_Elab is
 
             if Kind (Scen_Rep) = Call_Scenario then
                Output_Call
-                 (Call      => Scen,
-                  Call_Rep  => Scen_Rep,
-                  Error_Nod => Error_Nod);
+                 (Call       => Scen,
+                  Call_Rep   => Scen_Rep,
+                  Error_Nod  => Error_Nod,
+                  Error_Code => Error_Code);
 
             else
                pragma Assert (Kind (Scen_Rep) = Task_Activation_Scenario);
 
                Output_Task_Activation
-                 (Call      => Scen,
-                  Call_Rep  => Scen_Rep,
-                  Error_Nod => Error_Nod);
+                 (Call       => Scen,
+                  Call_Rep   => Scen_Rep,
+                  Error_Nod  => Error_Nod,
+                  Error_Code => Error_Code);
             end if;
 
          --  Instantiation
 
          elsif Is_Suitable_Instantiation (Scen) then
             Output_Instantiation
-              (Inst      => Scen,
-               Inst_Rep  => Scenario_Representation_Of (Scen, In_State),
-               Error_Nod => Error_Nod);
+              (Inst       => Scen,
+               Inst_Rep   => Scenario_Representation_Of (Scen, In_State),
+               Error_Nod  => Error_Nod,
+               Error_Code => Error_Code);
 
          --  Pragma Refined_State
 
          elsif Is_Suitable_SPARK_Refined_State_Pragma (Scen) then
             Output_Refined_State_Pragma
-              (Prag      => Scen,
-               Prag_Rep  => Scenario_Representation_Of (Scen, In_State),
-               Error_Nod => Error_Nod);
+              (Prag       => Scen,
+               Prag_Rep   => Scenario_Representation_Of (Scen, In_State),
+               Error_Nod  => Error_Nod,
+               Error_Code => Error_Code);
 
          --  Variable assignment
 
          elsif Is_Suitable_Variable_Assignment (Scen) then
             Output_Variable_Assignment
-              (Asmt      => Scen,
-               Asmt_Rep  => Scenario_Representation_Of (Scen, In_State),
-               Error_Nod => Error_Nod);
+              (Asmt       => Scen,
+               Asmt_Rep   => Scenario_Representation_Of (Scen, In_State),
+               Error_Nod  => Error_Nod,
+               Error_Code => Error_Code);
 
          --  Variable reference
 
          elsif Is_Suitable_Variable_Reference (Scen) then
             Output_Variable_Reference
-              (Ref       => Scen,
-               Ref_Rep   => Scenario_Representation_Of (Scen, In_State),
-               Error_Nod => Error_Nod);
+              (Ref        => Scen,
+               Ref_Rep    => Scenario_Representation_Of (Scen, In_State),
+               Error_Nod  => Error_Nod,
+               Error_Code => Error_Code);
          end if;
       end Output_Active_Scenario;
 
@@ -2264,8 +2288,9 @@ package body Sem_Elab is
       -----------------------------
 
       procedure Output_Active_Scenarios
-        (Error_Nod : Node_Id;
-         In_State  : Processing_In_State)
+        (Error_Nod  : Node_Id;
+         In_State   : Processing_In_State;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id)
       is
          package Scenarios renames Active_Scenario_Stack;
 
@@ -2277,14 +2302,15 @@ package body Sem_Elab is
 
          for Index in Scenarios.First .. Scenarios.Last loop
             if not Header_Posted then
-               Output_Header (Error_Nod);
+               Output_Header (Error_Nod, Error_Code);
                Header_Posted := True;
             end if;
 
             Output_Active_Scenario
-              (N         => Scenarios.Table (Index),
-               Error_Nod => Error_Nod,
-               In_State  => In_State);
+              (N          => Scenarios.Table (Index),
+               Error_Nod  => Error_Nod,
+               In_State   => In_State,
+               Error_Code => Error_Code);
          end loop;
       end Output_Active_Scenarios;
 
@@ -2293,9 +2319,10 @@ package body Sem_Elab is
       -----------------
 
       procedure Output_Call
-        (Call      : Node_Id;
-         Call_Rep  : Scenario_Rep_Id;
-         Error_Nod : Node_Id)
+        (Call       : Node_Id;
+         Call_Rep   : Scenario_Rep_Id;
+         Error_Nod  : Node_Id;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id)
       is
          procedure Output_Accept_Alternative (Alt_Id : Entity_Id);
          pragma Inline (Output_Accept_Alternative);
@@ -2330,7 +2357,8 @@ package body Sem_Elab is
          begin
             pragma Assert (Present (Entry_Id));
 
-            Error_Msg_NE ("\\  entry & selected #", Error_Nod, Entry_Id);
+            Error_Msg_NE
+              ("\\  entry & selected #", Error_Nod, Entry_Id, Error_Code);
          end Output_Accept_Alternative;
 
          -----------------
@@ -2339,7 +2367,8 @@ package body Sem_Elab is
 
          procedure Output_Call (Subp_Id : Entity_Id; Kind : String) is
          begin
-            Error_Msg_NE ("\\  " & Kind & " & called #", Error_Nod, Subp_Id);
+            Error_Msg_NE
+              ("\\  " & Kind & " & called #", Error_Nod, Subp_Id, Error_Code);
          end Output_Call;
 
          -------------------------
@@ -2356,7 +2385,8 @@ package body Sem_Elab is
             pragma Assert (Present (Typ));
 
             Error_Msg_NE
-              ("\\  " & Action & " actions for type & #", Error_Nod, Typ);
+              ("\\  " & Action & " actions for type & #",
+               Error_Nod, Typ, Error_Code);
          end Output_Type_Actions;
 
          ------------------------------
@@ -2373,7 +2403,7 @@ package body Sem_Elab is
 
             Error_Msg_NE
               ("\\  " & Pred & " of " & Id_Kind & " & verified #",
-               Error_Nod, Id);
+               Error_Nod, Id, Error_Code);
          end Output_Verification_Call;
 
          --  Local variables
@@ -2484,18 +2514,26 @@ package body Sem_Elab is
       -- Output_Header --
       -------------------
 
-      procedure Output_Header (Error_Nod : Node_Id) is
+      procedure Output_Header
+        (Error_Nod  : Node_Id;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id)
+      is
          Unit_Id : constant Entity_Id := Find_Top_Unit (Root_Scenario);
 
       begin
          if Ekind (Unit_Id) = E_Package then
-            Error_Msg_NE ("\\  spec of unit & elaborated", Error_Nod, Unit_Id);
+            Error_Msg_NE
+              ("\\  spec of unit & elaborated",
+               Error_Nod, Unit_Id, Error_Code);
 
          elsif Ekind (Unit_Id) = E_Package_Body then
-            Error_Msg_NE ("\\  body of unit & elaborated", Error_Nod, Unit_Id);
+            Error_Msg_NE
+              ("\\  body of unit & elaborated",
+               Error_Nod, Unit_Id, Error_Code);
 
          else
-            Error_Msg_NE ("\\  in body of unit &", Error_Nod, Unit_Id);
+            Error_Msg_NE
+              ("\\  in body of unit &", Error_Nod, Unit_Id, Error_Code);
          end if;
       end Output_Header;
 
@@ -2504,9 +2542,10 @@ package body Sem_Elab is
       --------------------------
 
       procedure Output_Instantiation
-        (Inst      : Node_Id;
-         Inst_Rep  : Scenario_Rep_Id;
-         Error_Nod : Node_Id)
+        (Inst       : Node_Id;
+         Inst_Rep   : Scenario_Rep_Id;
+         Error_Nod  : Node_Id;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id)
       is
          procedure Output_Instantiation (Gen_Id : Entity_Id; Kind : String);
          pragma Inline (Output_Instantiation);
@@ -2520,7 +2559,8 @@ package body Sem_Elab is
          procedure Output_Instantiation (Gen_Id : Entity_Id; Kind : String) is
          begin
             Error_Msg_NE
-              ("\\  " & Kind & " & instantiated as & #", Error_Nod, Gen_Id);
+              ("\\  " & Kind & " & instantiated as & #",
+               Error_Nod, Gen_Id, Error_Code);
          end Output_Instantiation;
 
          --  Local variables
@@ -2553,15 +2593,17 @@ package body Sem_Elab is
       ---------------------------------
 
       procedure Output_Refined_State_Pragma
-        (Prag      : Node_Id;
-         Prag_Rep  : Scenario_Rep_Id;
-         Error_Nod : Node_Id)
+        (Prag       : Node_Id;
+         Prag_Rep   : Scenario_Rep_Id;
+         Error_Nod  : Node_Id;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id)
       is
          pragma Unreferenced (Prag_Rep);
 
       begin
          Error_Msg_Sloc := Sloc (Prag);
-         Error_Msg_N ("\\  refinement constituents read #", Error_Nod);
+         Error_Msg_N
+           ("\\  refinement constituents read #", Error_Nod, Error_Code);
       end Output_Refined_State_Pragma;
 
       ----------------------------
@@ -2569,9 +2611,10 @@ package body Sem_Elab is
       ----------------------------
 
       procedure Output_Task_Activation
-        (Call      : Node_Id;
-         Call_Rep  : Scenario_Rep_Id;
-         Error_Nod : Node_Id)
+        (Call       : Node_Id;
+         Call_Rep   : Scenario_Rep_Id;
+         Error_Nod  : Node_Id;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id)
       is
          pragma Unreferenced (Call_Rep);
 
@@ -2613,7 +2656,9 @@ package body Sem_Elab is
       begin
          pragma Assert (Present (Activator));
 
-         Error_Msg_NE ("\\  local tasks of & activated", Error_Nod, Activator);
+         Error_Msg_NE
+           ("\\  local tasks of & activated",
+            Error_Nod, Activator, Error_Code);
       end Output_Task_Activation;
 
       --------------------------------
@@ -2621,15 +2666,17 @@ package body Sem_Elab is
       --------------------------------
 
       procedure Output_Variable_Assignment
-        (Asmt      : Node_Id;
-         Asmt_Rep  : Scenario_Rep_Id;
-         Error_Nod : Node_Id)
+        (Asmt       : Node_Id;
+         Asmt_Rep   : Scenario_Rep_Id;
+         Error_Nod  : Node_Id;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id)
       is
          Var_Id : constant Entity_Id := Target (Asmt_Rep);
 
       begin
          Error_Msg_Sloc := Sloc (Asmt);
-         Error_Msg_NE ("\\  variable & assigned #", Error_Nod, Var_Id);
+         Error_Msg_NE
+           ("\\  variable & assigned #", Error_Nod, Var_Id, Error_Code);
       end Output_Variable_Assignment;
 
       -------------------------------
@@ -2637,15 +2684,17 @@ package body Sem_Elab is
       -------------------------------
 
       procedure Output_Variable_Reference
-        (Ref       : Node_Id;
-         Ref_Rep   : Scenario_Rep_Id;
-         Error_Nod : Node_Id)
+        (Ref        : Node_Id;
+         Ref_Rep    : Scenario_Rep_Id;
+         Error_Nod  : Node_Id;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id)
       is
          Var_Id : constant Entity_Id := Target (Ref_Rep);
 
       begin
          Error_Msg_Sloc := Sloc (Ref);
-         Error_Msg_NE ("\\  variable & read #", Error_Nod, Var_Id);
+         Error_Msg_NE
+           ("\\  variable & read #", Error_Nod, Var_Id, Error_Code);
       end Output_Variable_Reference;
 
       -------------------------
@@ -4912,7 +4961,8 @@ package body Sem_Elab is
            and then not New_In_State.Suppress_Info_Messages
          then
             Error_Msg_NE
-              ("info: access to & during elaboration?$?", Attr, Subp_Id);
+              ("info: access to & during elaboration?$?",
+               Attr, Subp_Id, GNAT0416);
          end if;
 
          --  Warnings are suppressed when a prior scenario is already in that
@@ -4944,10 +4994,12 @@ package body Sem_Elab is
          then
             Error_Msg_Name_1 := Attribute_Name (Attr);
             Error_Msg_NE
-              ("?.f?% attribute of & before body seen", Attr, Subp_Id);
-            Error_Msg_N ("\possible Program_Error on later references", Attr);
+              ("?.f?% attribute of & before body seen",
+               Attr, Subp_Id, GNAT0371);
+            Error_Msg_N
+              ("\possible Program_Error on later references", Attr, GNAT0371);
 
-            Output_Active_Scenarios (Attr, New_In_State);
+            Output_Active_Scenarios (Attr, New_In_State, GNAT0371);
          end if;
 
          --  Treat the attribute an immediate invocation of the target when
@@ -5019,7 +5071,8 @@ package body Sem_Elab is
            and then not New_In_State.Suppress_Info_Messages
          then
             Error_Msg_NE
-              ("info: activation of & during elaboration?$?", Call, Obj_Id);
+              ("info: activation of & during elaboration?$?",
+               Call, Obj_Id, GNAT0417);
          end if;
 
          --  Nothing to do when the call activates a task whose type is defined
@@ -6184,11 +6237,12 @@ package body Sem_Elab is
            and then not In_State.Suppress_Info_Messages
          then
             Elab_Msg_NE
-              (Msg      => "assignment to & during elaboration",
-               N        => Asmt,
-               Id       => Var_Id,
-               Info_Msg => True,
-               In_SPARK => SPARK_Rules_On);
+              (Msg             => "assignment to & during elaboration",
+               N               => Asmt,
+               Id              => Var_Id,
+               Info_Msg        => True,
+               In_SPARK        => SPARK_Rules_On,
+               Elab_Error_Code => GNAT0459);
          end if;
 
          --  The SPARK rules are in effect. These rules are applied regardless
@@ -6340,11 +6394,12 @@ package body Sem_Elab is
            and then not In_State.Suppress_Info_Messages
          then
             Elab_Msg_NE
-              (Msg      => "read of variable & during elaboration",
-               N        => Ref,
-               Id       => Var_Id,
-               Info_Msg => True,
-               In_SPARK => True);
+              (Msg             => "read of variable & during elaboration",
+               N               => Ref,
+               Id              => Var_Id,
+               Info_Msg        => True,
+               In_SPARK        => True,
+               Elab_Error_Code => GNAT0460);
          end if;
 
          --  Nothing to do when the variable appears within the main unit
@@ -6417,11 +6472,12 @@ package body Sem_Elab is
       -----------------
 
       procedure Elab_Msg_NE
-        (Msg      : String;
-         N        : Node_Id;
-         Id       : Entity_Id;
-         Info_Msg : Boolean;
-         In_SPARK : Boolean)
+        (Msg             : String;
+         N               : Node_Id;
+         Id              : Entity_Id;
+         Info_Msg        : Boolean;
+         In_SPARK        : Boolean;
+         Elab_Error_Code : Diagnostic_Id := No_Diagnostic_Id)
       is
          function Prefix return String;
          pragma Inline (Prefix);
@@ -6460,7 +6516,9 @@ package body Sem_Elab is
       --  Start of processing for Elab_Msg_NE
 
       begin
-         Error_Msg_NE (Prefix & Msg & Suffix, N, Id);
+         Error_Msg_NE
+           (Prefix & Msg & Suffix, N, Id,
+            (if In_SPARK then No_Diagnostic_Id else Elab_Error_Code));
       end Elab_Msg_NE;
 
       ---------------
@@ -6503,11 +6561,12 @@ package body Sem_Elab is
 
          begin
             Elab_Msg_NE
-              (Msg      => "accept for entry & during elaboration",
-               N        => Call,
-               Id       => Entry_Id,
-               Info_Msg => Info_Msg,
-               In_SPARK => In_SPARK);
+              (Msg             => "accept for entry & during elaboration",
+               N               => Call,
+               Id              => Entry_Id,
+               Info_Msg        => Info_Msg,
+               In_SPARK        => In_SPARK,
+               Elab_Error_Code => GNAT0461);
          end Info_Accept_Alternative;
 
          ----------------------
@@ -6517,11 +6576,12 @@ package body Sem_Elab is
          procedure Info_Simple_Call is
          begin
             Elab_Msg_NE
-              (Msg      => "call to & during elaboration",
-               N        => Call,
-               Id       => Subp_Id,
-               Info_Msg => Info_Msg,
-               In_SPARK => In_SPARK);
+              (Msg             => "call to & during elaboration",
+               N               => Call,
+               Id              => Subp_Id,
+               Info_Msg        => Info_Msg,
+               In_SPARK        => In_SPARK,
+               Elab_Error_Code => GNAT0462);
          end Info_Simple_Call;
 
          -----------------------
@@ -6534,11 +6594,13 @@ package body Sem_Elab is
 
          begin
             Elab_Msg_NE
-              (Msg      => Action & " actions for type & during elaboration",
-               N        => Call,
-               Id       => Typ,
-               Info_Msg => Info_Msg,
-               In_SPARK => In_SPARK);
+              (Msg             =>
+                 Action & " actions for type & during elaboration",
+               N               => Call,
+               Id              => Typ,
+               Info_Msg        => Info_Msg,
+               In_SPARK        => In_SPARK,
+               Elab_Error_Code => GNAT0463);
          end Info_Type_Actions;
 
          ----------------------------
@@ -6554,13 +6616,14 @@ package body Sem_Elab is
 
          begin
             Elab_Msg_NE
-              (Msg      =>
+              (Msg             =>
                  "verification of " & Pred & " of " & Id_Kind & " & during "
                  & "elaboration",
-               N        => Call,
-               Id       => Id,
-               Info_Msg => Info_Msg,
-               In_SPARK => In_SPARK);
+               N               => Call,
+               Id              => Id,
+               Info_Msg        => Info_Msg,
+               In_SPARK        => In_SPARK,
+               Elab_Error_Code => GNAT0464);
          end Info_Verification_Call;
 
       --  Start of processing for Info_Call
@@ -6668,11 +6731,12 @@ package body Sem_Elab is
       is
       begin
          Elab_Msg_NE
-           (Msg      => "instantiation of & during elaboration",
-            N        => Inst,
-            Id       => Gen_Id,
-            Info_Msg => Info_Msg,
-            In_SPARK => In_SPARK);
+           (Msg             => "instantiation of & during elaboration",
+            N               => Inst,
+            Id              => Gen_Id,
+            Info_Msg        => Info_Msg,
+            In_SPARK        => In_SPARK,
+            Elab_Error_Code => GNAT0465);
       end Info_Instantiation;
 
       -----------------------------
@@ -6686,11 +6750,12 @@ package body Sem_Elab is
       begin
          if Is_Read (Ref) then
             Elab_Msg_NE
-              (Msg      => "read of variable & during elaboration",
-               N        => Ref,
-               Id       => Var_Id,
-               Info_Msg => False,
-               In_SPARK => True);
+              (Msg             => "read of variable & during elaboration",
+               N               => Ref,
+               Id              => Var_Id,
+               Info_Msg        => False,
+               In_SPARK        => True,
+               Elab_Error_Code => GNAT0466);
          end if;
       end Info_Variable_Reference;
    end Diagnostics;
@@ -8270,8 +8335,8 @@ package body Sem_Elab is
                Error_Msg_Qual_Level := Nat'Last;
 
                Error_Msg_NE
-                 ("info: missing pragma % for unit &?$?", N,
-                  Unit_Id);
+                 ("info: missing pragma % for unit &?$?",
+                  N, Unit_Id, GNAT0418);
                Error_Msg_Qual_Level := 0;
             end if;
          end Info_Missing_Pragma;
@@ -8401,10 +8466,10 @@ package body Sem_Elab is
 
                Error_Msg_NE
                  ("info: implicit pragma % generated for unit &?$?",
-                   N, Unit_Id);
+                  N, Unit_Id, GNAT0419);
 
                Error_Msg_Qual_Level := 0;
-               Output_Active_Scenarios (N, In_State);
+               Output_Active_Scenarios (N, In_State, GNAT0419);
             end if;
          end Info_Implicit_Pragma;
 
@@ -16313,7 +16378,10 @@ package body Sem_Elab is
    function Is_Finalization_Procedure (Id : Entity_Id) return Boolean;
    --  Determine whether entity Id denotes a [Deep_]Finalize procedure
 
-   procedure Output_Calls (N : Node_Id; Uncond_Msg : Boolean);
+   procedure Output_Calls
+     (N          : Node_Id;
+      Uncond_Msg : Boolean;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id);
    --  Outputs chain of calls stored in the Elab_Call table. The caller has
    --  already generated the main warning message, so the warnings generated
    --  are all continuation messages. The argument is the call node at which
@@ -16552,13 +16620,17 @@ package body Sem_Elab is
       --  outside that instance.
 
       procedure Elab_Warning
-        (Msg_D : String;
-         Msg_S : String;
-         Ent   : Node_Or_Entity_Id);
+        (Msg_D        : String;
+         Msg_S        : String;
+         Ent          : Node_Or_Entity_Id;
+         Error_Code_D : Diagnostic_Id := No_Diagnostic_Id;
+         Error_Code_S : Diagnostic_Id := No_Diagnostic_Id);
       --  Generate a call to Error_Msg_NE with parameters Msg_D or Msg_S (for
       --  dynamic or static elaboration model), N and Ent. Msg_D is a real
       --  warning (output if Msg_D is non-null and Elab_Warnings is set),
       --  Msg_S is an info message (output if Elab_Info_Messages is set).
+      --  Error_Code_D is applied to the Msg_D warning message.
+      --  Error_Code_S is applied to the Msg_S info message.
 
       function Find_W_Scope return Entity_Id;
       --  Find top-level scope for called entity (not following renamings
@@ -16594,9 +16666,11 @@ package body Sem_Elab is
       ------------------
 
       procedure Elab_Warning
-        (Msg_D : String;
-         Msg_S : String;
-         Ent   : Node_Or_Entity_Id)
+        (Msg_D        : String;
+         Msg_S        : String;
+         Ent          : Node_Or_Entity_Id;
+         Error_Code_D : Diagnostic_Id := No_Diagnostic_Id;
+         Error_Code_S : Diagnostic_Id := No_Diagnostic_Id)
       is
       begin
          --  Dynamic elaboration checks, real warning
@@ -16604,21 +16678,21 @@ package body Sem_Elab is
          if Dynamic_Elaboration_Checks then
             if not Access_Case then
                if Msg_D /= "" and then Elab_Warnings then
-                  Error_Msg_NE (Msg_D, N, Ent);
+                  Error_Msg_NE (Msg_D, N, Ent, Error_Code_D);
                end if;
 
             --  In the access case emit first warning message as well,
             --  otherwise list of calls will appear as errors.
 
             elsif Elab_Warnings then
-               Error_Msg_NE (Msg_S, N, Ent);
+               Error_Msg_NE (Msg_S, N, Ent, Error_Code_S);
             end if;
 
          --  Static elaboration checks, info message
 
          else
             if Elab_Info_Messages then
-               Error_Msg_NE (Msg_S, N, Ent);
+               Error_Msg_NE (Msg_S, N, Ent, Error_Code_S);
             end if;
          end if;
       end Elab_Warning;
@@ -16706,6 +16780,14 @@ package body Sem_Elab is
       SPARK_Elab_Errors : Boolean;
       --  Flag set when an entity is called or a variable is read during SPARK
       --  dynamic elaboration.
+
+      Current_Code_D : Diagnostic_Id := No_Diagnostic_Id;
+      --  Tracks the diagnostic ID of the most recently emitted dynamic
+      --  elaboration warning (?l?), for passing to Output_Calls.
+
+      Current_Code_S : Diagnostic_Id := No_Diagnostic_Id;
+      --  Tracks the diagnostic ID of the most recently emitted static
+      --  elaboration info message (?$?), for passing to Output_Calls.
 
    --  Start of processing for Check_A_Call
 
@@ -17069,7 +17151,10 @@ package body Sem_Elab is
             else
                Elab_Warning
                  ("instantiation of & may raise Program_Error?l?",
-                  "info: instantiation of & during elaboration?$?", Ent);
+                  "info: instantiation of & during elaboration?$?",
+                  Ent, GNAT0313, GNAT0412);
+               Current_Code_D := GNAT0313;
+               Current_Code_S := GNAT0412;
             end if;
 
          --  Indirect call case, info message only in static elaboration
@@ -17077,7 +17162,10 @@ package body Sem_Elab is
          --  exception. Note that SPARK does not permit indirect calls.
 
          elsif Access_Case then
-            Elab_Warning ("", "info: access to & during elaboration?$?", Ent);
+            Elab_Warning
+              ("", "info: access to & during elaboration?$?",
+               Ent, Error_Code_S => GNAT0413);
+            Current_Code_S := GNAT0413;
 
          --  Variable reference in SPARK mode
 
@@ -17097,7 +17185,9 @@ package body Sem_Elab is
                Elab_Warning
                  ("implicit call to & may raise Program_Error?l?",
                   "info: implicit call to & during elaboration?$?",
-                  Ent);
+                  Ent, GNAT0314, GNAT0414);
+               Current_Code_D := GNAT0314;
+               Current_Code_S := GNAT0414;
 
             elsif SPARK_Elab_Errors then
 
@@ -17119,7 +17209,9 @@ package body Sem_Elab is
                Elab_Warning
                  ("call to & may raise Program_Error?l?",
                   "info: call to & during elaboration?$?",
-                  Ent);
+                  Ent, GNAT0315, GNAT0415);
+               Current_Code_D := GNAT0315;
+               Current_Code_S := GNAT0415;
             end if;
          end if;
 
@@ -17140,7 +17232,7 @@ package body Sem_Elab is
             Elab_Warning
               ("\missing pragma Elaborate for&?l?",
                "\implicit pragma Elaborate for& generated?$?",
-               W_Scope);
+               W_Scope, Current_Code_D, Current_Code_S);
 
          --  For all other cases, we need an implicit Elaborate_All
 
@@ -17148,7 +17240,7 @@ package body Sem_Elab is
             Elab_Warning
               ("\missing pragma Elaborate_All for&?l?",
                "\implicit pragma Elaborate_All for & generated?$?",
-               W_Scope);
+               W_Scope, Current_Code_D, Current_Code_S);
          end if;
 
          Error_Msg_Qual_Level := 0;
@@ -17158,7 +17250,15 @@ package body Sem_Elab is
          --  ensures the proper pairing of the main warning and the
          --  clarification messages generated by Output_Calls.
 
-         Output_Calls (N, Uncond_Msg => False);
+         Output_Calls
+           (N,
+            Uncond_Msg => SPARK_Elab_Errors,
+            Error_Code =>
+              (if SPARK_Elab_Errors
+               then No_Diagnostic_Id
+               elsif Dynamic_Elaboration_Checks
+               then Current_Code_D
+               else Current_Code_S));
 
          --  Set flag to prevent further warnings for same unit unless in
          --  All_Errors_Mode.
@@ -17232,7 +17332,7 @@ package body Sem_Elab is
                Error_Msg_Node_2 := W_Scope;
                Error_Msg_NE
                  ("info: call to& in elaboration code requires pragma "
-                  & "Elaborate_All on&?$?", N, E);
+                  & "Elaborate_All on&?$?", N, E, GNAT0420);
             end if;
 
             --  Set indication for binder to generate Elaborate_All
@@ -18405,6 +18505,10 @@ package body Sem_Elab is
       Inst_Case : constant Boolean    := Is_Generic_Unit (E);
       Loc       : constant Source_Ptr := Sloc (N);
 
+      Code      : Diagnostic_Id;
+      --  Tracks the diagnostic ID of the most recently emitted elaboration
+      --  warning, for passing to continuation messages.
+
       Ebody : Entity_Id;
       Sbody : Node_Id;
 
@@ -18567,7 +18671,6 @@ package body Sem_Elab is
             Insert_Check : Boolean := True;
             --  This flag is set to True if an elaboration check should be
             --  inserted.
-
          begin
             if In_Task_Activation then
                Insert_Check := False;
@@ -18683,10 +18786,13 @@ package body Sem_Elab is
             if Inst_Case then
                Error_Msg_NE
                  ("instantiation of& may occur before body is seen<<",
-                  N, Orig_Ent);
+                  N,
+                  Orig_Ent,
+                  GNAT0457);
+               Code := GNAT0457;
             else
-               --  A rather specific check: for Adjust/Finalize/Initialize, if
-               --  the type has Warnings_Off set, suppress the warning.
+               --  A rather specific check: for Adjust/Finalize/Initialize,
+               --  if the type has Warnings_Off set, suppress the warning.
 
                if Is_Controlled_Procedure (E, Name_Adjust)
                  or else Is_Controlled_Procedure (E, Name_Finalize)
@@ -18700,6 +18806,7 @@ package body Sem_Elab is
                        or else (Ekind (T) = E_Private_Type
                                  and then Has_Warnings_Off (Full_View (T)))
                      then
+                        Code := No_Diagnostic_Id;
                         goto Output;
                      end if;
                   end;
@@ -18708,19 +18815,23 @@ package body Sem_Elab is
                --  Go ahead and give warning if not this special case
 
                Error_Msg_NE
-                 ("call to& may occur before body is seen<<", N, Orig_Ent);
+                 ("call to& may occur before body is seen<<",
+                  N,
+                  Orig_Ent,
+                  GNAT0458);
+               Code := GNAT0458;
             end if;
 
             Error_Msg_N ("\Program_Error ]<<", N);
 
             --  There is no need to query the elaboration warning message flags
-            --  because the main message is an error or an unconditional
-            --  warning, therefore all the clarification messages produces by
-            --  Output_Calls must be emitted unconditionally.
+            --  because the main message is an error, not a warning, therefore
+            --  all the clarification messages produces by Output_Calls must be
+            --  emitted unconditionally.
 
             <<Output>>
 
-            Output_Calls (N, Uncond_Msg => True);
+            Output_Calls (N, Uncond_Msg => True, Error_Code => Code);
          end if;
       end if;
    end Check_Internal_Call_Continue;
@@ -18953,7 +19064,7 @@ package body Sem_Elab is
                Error_Msg_Node_2 := Task_Scope;
                Error_Msg_NE
                  ("info: activation of an instance of task type & requires "
-                  & "pragma Elaborate_All on &?$?", N, Ent);
+                  & "pragma Elaborate_All on &?$?", N, Ent, GNAT0421);
             end if;
 
             Activate_Elaborate_All_Desirable (N, Task_Scope);
@@ -19396,10 +19507,13 @@ package body Sem_Elab is
    -- Output_Calls --
    ------------------
 
-   procedure Output_Calls (N : Node_Id; Uncond_Msg : Boolean) is
+   procedure Output_Calls
+     (N          : Node_Id;
+      Uncond_Msg : Boolean;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id)
+   is
       function Emit return Boolean;
-      --  Determine whether to emit an error message based on the combination
-      --  of flags Check_Elab_Flag and Flag
+      --  Determine whether to emit an error message
 
       function Is_Printable_Error_Name return Boolean;
       --  An internal function, used to determine if a name, stored in the
@@ -19470,14 +19584,18 @@ package body Sem_Elab is
 
          if Emit then
             if Is_Generic_Unit (Ent) then
-               Error_Msg_NE ("\\" & Prefix & "& instantiated #", N, Ent);
+               Error_Msg_NE
+                 ("\\" & Prefix & "& instantiated #", N, Ent, Error_Code);
             elsif Is_Init_Proc (Ent) then
                Error_Msg_N
-                 ("\\" & Prefix & "initialization procedure called #", N);
+                 ("\\" & Prefix & "initialization procedure called #", N,
+                  Error_Code);
             elsif Is_Printable_Error_Name then
-               Error_Msg_NE ("\\" & Prefix & "& called #", N, Ent);
+               Error_Msg_NE
+                 ("\\" & Prefix & "& called #", N, Ent, Error_Code);
             else
-               Error_Msg_N ("\\" & Prefix & "called #", N);
+               Error_Msg_N
+                 ("\\" & Prefix & "called #", N, Error_Code);
             end if;
          end if;
       end loop;

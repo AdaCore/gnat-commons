@@ -30,6 +30,7 @@ with Checks;         use Checks;
 with Debug;          use Debug;
 with Einfo.Entities; use Einfo.Entities;
 with Elists;         use Elists;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Exp_Aggr;       use Exp_Aggr;
 with Exp_Ch6;        use Exp_Ch6;
@@ -301,10 +302,11 @@ package body Exp_Util is
 
          if Present (Msg_Node) then
             Error_Msg_N
-              ("atomic synchronization set for &?.n?", Msg_Node);
+              ("atomic synchronization set for &?.n?",
+               Msg_Node, GNAT0373);
          else
             Error_Msg_N
-              ("atomic synchronization set?.n?", N);
+              ("atomic synchronization set?.n?", N, GNAT0374);
          end if;
       end if;
    end Activate_Atomic_Synchronization;
@@ -3446,7 +3448,8 @@ package body Exp_Util is
          if Inherited and List_Inherited_Aspects then
             Error_Msg_Sloc := Sloc (Prag);
             Error_Msg_N
-              ("info: & inherits `Invariant''Class` aspect from #?.l?", Typ);
+              ("info: & inherits `Invariant''Class` aspect from #?.l?",
+               Typ, GNAT0429);
          end if;
 
          --  Add the pragma to the list of processed pragmas
@@ -10463,7 +10466,7 @@ package body Exp_Util is
             if W then
                Error_Msg_F
                  ("?t?this code can never be executed and has been deleted!",
-                  N);
+                  N, GNAT0362);
             end if;
          end if;
 

@@ -35,6 +35,7 @@ with Debug;          use Debug;
 with Einfo.Entities; use Einfo.Entities;
 with Einfo.Utils;    use Einfo.Utils;
 with Elists;         use Elists;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Exp_Disp;       use Exp_Disp;
 with Exp_Dist;       use Exp_Dist;
@@ -3725,12 +3726,16 @@ package body Sem_Ch7 is
       --  Body required if library package with pragma Elaborate_Body
 
       elsif Has_Pragma_Elaborate_Body (Pack_Id) then
-         Error_Msg_N ("info: & requires body (Elaborate_Body)?.y?", Pack_Id);
+         Error_Msg_N
+           ("info: & requires body (Elaborate_Body)?.y?",
+            Pack_Id, GNAT0335);
 
       --  Body required if subprogram
 
       elsif Is_Subprogram_Or_Generic_Subprogram (Pack_Id) then
-         Error_Msg_N ("info: & requires body (subprogram case)?.y?", Pack_Id);
+         Error_Msg_N
+           ("info: & requires body (subprogram case)?.y?",
+            Pack_Id, GNAT0336);
 
       --  Body required if generic parent has Elaborate_Body
 
@@ -3744,7 +3749,7 @@ package body Sem_Ch7 is
             if Has_Pragma_Elaborate_Body (G_P) then
                Error_Msg_N
                  ("info: & requires body (generic parent Elaborate_Body)?.y?",
-                  Pack_Id);
+                  Pack_Id, GNAT0444);
             end if;
          end;
 
@@ -3762,7 +3767,7 @@ package body Sem_Ch7 is
       then
          Error_Msg_N
            ("info: & requires body (non-null abstract state aspect)?.y?",
-            Pack_Id);
+            Pack_Id, GNAT0445);
       end if;
 
       --  Otherwise search entity chain for entity requiring completion
@@ -3773,7 +3778,7 @@ package body Sem_Ch7 is
             Error_Msg_Node_2 := E;
             Error_Msg_NE
               ("info: & requires body (& requires completion)?.y?", E,
-               Pack_Id);
+               Pack_Id, GNAT0446);
          end if;
 
          Next_Entity (E);

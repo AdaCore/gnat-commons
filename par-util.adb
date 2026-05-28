@@ -193,7 +193,7 @@ package body Util is
         and then Start_Column <= Scopes (Scope.Last).Ecol
       then
          Error_Msg_BC -- CODEFIX
-           ("(style) incorrect layout?l?");
+           ("(style) incorrect layout?l?", GNAT0138);
       end if;
    end Check_Bad_Layout;
 
@@ -229,7 +229,9 @@ package body Util is
            and then not (Token_Name = Name_Interface
                          and then Prev_Token = Tok_Pragma)
          then
-            Error_Msg_N ("& is a reserved word in Ada 2005?y?", Token_Node);
+            Error_Msg_N
+              ("& is a reserved word in Ada 2005?y?",
+               Token_Node, GNAT0298);
          end if;
       end if;
 
@@ -239,7 +241,9 @@ package body Util is
         and then Warn_On_Ada_2012_Compatibility
       then
          if Token_Name in Ada_2012_Reserved_Words then
-            Error_Msg_N ("& is a reserved word in Ada 2012?y?", Token_Node);
+            Error_Msg_N
+              ("& is a reserved word in Ada 2012?y?",
+               Token_Node, GNAT0299);
          end if;
       end if;
 
@@ -765,7 +769,7 @@ package body Util is
       then
          Error_Msg
            ("(style) maximum nesting level exceeded?L?",
-            First_Non_Blank_Location);
+            First_Non_Blank_Location, GNAT0139);
       end if;
 
       Scopes (Scope.Last).Junk := False;
@@ -857,7 +861,8 @@ package body Util is
             C : constant Entity_Id := Current_Entity (N);
          begin
             if Present (C) and then Sloc (C) = Standard_Location then
-               Error_Msg_N ("redefinition of entity& in Standard?.k?", N);
+               Error_Msg_N
+                 ("redefinition of entity& in Standard?.k?", N, GNAT0349);
             end if;
          end;
       end if;

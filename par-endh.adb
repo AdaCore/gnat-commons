@@ -1175,7 +1175,8 @@ package body Endh is
                then
                   Error_Msg_Col := Scopes (Scope.Last).Ecol;
                   Error_Msg
-                    ("(style) END in wrong column, should be@?l?", End_Sloc);
+                    ("(style) END in wrong column, should be@?l?",
+                     End_Sloc, GNAT0137);
                end if;
             end if;
 

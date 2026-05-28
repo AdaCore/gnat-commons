@@ -39,6 +39,7 @@ with Debug;          use Debug;
 with Einfo.Entities; use Einfo.Entities;
 with Einfo.Utils;    use Einfo.Utils;
 with Elists;         use Elists;
+with Errid;          use Errid;
 with Errout;         use Errout;
 with Exp_Dist;       use Exp_Dist;
 with Exp_Util;       use Exp_Util;
@@ -2465,10 +2466,10 @@ package body Sem_Prag is
                         Error_Msg_N
                           ("Numeric_Error is an obsolescent feature " &
                              "(RM J.6(1))?j?",
-                           Exception_Choice);
+                           Exception_Choice, GNAT0174);
                         Error_Msg_N
                           ("\use Constraint_Error instead?j?",
-                           Exception_Choice);
+                           Exception_Choice, GNAT0174);
                      end if;
                   end if;
 
@@ -2844,10 +2845,10 @@ package body Sem_Prag is
                               Error_Msg_N
                                 ("Numeric_Error is an obsolescent feature " &
                                    "(RM J.6(1))?j?",
-                                 Exc);
+                                 Exc, GNAT0175);
                               Error_Msg_N
                                 ("\use Constraint_Error instead?j?",
-                                 Exc);
+                                 Exc, GNAT0175);
                            end if;
                         end if;
 
@@ -5438,7 +5439,9 @@ package body Sem_Prag is
       --  one already. N_Null is never transformed. Arg may denote an aspect
       --  specification or a pragma argument association.
 
-      procedure Error_Pragma (Msg : String);
+      procedure Error_Pragma
+        (Msg        : String;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id);
       pragma No_Return (Error_Pragma);
       --  Outputs error message for current pragma. The message contains a %
       --  that will be replaced with the pragma name, and the flag is placed
@@ -7130,7 +7133,8 @@ package body Sem_Prag is
                if Pragma_Name (N) in Name_Inline | Name_No_Inline then
                   if Warn_On_Redundant_Constructs then
                      Error_Msg_NE
-                       ("?r?pragma% for & duplicates pragma#", N, Id);
+                       ("?r?pragma% for & duplicates pragma#",
+                        N, Id, GNAT0229);
                   end if;
                else
                   Error_Msg_NE ("pragma% for & duplicates pragma#", N, Id);
@@ -8297,10 +8301,13 @@ package body Sem_Prag is
       -- Error_Pragma --
       ------------------
 
-      procedure Error_Pragma (Msg : String) is
+      procedure Error_Pragma
+        (Msg        : String;
+         Error_Code : Diagnostic_Id := No_Diagnostic_Id)
+      is
       begin
          Error_Msg_Name_1 := Pname;
-         Error_Msg_N (Fix_Error (Msg), N);
+         Error_Msg_N (Fix_Error (Msg), N, Error_Code);
          raise Pragma_Exit;
       end Error_Pragma;
 
@@ -12549,10 +12556,10 @@ package body Sem_Prag is
                then
                   Error_Msg_NE
                     ("?x?& has been made static as a result of Export",
-                     Arg, E);
+                     Arg, E, GNAT0280);
                   Error_Msg_N
                     ("\?x?this usage is non-standard and non-portable",
-                     Arg);
+                     Arg, GNAT0280);
                end if;
             end if;
          end if;
@@ -12560,7 +12567,7 @@ package body Sem_Prag is
          if Warn_On_Export_Import and Inside_A_Generic then
             Error_Msg_NE
               ("all instances of& will have the same external name?x?",
-               Arg, E);
+               Arg, E, GNAT0281);
          end if;
       end Set_Exported;
 
@@ -13015,14 +13022,16 @@ package body Sem_Prag is
               (Msg_Issued, No_Unrecognized_Pragmas, Pragma_Identifier (N));
             if not Msg_Issued and then Warn_On_Unrecognized_Pragma then
                Error_Msg_Name_1 := Pname;
-               Error_Msg_N ("?g?unrecognized pragma%!", Pragma_Identifier (N));
+               Error_Msg_N
+                 ("?g?unrecognized pragma%!",
+                  Pragma_Identifier (N), GNAT0343);
 
                for PN in First_Pragma_Name .. Last_Pragma_Name loop
                   if Is_Bad_Spelling_Of (Pname, PN) then
                      Error_Msg_Name_1 := PN;
                      Error_Msg_N -- CODEFIX
                        ("\?g?possible misspelling of %!",
-                        Pragma_Identifier (N));
+                        Pragma_Identifier (N), GNAT0343);
                      exit;
                   end if;
                end loop;
@@ -15853,11 +15862,13 @@ package body Sem_Prag is
                      --  of the First_Node call here.
 
                      Error_Msg_F
-                        ("?.a?assertion would fail at run time!", Arg_Check);
+                        ("?.a?assertion would fail at run time!",
+                         Arg_Check, GNAT0447);
 
                   when Name_Check  =>
                      Error_Msg_F
-                        ("?.a?check would fail at run time!", Arg_Check);
+                        ("?.a?check would fail at run time!",
+                         Arg_Check, GNAT0448);
                   when others =>
                      null;
                end case;
@@ -16853,7 +16864,7 @@ package body Sem_Prag is
             if Warn_On_Obsolescent_Feature then
                Error_Msg_N
                  ("'G'N'A'T pragma cpp'_class is now obsolete and has no "
-                  & "effect; replace it by pragma import?j?", N);
+                  & "effect; replace it by pragma import?j?", N, GNAT0176);
             end if;
 
             Check_Arg_Count (1);
@@ -16970,7 +16981,7 @@ package body Sem_Prag is
             if Warn_On_Obsolescent_Feature then
                Error_Msg_N
                  ("'G'N'A'T pragma Cpp'_Virtual is now obsolete and has no "
-                  & "effect?j?", N);
+                  & "effect?j?", N, GNAT0177);
             end if;
 
          -----------------
@@ -17153,7 +17164,7 @@ package body Sem_Prag is
             if Warn_On_Obsolescent_Feature then
                Error_Msg_N
                  ("'G'N'A'T pragma Cpp'_Vtable is now obsolete and has no "
-                  & "effect?j?", N);
+                  & "effect?j?", N, GNAT0178);
             end if;
 
          ---------
@@ -19567,10 +19578,11 @@ package body Sem_Prag is
             then
                if Warn_On_Non_Dispatching_Primitives then
                   Error_Msg_N
-                    ("?_j?'First_'Controlling_'Parameter has no effect", N);
+                    ("?_j?'First_'Controlling_'Parameter has no effect",
+                     N, GNAT0320);
                   Error_Msg_NE
                     ("\?_j?because & does not implement interface types",
-                     N, E);
+                     N, E, GNAT0320);
                end if;
 
             else
@@ -21027,9 +21039,10 @@ package body Sem_Prag is
 
                if Warn_On_Obsolescent_Feature then
                   Error_Msg_N
-                    ("pragma Interface is an obsolescent feature?j?", N);
+                    ("pragma Interface is an obsolescent feature?j?",
+                     N, GNAT0179);
                   Error_Msg_N
-                    ("\use pragma Import instead?j?", N);
+                    ("\use pragma Import instead?j?", N, GNAT0179);
                end if;
             end if;
 
@@ -21064,9 +21077,10 @@ package body Sem_Prag is
             if Ada_Version >= Ada_95 then
                if Warn_On_Obsolescent_Feature then
                   Error_Msg_N
-                    ("pragma Interface_Name is an obsolescent feature?j?", N);
+                    ("pragma Interface_Name is an obsolescent feature?j?",
+                     N, GNAT0180);
                   Error_Msg_N
-                    ("\use pragma Import instead?j?", N);
+                    ("\use pragma Import instead?j?", N, GNAT0180);
                end if;
             end if;
 
@@ -24298,7 +24312,7 @@ package body Sem_Prag is
             if Has_Pragma_Preelab_Init (Ent)
               and then Warn_On_Redundant_Constructs
             then
-               Error_Pragma ("?r?duplicate pragma%!");
+               Error_Pragma ("?r?duplicate pragma%!", GNAT0225);
             else
                Set_Has_Pragma_Preelab_Init (Ent);
             end if;
@@ -25097,7 +25111,7 @@ package body Sem_Prag is
             if Warn_On_Obsolescent_Feature then
                Error_Msg_N
                  ("'G'N'A'T pragma Propagate'_Exceptions is now obsolete " &
-                  "and has no effect?j?", N);
+                  "and has no effect?j?", N, GNAT0181);
             end if;
 
          -----------------------------
@@ -25316,7 +25330,8 @@ package body Sem_Prag is
                        and then Warn_On_Export_Import
                      then
                         Error_Msg_N
-                          ("?x?object for pragma % has defaults", Internal);
+                          ("?x?object for pragma % has defaults",
+                           Internal, GNAT0282);
                         exit;
 
                      else
@@ -25470,7 +25485,7 @@ package body Sem_Prag is
                then
                   Error_Msg_NE
                     ("pragma Pure_Function on& is redundant?r?",
-                     N, Entity (E_Id));
+                     N, Entity (E_Id), GNAT0226);
 
                elsif not Same_Decl then
                   Error_Pragma_Arg
@@ -25997,9 +26012,10 @@ package body Sem_Prag is
 
             if Warn_On_Obsolescent_Feature then
                Error_Msg_N
-                 ("pragma Ravenscar is an obsolescent feature?j?", N);
+                 ("pragma Ravenscar is an obsolescent feature?j?",
+                  N, GNAT0182);
                Error_Msg_N
-                 ("\use pragma Profile (Ravenscar) instead?j?", N);
+                 ("\use pragma Profile (Ravenscar) instead?j?", N, GNAT0182);
             end if;
 
          -------------------------
@@ -26018,7 +26034,7 @@ package body Sem_Prag is
             if Warn_On_Obsolescent_Feature then
                Error_Msg_N
                  ("pragma Restricted_Run_Time is an obsolescent feature?j?",
-                  N);
+                  N, GNAT0183);
                Error_Msg_N
                  ("\use pragma Profile (Restricted) instead?j?", N);
             end if;
@@ -27854,7 +27870,7 @@ package body Sem_Prag is
             if Warn_On_Obsolescent_Feature then
                Error_Msg_N
                  ("'G'N'A'T pragma Task_Info is now obsolete, use 'C'P'U "
-                  & "instead?j?", N);
+                  & "instead?j?", N, GNAT0184);
             end if;
 
             if Nkind (P) /= N_Task_Definition then
@@ -33839,11 +33855,11 @@ package body Sem_Prag is
          if From_Aspect_Specification (Prag) then
             Error_Msg_NE
               ("aspect % not enforced on inlined subprogram &?r?",
-               Corresponding_Aspect (Prag), Spec_Id);
+               Corresponding_Aspect (Prag), Spec_Id, GNAT0227);
          else
             Error_Msg_NE
               ("pragma % not enforced on inlined subprogram &?r?",
-               Prag, Spec_Id);
+               Prag, Spec_Id, GNAT0228);
          end if;
       end if;
    end Check_Postcondition_Use_In_Inlined_Subprogram;
@@ -35867,7 +35883,8 @@ package body Sem_Prag is
          Error_Msg_N ("condition is not known at compile time", Arg1x);
 
       elsif Warn_On_Unknown_Compile_Time_Warning then
-         Error_Msg_N ("?_c?condition is not known at compile time", Arg1x);
+         Error_Msg_N
+           ("?_c?condition is not known at compile time", Arg1x, GNAT0347);
       end if;
    end Validate_Compile_Time_Warning_Or_Error;
 

@@ -29,19 +29,29 @@
 --  to these subprograms are only made if Opt.Style_Check is set True.
 --  Styleg does not depends on the GNAT tree (Atree, Sinfo, ...).
 
+with Errid; use Errid;
 with Types; use Types;
 
 generic
-   with procedure Error_Msg (Msg : String; Flag_Location : Source_Ptr);
+   with procedure Error_Msg
+     (Msg           : String;
+      Flag_Location : Source_Ptr;
+      Error_Code    : Diagnostic_Id := No_Diagnostic_Id);
    --  Output a message at specified location
 
-   with procedure Error_Msg_S (Msg : String);
+   with procedure Error_Msg_S
+     (Msg        : String;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id);
    --  Output a message at current scan pointer location
 
-   with procedure Error_Msg_SC (Msg : String);
+   with procedure Error_Msg_SC
+     (Msg        : String;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id);
    --  Output a message at the start of the current token
 
-   with procedure Error_Msg_SP (Msg : String);
+   with procedure Error_Msg_SP
+     (Msg        : String;
+      Error_Code : Diagnostic_Id := No_Diagnostic_Id);
    --  Output a message at the start of the previous token
 
 package Styleg is
