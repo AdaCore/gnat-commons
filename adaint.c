@@ -358,6 +358,134 @@ int __gnat_use_acl = 1;
 
 static const char ATTR_UNSET = 127;
 
+/* VxWorks 25.09 expanded the time fields in struct stat from time_t
+   (8 bytes) to struct timespec (16 bytes, includes nanosecond field) for POSIX
+   compliance. Since libgnat is compiled against 21.07, in order to maintain
+   backward compatibility the wrappers below allocate a buffer large enough for
+   25.09+ kernel output, and copy each field to the offset that 21.07-compiled
+   code expects to maintain alignment. Nanosecond precision is dropped as a
+   result. */
+
+#if defined (__vxworks) && (_WRS_VXWORKS_MAJOR >= 7)
+
+/* To identify if the running kernel or process is 25.09+ (and thus uses the
+   new stat struct) read the release version from uname() in the case of RTP
+   or kernel's releaseVersion symbol in the case of DKM. */
+#ifdef __RTP__
+#include <sys/utsname.h>
+#else
+extern char *releaseVersion;
+#endif
+
+struct new_stat
+{
+  char            __common[offsetof (struct stat, st_atime)];
+  struct timespec st_atim;
+  struct timespec st_mtim;
+  struct timespec st_ctim;
+  blksize_t       st_blksize;
+  blkcnt_t        st_blocks;
+  UINT8           st_attrib;
+  int             st_reserved1;
+  int             st_reserved2;
+  int             st_reserved3;
+  int             st_reserved4;
+};
+
+/* Check if the release string is a valid format of "YY.MM" */
+static int
+vxw_release_in_yy_mm_format (const char *release)
+{
+  return release != NULL
+    && release[0] >= '0' && release[0] <= '9'
+    && release[1] >= '0' && release[1] <= '9'
+    && release[2] == '.'
+    && release[3] >= '0' && release[3] <= '9'
+    && release[4] >= '0' && release[4] <= '9';
+}
+
+/* Check running release version. If not in the format of "YY.MM" fall back
+   to old stat layout. */
+static int
+vxw_stat_is_new_layout (void)
+{
+  static int vxw_use_new_stat = -1;
+  if (vxw_use_new_stat < 0)
+    {
+#ifdef __RTP__
+      struct utsname u;
+      uname (&u);
+      vxw_use_new_stat = (vxw_release_in_yy_mm_format (u.releaseversion)
+                          && strcmp (u.releaseversion, "25.09") >= 0);
+#else
+      vxw_use_new_stat = (vxw_release_in_yy_mm_format (releaseVersion)
+                          && strcmp (releaseVersion, "25.09") >= 0);
+#endif
+    }
+  return vxw_use_new_stat;
+}
+
+static void
+vxw_stat_normalize (struct stat *normalized_stat, const struct new_stat *buf)
+{
+  if (!vxw_stat_is_new_layout ())
+    {
+      memcpy (normalized_stat, buf, sizeof (struct stat));
+      return;
+    }
+  /* Head before the time fields is identical in both layouts; copy as-is. */
+  memcpy (normalized_stat, buf, offsetof (struct stat, st_atime));
+
+  normalized_stat->st_atime   = buf->st_atim.tv_sec;
+  normalized_stat->st_mtime   = buf->st_mtim.tv_sec;
+  normalized_stat->st_ctime   = buf->st_ctim.tv_sec;
+  normalized_stat->st_blksize = buf->st_blksize;
+  normalized_stat->st_blocks  = buf->st_blocks;
+  normalized_stat->st_attrib  = buf->st_attrib;
+  /* Reserved region is opaque; copy as a block. */
+  memcpy (&normalized_stat->st_reserved1, &buf->st_reserved1,
+          4 * sizeof (int));
+}
+
+static int
+vxw_stat_wrapper (const char *path, struct stat *normalized_stat)
+{
+  struct new_stat buf;
+  int status = stat (path, (struct stat *) &buf);
+  if (status == 0)
+    vxw_stat_normalize (normalized_stat, &buf);
+  return status;
+}
+
+static int
+vxw_fstat_wrapper (int fd, struct stat *normalized_stat)
+{
+  struct new_stat buf;
+  int status = fstat (fd, (struct stat *) &buf);
+  if (status == 0)
+    vxw_stat_normalize (normalized_stat, &buf);
+  return status;
+}
+
+static int __attribute__ ((unused))
+vxw_lstat_wrapper (const char *path, struct stat *normalized_stat)
+{
+  struct new_stat buf;
+  int status = lstat (path, (struct stat *) &buf);
+  if (status == 0)
+    vxw_stat_normalize (normalized_stat, &buf);
+  return status;
+}
+
+#undef GNAT_STAT
+#undef GNAT_FSTAT
+#undef GNAT_LSTAT
+#define GNAT_STAT  vxw_stat_wrapper
+#define GNAT_FSTAT vxw_fstat_wrapper
+#define GNAT_LSTAT vxw_lstat_wrapper
+
+#endif /* __vxworks && _WRS_VXWORKS_MAJOR >= 7 */
+
 /* Reset the file attributes as if no system call had been performed */
 
 void
