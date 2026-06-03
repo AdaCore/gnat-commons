@@ -1558,8 +1558,8 @@ extern long long __gnat_file_time(char* name)
 
 #else
 
-  struct stat sb;
-  if (stat(name, &sb) != 0) {
+  GNAT_STRUCT_STAT sb;
+  if (GNAT_STAT (name, &sb) != 0) {
     return LLONG_MIN;
   }
 
