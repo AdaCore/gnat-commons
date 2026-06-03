@@ -2735,7 +2735,9 @@ package body Sem_Ch7 is
       --  Indicate that the private part is currently visible, so it can be
       --  properly reset on exit.
 
-      Set_In_Private_Part (P);
+      if Is_Package_Or_Generic_Package (P) then
+         Set_In_Private_Part (P);
+      end if;
    end Install_Private_Declarations;
 
    ----------------------------------

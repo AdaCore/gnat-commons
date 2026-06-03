@@ -833,14 +833,6 @@ package Einfo is
 --       to the renamed entity. See Exp_Dbug.Debug_Renaming_Declaration for
 --       details of the use of this field.
 
---    Declared_In_Package_Body
---       Defined in all entities. Set if the declaration of the entity is
---       immediately enclosed by a package body. This is (perhaps
---       unfortunately) not the same thing as "Ekind (Scope (E)) =
---       E_Package_Body": an entity declared in a package body has its Scope
---       field pointing to the corresponding package spec (of Ekind
---       E_Package).
-
 --    Declaration_Node (synthesized)
 --       Applies to all entities. Returns the tree node for the construct that
 --       declared the entity. Normally this is just the Parent of the entity.
@@ -853,6 +845,19 @@ package Einfo is
 --       the subprogram_declaration. If the parent of an Itype is a type or
 --       subtype declaration, we return the declaration node as for any other
 --       type. For other Itypes, we return Empty.
+
+--    Declared_In_Package_Body
+--       Defined in all entities. Set if the declaration of the entity is
+--       immediately enclosed by a package body. This is (perhaps
+--       unfortunately) not the same thing as "Ekind (Scope (E)) =
+--       E_Package_Body": an entity declared in a package body has its Scope
+--       field pointing to the corresponding package spec (of Ekind
+--       E_Package).
+
+--    Declared_In_Private_Part
+--       Defined in all entities. Can be set only in objects and
+--       overloadable entities. Indicates that the declaration of the
+--       entity occurs in the private part of a package.
 
 --    Default_Aspect_Component_Value [base type only]
 --       Defined in array types. Holds the static value specified in a
@@ -2330,12 +2335,10 @@ package Einfo is
 --       .
 
 --    In_Private_Part
---       Defined in all entities. Can be set only in package entities, objects
---       and overloadable entities. For package entities, this flag is set to
---       indicate that the private part of the package is being analyzed. The
---       flag is reset at the end of the package declaration. For objects and
---       overloadable entities, indicates that the declaration of the entity
---       occurs in the private part of a package.
+--       Defined in all entities. Can be set only in package entities. This
+--       flag is set to indicate that the private part of the package is
+--       being analyzed. The flag is reset at the end of the package
+--       declaration.
 
 --    Incomplete_Actuals
 --       Defined on package entities that are instances. Indicates the actuals

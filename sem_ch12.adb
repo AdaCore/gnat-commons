@@ -17031,7 +17031,9 @@ package body Sem_Ch12 is
                   Cur_P := P;
                end if;
 
-               if Is_Generic_Instance (Cur_P) and then P /= Current_Scope then
+               if Is_Generic_Instance (Cur_P) and then P /= Current_Scope
+                 and then Is_Package_Or_Generic_Package (P)
+               then
                   --  We are within an instance of some sibling. Retain
                   --  visibility of parent, for proper subsequent cleanup, and
                   --  reinstall private declarations as well.

@@ -23909,7 +23909,7 @@ package body Sem_Prag is
 
                   Item_Id := First_Entity (Pack_Id);
                   while Present (Item_Id)
-                    and then not In_Private_Part (Item_Id)
+                    and then not Declared_In_Private_Part (Item_Id)
                   loop
                      --  Do not consider internally generated items
 
@@ -33691,7 +33691,7 @@ package body Sem_Prag is
 
          Item_Id := First_Entity (Pack_Id);
          while Present (Item_Id)
-           and then not In_Private_Part (Item_Id)
+           and then not Declared_In_Private_Part (Item_Id)
          loop
             --  Do not consider internally generated items
 

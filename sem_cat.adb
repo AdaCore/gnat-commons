@@ -1407,7 +1407,7 @@ package body Sem_Cat is
       if In_Pure_Unit and then not In_Subprogram_Task_Protected_Unit then
          Error_Msg_N ("declaration of variable not allowed in pure unit", N);
 
-      elsif not In_Private_Part (Id) then
+      elsif not Declared_In_Private_Part (Id) then
 
          --  The visible part of an RCI library unit must not contain the
          --  declaration of a variable (RM E.1.3(9)).

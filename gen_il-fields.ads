@@ -489,6 +489,7 @@ package Gen_IL.Fields is
       Debug_Info_Off,
       Debug_Renaming_Link,
       Declared_In_Package_Body,
+      Declared_In_Private_Part,
       Default_Aspect_Component_Value,
       Default_Aspect_Value,
       Default_Expressions_Processed,

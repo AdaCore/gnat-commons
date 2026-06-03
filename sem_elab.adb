@@ -17934,7 +17934,7 @@ package body Sem_Elab is
         and then Comes_From_Source (N)
         and then not Suppress_Elaboration_Warnings (Ent)
         and then Ekind (Ent) = E_Variable
-        and then not In_Private_Part (Ent)
+        and then not Declared_In_Private_Part (Ent)
         and then Is_Library_Level_Entity (Ent)
       then
          Scop := Current_Scope;

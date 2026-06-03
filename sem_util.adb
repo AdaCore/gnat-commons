@@ -5329,7 +5329,8 @@ package body Sem_Util is
          --  items.
 
          Item_Id := First_Entity (Pack_Id);
-         while Present (Item_Id) and then not In_Private_Part (Item_Id) loop
+         while Present (Item_Id) and then
+           not Declared_In_Private_Part (Item_Id) loop
 
             --  Do not consider internally generated items as those cannot be
             --  named and participate in refinement.

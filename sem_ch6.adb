@@ -4013,7 +4013,7 @@ package body Sem_Ch6 is
                --  the full view of the private types visible.
 
                if Scope (Spec_Id) /= Current_Scope
-                 and then In_Private_Part (Spec_Id)
+                 and then Declared_In_Private_Part (Spec_Id)
                then
                   declare
                      S : constant Entity_Id := Scope (Spec_Id);
@@ -4632,7 +4632,7 @@ package body Sem_Ch6 is
          In_Inlined_Body := Saved_In_Inlined_Body;
 
          if Scope (Spec_Id) /= Current_Scope
-           and then In_Private_Part (Spec_Id)
+           and then Declared_In_Private_Part (Spec_Id)
          then
             declare
                S : constant Entity_Id := Scope (Spec_Id);
@@ -9944,10 +9944,10 @@ package body Sem_Ch6 is
          Append_Entity (S, Scope (S));
       end if;
 
-      --  Deal with setting In_Private_Part flag
+      --  Deal with setting Declared_In_Private_Part flag
 
       if Ekind (Scope (S)) = E_Package then
-         Set_In_Private_Part (S, In_Private_Part (Scope (S)));
+         Set_Declared_In_Private_Part (S, In_Private_Part (Scope (S)));
       end if;
 
       Set_Public_Status (S);
