@@ -139,8 +139,10 @@ package Errid.Restriction_Repository is
 
       --  The following cases require a parameter value
 
+      No_Dependence                            => GNAT0502,
       No_Specification_Of_Aspect               => GNAT0100,
       No_Use_Of_Attribute                      => GNAT0101,
+      No_Use_Of_Entity                         => GNAT0503,
       No_Use_Of_Pragma                         => GNAT0102,
 
       --  The following entries are fully checked at compile/bind time, which

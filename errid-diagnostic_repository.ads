@@ -2989,5 +2989,17 @@ package Errid.Diagnostic_Repository is
          Human_Id    =>
            new String'("Variant_Layout_Performance_Warning"),
          Switch      => gnatw_dot_q,
-         Restriction => Not_A_Restriction_Id));
+         Restriction => Not_A_Restriction_Id),
+      GNAT0502         =>
+        (Status      => Active,
+         Human_Id    =>
+           new String'("No_Dependence_Restriction_Violation"),
+         Switch      => No_Switch_Id,
+         Restriction => No_Dependence),
+      GNAT0503         =>
+        (Status      => Active,
+         Human_Id    =>
+           new String'("No_Use_Of_Entity_Restriction_Violation"),
+         Switch      => No_Switch_Id,
+         Restriction => No_Use_Of_Entity));
 end Errid.Diagnostic_Repository;

@@ -765,7 +765,8 @@ package body Restrict is
                      Error_Msg_Sloc := Sloc (NE_Ent.Entity);
                      Error_Msg_N
                        ("<*<reference to & violates restriction "
-                        & "No_Use_Of_Entity #", N);
+                        & "No_Use_Of_Entity #", N,
+                        Rest_To_Diag_Mappping (Rident.No_Use_Of_Entity));
                      return;
 
                   else
@@ -1726,10 +1727,10 @@ package body Restrict is
 
       if No_Dependences.Table (Unit).Warn then
          Error_Msg_NE ("?*?violation of restriction `No_Dependence '='> &`#",
-           N, Unit_Node);
+           N, Unit_Node, Rest_To_Diag_Mappping (No_Dependence));
       else
          Error_Msg_NE ("|violation of restriction `No_Dependence '='> &`#", N,
-           Unit_Node);
+           Unit_Node, Rest_To_Diag_Mappping (No_Dependence));
       end if;
    end Violation_Of_No_Dependence;
 

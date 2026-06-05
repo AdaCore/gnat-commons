@@ -224,6 +224,12 @@ procedure Gnatbind is
          No_Use_Of_Pragma                => False,
          --  Requires a parameter value, not a count
 
+         No_Dependence                   => False,
+         --  Requires a parameter value, not a count
+
+         No_Use_Of_Entity                => False,
+         --  Requires a parameter value, not a count
+
          SPARK_05                        => False,
          --  Obsolete restriction
 

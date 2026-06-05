@@ -199,8 +199,10 @@ package System.Rident is
 
       --  The following cases require a parameter value
 
+      No_Dependence,                             -- 2012 (RM 13.12.1 (6/2))
       No_Specification_Of_Aspect,                -- 2012 (RM 13.12.1 (6.1/3))
       No_Use_Of_Attribute,                       -- 2012 (RM 13.12.1 (6.2/3))
+      No_Use_Of_Entity,                          -- GNAT
       No_Use_Of_Pragma,                          -- 2012 (RM 13.12.1 (6.3/3))
 
       --  The following entries are fully checked at compile/bind time, which
@@ -268,7 +270,7 @@ package System.Rident is
 
    subtype All_Parameter_Restrictions is
      Restriction_Id range
-       No_Specification_Of_Aspect .. Max_Storage_At_Blocking;
+       No_Dependence .. Max_Storage_At_Blocking;
    --  All restrictions that take a parameter
 
    subtype Integer_Parameter_Restrictions is
