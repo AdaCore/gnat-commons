@@ -7,15 +7,37 @@ library project Libgnat is
    for Source_List_File use "libgnat.lst";
    for Object_Dir use "../obj-" & Libgnat_Common.Library_Kind;
 
+   Canonical_Target := Project'Canonical_Target;
+
    case Libgnat_Common.Library_Kind is
+
       when "static-pic" =>
          for Library_Name use "gnat_pic";
+
       when "dynamic" =>
-         for Library_Name use "gnat";
-         for Library_Version use
-           "libgnat-" & Libgnat_Common.Version & ".so";
+
+         --  Dynamic libaries are configured differently depending on the
+         --  target. On Unix targets, we can use Library_Version to produce a
+         --  versioned library, along with the expected symbolic link from its
+         --  non-versioned counterpart. On Windows, Library_Version is
+         --  unsupported and we have to adapt Library_Name to include the
+         --  version.
+
+         case Canonical_Target is
+
+            when "x86-windows" | "x86_64-windows" =>
+               for Library_Name use "gnat-" & Libgnat_Common.Version;
+
+            when others =>
+               for Library_Name use "gnat";
+               for Library_Version use
+                 "libgnat-" & Libgnat_Common.Version & ".so";
+
+         end case;
+
       when others =>
          for Library_Name use "gnat";
+
    end case;
 
    for Library_Dir use "../adalib";
