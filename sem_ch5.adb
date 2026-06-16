@@ -1140,7 +1140,7 @@ package body Sem_Ch5 is
       --  mode, as GNATprove handles invariant checks itself.
 
       if Nkind (Lhs) = N_Type_Conversion
-        and then Has_Invariants (Etype (Expression (Lhs)))
+        and then Invariant_Checks_Enabled (Etype (Expression (Lhs)))
         and then Comes_From_Source (Expression (Lhs))
         and then not GNATprove_Mode
       then

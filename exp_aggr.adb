@@ -1501,7 +1501,7 @@ package body Exp_Aggr is
                --  be analyzed and resolved before the code for initialization
                --  of other components.
 
-               if Has_Invariants (Comp_Typ) then
+               if Invariant_Checks_Enabled (Comp_Typ) then
                   Set_Etype (Indexed_Comp, Comp_Typ);
                   Append_To (Stmts, Make_Invariant_Call (Indexed_Comp));
                end if;

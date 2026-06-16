@@ -3875,6 +3875,7 @@ package body Exp_Util is
       --  Save the Ghost-related attributes to restore on exit
 
       Dummy        : Entity_Id;
+      Empty_Body   : Boolean := False;
       Priv_Item    : Node_Id;
       Proc_Body    : Node_Id;
       Proc_Body_Id : Entity_Id;
@@ -4049,11 +4050,13 @@ package body Exp_Util is
          pragma Assert (Present (Full_Typ));
 
          --  Check the invariants of the partial view by calling the "partial"
-         --  invariant procedure. Generate:
+         --  invariant procedure. This is skipped when the "partial" procedure
+         --  has a null body, since it is then not emitted (see the handling of
+         --  an empty body below) and there is nothing to verify. Generate:
 
          --    <Work_Typ>Partial_Invariant (_object);
 
-         if Present (Part_Proc) then
+         if Present (Part_Proc) and then not Has_Null_Body (Part_Proc) then
             Append_New_To (Stmts,
               Make_Procedure_Call_Statement (Loc,
                 Name                   => New_Occurrence_Of (Part_Proc, Loc),
@@ -4156,19 +4159,29 @@ package body Exp_Util is
 
       End_Scope;
 
-      --  At this point there should be at least one invariant check. If this
-      --  is not the case, then the invariant-related flags were not properly
-      --  set, or there is a missing invariant procedure on one of the array
-      --  or record components.
-
-      pragma Assert (Produced_Check);
-
       --  Account for the case where assertions are disabled or all invariant
-      --  checks are subject to Assertion_Policy Ignore. Produce a completing
-      --  empty body.
+      --  checks are subject to Assertion_Policy Ignore, in which case no
+      --  checks were produced. Complete the body with a null statement and,
+      --  except in GNATprove and CodePeer modes (which still rely on the
+      --  procedure), flag it so that the procedure is not emitted below.
 
       if No (Stmts) then
          Stmts := New_List (Make_Null_Statement (Loc));
+
+         if not GNATprove_Mode
+           and then not CodePeer_Mode
+           and then not Inside_A_Generic
+         then
+            Empty_Body := True;
+         end if;
+
+      --  At least one invariant check (or a call to the partial invariant
+      --  procedure) was produced. If this is not reflected by Produced_Check,
+      --  then the invariant-related flags were not properly set, or there is a
+      --  missing invariant procedure on one of the array or record components.
+
+      else
+         pragma Assert (Produced_Check);
       end if;
 
       --  Generate:
@@ -4211,6 +4224,22 @@ package body Exp_Util is
 
       elsif GNATprove_Mode then
          Set_Parent (Proc_Body, Parent (Declaration_Node (Work_Typ)));
+
+      --  When there is nothing to verify, do not emit the procedure: remove
+      --  its declaration from the tree and do not add the body to the freezing
+      --  actions. The procedure entity and its spec/body link and null body
+      --  are retained so that callers detect a null body (see Has_Null_Body)
+      --  and skip generating any call, and so that a subsequent build for the
+      --  same type finds the existing (empty) procedure rather than creating a
+      --  duplicate.
+
+      elsif Empty_Body then
+         Remove (Proc_Decl);
+
+         --  Mark the procedure as frozen so that freezing the enclosing scope
+         --  does not emit a freeze node for this now unreferenced entity.
+
+         Set_Is_Frozen (Proc_Id);
 
       --  Otherwise the body is part of the freezing actions of the type
 
