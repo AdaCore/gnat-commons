@@ -458,7 +458,9 @@ private
       Next  : Offset := 0;  --  Offset of the following symbol
       Value : uint64 := 0;  --  Value associated with this symbol
       Size  : uint64 := 0;  --  Size of the referenced entity
+      Info  : uint8  := 0;  --  Info of the referenced entity
    end record;
 
-   Null_Symbol : constant Object_Symbol := (0, 0, 0, 0);
+   Null_Symbol : constant Object_Symbol := (0, 0, 0, 0, 0);
+
 end System.Object_Reader;

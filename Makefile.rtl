@@ -919,16 +919,26 @@ SIMD_PATH_TARGET_PAIRS = \
 
 # Implementation of symbolic traceback based on DWARF
 
+ifeq ($(strip $(filter-out powerpc64%,$(target_cpu))),)
+TRASYM_OBJREADER_PAIRS = \
+  s-obresp.adb<libgnat/s-obresp__indirect.adb
+else
+TRASYM_OBJREADER_PAIRS = \
+  s-obresp.adb<libgnat/s-obresp__direct.adb
+endif
+
 TRASYM_DWARF_UNIX_PAIRS = \
   s-trasym.adb<libgnat/s-trasym__dwarf.adb \
   s-mmosin.ads<libgnat/s-mmosin__unix.ads \
   s-mmosin.adb<libgnat/s-mmosin__unix.adb \
-  s-mmauni.ads<libgnat/s-mmauni__long.ads
+  s-mmauni.ads<libgnat/s-mmauni__long.ads \
+  $(TRASYM_OBJREADER_PAIRS)
 
 TRASYM_DWARF_MINGW_PAIRS = \
   s-trasym.adb<libgnat/s-trasym__dwarf.adb \
   s-mmosin.ads<libgnat/s-mmosin__mingw.ads \
-  s-mmosin.adb<libgnat/s-mmosin__mingw.adb
+  s-mmosin.adb<libgnat/s-mmosin__mingw.adb \
+  $(TRASYM_OBJREADER_PAIRS)
 
 TRASYM_DWARF_COMMON_OBJS = \
   s-objrea$(objext) \

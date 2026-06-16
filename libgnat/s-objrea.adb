@@ -730,7 +730,8 @@ package body System.Object_Reader is
                Res := (Off,
                        Off + ST_Entry32'Size / SSU,
                        uint64 (ST_Entry32.St_Value),
-                       uint64 (ST_Entry32.St_Size));
+                       uint64 (ST_Entry32.St_Size),
+                       ST_Entry32.St_Info);
 
             when 64 =>
                Read_Raw (Obj.Symtab_Stream, ST_Entry64'Address,
@@ -738,7 +739,8 @@ package body System.Object_Reader is
                Res := (Off,
                        Off + ST_Entry64'Size / SSU,
                        ST_Entry64.St_Value,
-                       ST_Entry64.St_Size);
+                       ST_Entry64.St_Size,
+                       ST_Entry64.St_Info);
 
             when others =>
                raise Program_Error;
@@ -1075,7 +1077,8 @@ package body System.Object_Reader is
            (Off   => Sym_Off,
             Next  => Noff,
             Value => uint64 (ST_Entry.Value),
-            Size  => 0);
+            Size  => 0,
+            Info  => 0);
 
          --  Set the size as accurately as possible
 
@@ -1330,7 +1333,8 @@ package body System.Object_Reader is
          Result := (Off   => Sym_Off,
                     Next  => Noff,
                     Value => uint64 (Sym.n_value),
-                    Size  => 0);
+                    Size  => 0,
+                    Info  => 0);
 
          --  Look for the next symbol to compute the size
 
@@ -2242,10 +2246,8 @@ package body System.Object_Reader is
    -- Spans --
    -----------
 
-   function Spans (Sym : Object_Symbol; Addr : uint64) return Boolean is
-   begin
-      return Addr >= Sym.Value and then Addr < Sym.Value + Sym.Size;
-   end Spans;
+   function Spans (Sym : Object_Symbol; Addr : uint64) return Boolean
+      is separate;
 
    ---------------
    -- To_String --
