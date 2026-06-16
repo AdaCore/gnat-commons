@@ -4428,11 +4428,15 @@ package body Contracts is
          -----------------------
 
          function Inherit_Condition
-           (Par_Subp : Entity_Id) return Node_Id is
+           (Par_Subp : Entity_Id) return Node_Id
+         is
+            Original_Condition : constant Node_Id :=
+              Class_Condition (Kind, Par_Subp);
+            Inherited_Condition : constant Node_Id :=
+              New_Copy_Tree (Source => Original_Condition);
          begin
-            return
-              New_Copy_Tree
-                (Source => Class_Condition (Kind, Par_Subp));
+            Set_Parent (Inherited_Condition, Parent (Original_Condition));
+            return Inherited_Condition;
          end Inherit_Condition;
 
          ----------------------
