@@ -1103,12 +1103,9 @@ package body Sem_Eval is
          -----------------------------
 
          function Is_Rewritten_Loop_Entry (N : Node_Id) return Boolean is
-            Orig_N : constant Node_Id := Original_Node (N);
          begin
-            return Orig_N /= N
-              and then Nkind (Orig_N) = N_Attribute_Reference
-              and then Get_Attribute_Id (Attribute_Name (Orig_N)) =
-                Attribute_Loop_Entry;
+            return Is_Rewrite_Substitution (N)
+              and then Is_Attribute_Loop_Entry (Original_Node (N));
          end Is_Rewritten_Loop_Entry;
 
          -----------------------
