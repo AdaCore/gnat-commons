@@ -326,6 +326,10 @@ The ``Line`` parameter, when nonzero, represents the line number in the
 source. When ``Line`` is zero, the line number information is provided
 in ``Source_Location`` itself.
 
+If the full run-time (as opposed to the Light run-time) is selected, then
+a Last Chance Handler procedure instead takes only a single in-mode parameter
+of type Ada.Exceptions.Exception_Occurrence.
+
 See :ref:`Exceptions_and_the_Certifiable_Profiles` for details on providing an
 application-specific Last Chance Handler.
 
