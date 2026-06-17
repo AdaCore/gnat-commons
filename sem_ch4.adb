@@ -10806,6 +10806,17 @@ package body Sem_Ch4 is
                         Op_Found := True;
 
                         while Present (Elmt) loop
+                           --  Remove any overridden subprogram from the list,
+                           --  if present, to avoid ambiguities.
+
+                           if Present
+                                (Overridden_Inherited_Operation (Node (Elmt)))
+                           then
+                              Remove
+                                (Op_List,
+                                 Overridden_Inherited_Operation (Node (Elmt)));
+                           end if;
+
                            Append_Elmt (Node (Elmt), Op_List);
                            Next_Elmt (Elmt);
                         end loop;
