@@ -25845,13 +25845,9 @@ package body Sem_Util is
       begin
          pragma Assert (Nkind (N) not in N_Entity);
 
-         --  If the node is a quantified expression and expander is active,
-         --  it contains an implicit declaration that may require a new entity
-         --  when the condition has already been (pre)analyzed.
+         --  Recognize nodes that contain declarations of new entities
 
-         if Nkind (N) = N_Expression_With_Actions
-           or else
-             (Nkind (N) = N_Quantified_Expression and then Expander_Active)
+         if Nkind (N) in N_Expression_With_Actions | N_Quantified_Expression
          then
             EWA_Level := EWA_Level + 1;
 
@@ -25901,9 +25897,7 @@ package body Sem_Util is
          then
             EWA_Inner_Scope_Level := EWA_Inner_Scope_Level - 1;
 
-         elsif Nkind (N) = N_Expression_With_Actions
-           or else
-             (Nkind (N) = N_Quantified_Expression and then Expander_Active)
+         elsif Nkind (N) in N_Expression_With_Actions | N_Quantified_Expression
          then
             EWA_Level := EWA_Level - 1;
          end if;
