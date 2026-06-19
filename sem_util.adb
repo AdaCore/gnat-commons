@@ -5951,6 +5951,12 @@ package body Sem_Util is
             --  predefined "=" operator.
 
             if Is_Overloadable (Id)
+
+              --  Constructors are never primitive operations and are not
+              --  inherited; exclude them here so they are neither collected
+              --  as primitives nor derived as inherited primitives.
+
+              and then not Is_Constructor (Id)
               and then ((Is_Type_In_Pkg
                            and then not Declared_In_Package_Body (Id))
                          or else Is_Primitive (Id)
