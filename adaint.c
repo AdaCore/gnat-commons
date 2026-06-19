@@ -3501,31 +3501,39 @@ __gnat_cpu_set (int cpu, size_t count ATTRIBUTE_UNUSED, cpu_set_t *set)
 
    As a variant of linux, the default link policy for Android authorizes
    undefined refs when creating shared libs, with resolution deferred at least
-   until the lib is loaded. "main" will have to be available then, so resort
-   to dladdr(&main) to figure out the main module load address from here.
+   until the lib is loaded. Attempt a dladdr for a weakref to main then,
+   which will be resolved for standalone programs and wouldn't when libgnat
+   comes as a dependency of another shared lib that gets dlopen'ed by the
+   Android ecosystem. The notion of "executable load address" is ill defined
+   in such a case, so NULL is a valid answer.
 
    Achieve this through a local feature macro in case other platforms can use
    such a facility.  */
 
 #if defined (__ANDROID__)
 #define _USE_DLADDR_MAIN
+
+extern int main();
+static int maybe_main() __attribute__ ((weakref ("main")));
+
 #endif
 
 const void *
 __gnat_get_executable_load_address (void)
 {
 #if defined (_USE_DLADDR_MAIN)
-  /* We might be in a shared libgnat here, so a ref to "main"
-     cannot be assumed to work on all platforms.  */
 
   #define _GNU_SOURCE
   #include <dlfcn.h>
 
-  extern int main();
-  Dl_info info;
-
-  dladdr((void *)&main, &info);
-  return info.dli_fbase;
+  if (&maybe_main)
+    {
+      Dl_info info;
+      dladdr((void *)&maybe_main, &info);
+      return info.dli_fbase;
+    }
+  else
+    return NULL;
 #elif defined (__APPLE__)
   return _dyld_get_image_header (0);
 
