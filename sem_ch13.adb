@@ -5018,19 +5018,28 @@ package body Sem_Ch13 is
             --  validity. The expression with actions is required to
             --  have a valid node where to place the ABE check during
             --  resolution.
+            --
+            --  Skip this pass for abstract types to avoid reporting a
+            --  spurious error (since aggregates cannot be abstract). This
+            --  is safe because the validity of the aggregate expressions
+            --  will be checked when the constructor body is expanded into
+            --  the per-component assignments of its initialization prologue
+            --  (see exp_ch6.adb).
 
-            declare
-               EA_Save : constant Boolean := Expander_Active;
-            begin
-               Expander_Active := False;
+            if not Is_Abstract_Type (Typ) then
+               declare
+                  EA_Save : constant Boolean := Expander_Active;
+               begin
+                  Expander_Active := False;
 
-               Dummy := Make_Expression_With_Actions (Loc,
-                 Actions => Empty_List,
-                 Expression => New_Copy_Tree (Expression (Aspect)));
-               Resolve_Aggregate (Expression (Dummy), Typ);
+                  Dummy := Make_Expression_With_Actions (Loc,
+                    Actions => Empty_List,
+                    Expression => New_Copy_Tree (Expression (Aspect)));
+                  Resolve_Aggregate (Expression (Dummy), Typ);
 
-               Expander_Active := EA_Save;
-            end;
+                  Expander_Active := EA_Save;
+               end;
+            end if;
          end Initialize;
 
          --  Aspect Initializes is never delayed because it is equivalent
