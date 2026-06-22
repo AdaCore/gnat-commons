@@ -2011,10 +2011,6 @@ private
    --  The following type is used to save and restore settings of switches in
    --  Opt that represent the configuration (i.e. result of config pragmas).
 
-   --  Note that Ada_Version_Explicit is not included, since this is a sticky
-   --  flag that once set does not get reset, since the whole idea of this flag
-   --  is to record the setting for the main unit.
-
    type Config_Switches_Type is record
       Ada_Version                    : Ada_Version_Type;
       Ada_Version_Explicit           : Ada_Version_Type;
