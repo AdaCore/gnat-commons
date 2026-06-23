@@ -1445,7 +1445,10 @@ ifeq ($(strip $(filter-out arm% aarch64 linux-android%,$(target_cpu) $(target_os
   $(ATOMICS_BUILTINS_TARGET_PAIRS) \
   system.ads<libgnat/system-linux-arm.ads
 
-  LIBGNAT_TARGET_PAIRS += $(TRASYM_DWARF_UNIX_PAIRS)
+  LIBGNAT_TARGET_PAIRS += \
+    $(TRASYM_DWARF_UNIX_PAIRS) \
+    s-tsmona.adb<libgnat/s-tsmona__linux.adb
+
   EXTRA_GNATRTL_NONTASKING_OBJS += $(TRASYM_DWARF_UNIX_OBJS)
 
   TOOLS_TARGET_PAIRS = indepsw.adb<indepsw-gnu.adb
