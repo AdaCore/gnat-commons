@@ -37,8 +37,6 @@ separate (System.Traceback.Symbolic)
 
 package body Module_Name is
 
-   pragma Linker_Options ("-ldl");
-
    function Is_Shared_Lib (Base : Address) return Boolean;
    --  Returns True if a shared library
 
@@ -77,51 +75,57 @@ package body Module_Name is
    ---------------------------------
 
    procedure Build_Cache_For_All_Modules is
-      type link_map;
-      type link_map_acc is access all link_map;
-      pragma Convention (C, link_map_acc);
 
-      type link_map is record
-         l_addr : aliased Address;
-         --  Base address of the shared object
+      --  Resort to dl_iterate_phdr rather than _r_debug.  Even though
+      --  not such more formally standardized, the former is available
+      --  in more environments than the latter in practice (Android or
+      --  QNX, for example).
 
-         l_name : aliased Address;
-         --  Null-terminated absolute file name
+      --  We only need dlpi_addr and dlpi_name for our purposes here.
+      --  They are the first two fields of dl_phdr_info, in that order,
+      --  in glibc and bionic at least.
 
-         l_ld   : aliased Address;
-         --  Dynamic section
-
-         l_next, l_prev : aliased link_map_acc;
-         --  Chain
+      type dl_phdr_info is record
+         dlpi_addr : aliased System.Address;
+         dlpi_name : aliased System.Address;
       end record;
-      pragma Convention (C, link_map);
+      pragma Convention (C, dl_phdr_info);
 
-      type r_debug_state is (RT_CONSISTENT, RT_ADD, RT_DELETE);
-      pragma Convention (C, r_debug_state);
-      pragma Unreferenced (RT_CONSISTENT, RT_ADD, RT_DELETE);
+      type phdr_iterate_cb_Access is access
+        function (info : access dl_phdr_info;
+                  size : size_t;
+                  data : System.Address)
+                  return Integer;
+      pragma Convention (C, phdr_iterate_cb_Access);
 
-      type r_debug_type is record
-         r_version : aliased int;
-         r_map     : aliased link_map_acc;
-         r_brk     : aliased Address;
-         r_state   : aliased r_debug_state;
-         r_ldbase  : aliased Address;
-      end record;
-      pragma Convention (C, r_debug_type);
+      function phdr_iterate_cb
+        (info : access dl_phdr_info;
+         size : size_t;
+         data : System.Address) return Integer;
+      pragma Convention (C, phdr_iterate_cb);
 
-      r_debug : r_debug_type;
-      pragma Import (C, r_debug, "_r_debug");
-
-      lm : link_map_acc;
-   begin
-      lm := r_debug.r_map;
-      while lm /= null loop
-         if Big_String_Conv.To_Pointer (lm.l_name) (1) /= ASCII.NUL then
-            --  Discard non-file (like the executable itself or the gate).
-            Add_Module_To_Cache (Value (lm.l_name), lm.l_addr);
+      function phdr_iterate_cb
+        (info : access dl_phdr_info;
+         size : size_t;
+         data : System.Address) return Integer
+      is
+         pragma Unreferenced (size);
+         pragma Unreferenced (data);
+      begin
+         if Big_String_Conv.To_Pointer (info.dlpi_name) (1) /= ASCII.NUL then
+            Add_Module_To_Cache (Value (info.dlpi_name), info.dlpi_addr);
          end if;
-         lm := lm.l_next;
-      end loop;
+         return 0;
+      end phdr_iterate_cb;
+
+      procedure dl_iterate_phdr
+         (cb : phdr_iterate_cb_Access;
+          data : System.Address);
+      pragma Import (C, dl_iterate_phdr, "dl_iterate_phdr");
+
+   begin
+      dl_iterate_phdr (cb => phdr_iterate_cb'Access,
+                       data => System.Null_Address);
    end Build_Cache_For_All_Modules;
 
    ---------
