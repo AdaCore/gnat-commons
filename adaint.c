@@ -3510,7 +3510,7 @@ __gnat_cpu_set (int cpu, size_t count ATTRIBUTE_UNUSED, cpu_set_t *set)
    Achieve this through a local feature macro in case other platforms can use
    such a facility.  */
 
-#if defined (__ANDROID__)
+#if defined (__ANDROID__) || defined (__QNX__)
 #define _USE_DLADDR_MAIN
 
 extern int main();
