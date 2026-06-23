@@ -12832,7 +12832,7 @@ package body Sem_Elab is
               (Decls    => Private_Declarations (Spec),
                In_State => In_State);
 
-            --  The package body containst at least one generic unit or an
+            --  The package body contains at least one generic unit or an
             --  inlinable subprogram. Such constructs may grant clients of
             --  the main unit access to the private enclosing contexts of
             --  the constructs. Process the main unit body to discover and
