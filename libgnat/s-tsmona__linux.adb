@@ -78,55 +78,54 @@ package body Module_Name is
    -- Build_Cache_For_All_Modules --
    ---------------------------------
 
+   --  Resort to dl_iterate_phdr rather than _r_debug.  Even though
+   --  not so much more formally standardized, the former is available
+   --  in more environments than the latter in practice (Android or
+   --  QNX, for example).
+
+   --  We only need dlpi_addr and dlpi_name for our purposes here.
+   --  They are the first two fields of dl_phdr_info, in that order,
+   --  in glibc and bionic at least.
+
+   type dl_phdr_info is record
+      dlpi_addr : aliased System.Address;
+      dlpi_name : aliased System.Address;
+   end record;
+   pragma Convention (C, dl_phdr_info);
+
+   type phdr_iterate_cb_Access is access
+     function (info : access dl_phdr_info;
+               size : size_t;
+               data : System.Address)
+               return Integer;
+   pragma Convention (C, phdr_iterate_cb_Access);
+
+   function phdr_iterate_cb
+     (info : access dl_phdr_info;
+      size : size_t;
+      data : System.Address) return Integer;
+   pragma Convention (C, phdr_iterate_cb);
+
+   function phdr_iterate_cb
+     (info : access dl_phdr_info;
+      size : size_t;
+      data : System.Address) return Integer
+   is
+      pragma Unreferenced (size);
+      pragma Unreferenced (data);
+   begin
+      if Big_String_Conv.To_Pointer (info.dlpi_name) (1) /= ASCII.NUL then
+         Add_Module_To_Cache (Value (info.dlpi_name), info.dlpi_addr);
+      end if;
+      return 0;
+   end phdr_iterate_cb;
+
+   procedure dl_iterate_phdr
+      (cb : phdr_iterate_cb_Access;
+       data : System.Address);
+   pragma Import (C, dl_iterate_phdr, "dl_iterate_phdr");
+
    procedure Build_Cache_For_All_Modules is
-
-      --  Resort to dl_iterate_phdr rather than _r_debug.  Even though
-      --  not such more formally standardized, the former is available
-      --  in more environments than the latter in practice (Android or
-      --  QNX, for example).
-
-      --  We only need dlpi_addr and dlpi_name for our purposes here.
-      --  They are the first two fields of dl_phdr_info, in that order,
-      --  in glibc and bionic at least.
-
-      type dl_phdr_info is record
-         dlpi_addr : aliased System.Address;
-         dlpi_name : aliased System.Address;
-      end record;
-      pragma Convention (C, dl_phdr_info);
-
-      type phdr_iterate_cb_Access is access
-        function (info : access dl_phdr_info;
-                  size : size_t;
-                  data : System.Address)
-                  return Integer;
-      pragma Convention (C, phdr_iterate_cb_Access);
-
-      function phdr_iterate_cb
-        (info : access dl_phdr_info;
-         size : size_t;
-         data : System.Address) return Integer;
-      pragma Convention (C, phdr_iterate_cb);
-
-      function phdr_iterate_cb
-        (info : access dl_phdr_info;
-         size : size_t;
-         data : System.Address) return Integer
-      is
-         pragma Unreferenced (size);
-         pragma Unreferenced (data);
-      begin
-         if Big_String_Conv.To_Pointer (info.dlpi_name) (1) /= ASCII.NUL then
-            Add_Module_To_Cache (Value (info.dlpi_name), info.dlpi_addr);
-         end if;
-         return 0;
-      end phdr_iterate_cb;
-
-      procedure dl_iterate_phdr
-         (cb : phdr_iterate_cb_Access;
-          data : System.Address);
-      pragma Import (C, dl_iterate_phdr, "dl_iterate_phdr");
-
    begin
       dl_iterate_phdr (cb => phdr_iterate_cb'Access,
                        data => System.Null_Address);
