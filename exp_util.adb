@@ -924,8 +924,7 @@ package body Exp_Util is
       --  stack, except for access types used to implement indirect temps.
 
       elsif Use_Secondary_Stack_Pool
-        and then not Old_Attr_Util.Indirect_Temps
-                       .Is_Access_Type_For_Indirect_Temp (Ptr_Typ)
+        and then not Is_Access_Type_For_Indirect_Temp (Ptr_Typ)
       then
          return;
 

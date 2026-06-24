@@ -688,6 +688,7 @@ package Gen_IL.Fields is
       Is_Abstract_Subprogram,
       Is_Abstract_Type,
       Is_Access_Constant,
+      Is_Access_Type_For_Indirect_Temp,
       Is_Activation_Record,
       Is_Actual_Subtype,
       Is_Ada_2005_Only,

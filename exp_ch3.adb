@@ -10162,8 +10162,7 @@ package body Exp_Ch3 is
 
             if not Comes_From_Source (Def_Id)
               and then not Has_Private_Declaration (Def_Id)
-              and then not Old_Attr_Util.Indirect_Temps
-                             .Is_Access_Type_For_Indirect_Temp (Def_Id)
+              and then not Is_Access_Type_For_Indirect_Temp (Def_Id)
             then
                null;
 

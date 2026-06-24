@@ -2460,6 +2460,14 @@ package Einfo is
 --    Is_Access_Type (synthesized)
 --       Applies to all entities, true for access types and subtypes
 
+--    Is_Access_Type_For_Indirect_Temp
+--       True for an access type that was created while expanding a
+--       conditionally evaluated attribute Old (or a similar attribute).
+--
+--       Indicates that the given access type should be treated the same with
+--       respect to finalization as a user-defined "comes from source" access
+--       type.
+
 --    Is_Access_Object_Type (synthesized)
 --       Applies to all entities, true for access-to-object types and subtypes
 
@@ -5298,6 +5306,7 @@ package Einfo is
    --    Storage_Size_Variable                 (base type only)
    --    Has_Storage_Size_Clause               (base type only)
    --    Is_Access_Constant
+   --    Is_Access_Type_For_Indirect_Temp
    --    Is_Local_Anonymous_Access
    --    Is_Pure_Unit_Access_Type
    --    No_Pool_Assigned                     (base type only)

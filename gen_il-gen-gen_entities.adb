@@ -655,6 +655,7 @@ begin -- Gen_IL.Gen.Gen_Entities
         Sm (Finalization_Collection, Node_Id, Root_Type_Only),
         Sm (Has_Storage_Size_Clause, Flag, Impl_Base_Type_Only),
         Sm (Is_Access_Constant, Flag),
+        Sm (Is_Access_Type_For_Indirect_Temp, Flag),
         Sm (Is_Local_Anonymous_Access, Flag),
         Sm (Is_Param_Block_Component_Type, Flag, Base_Type_Only),
         Sm (Is_Pure_Unit_Access_Type, Flag),

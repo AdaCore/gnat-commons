@@ -3855,15 +3855,6 @@ package Sem_Util is
             Typ  : Entity_Id;
             Loc  : Source_Ptr) return Node_Id;
          --  Evaluate a temp declared by Declare_Indirect_Temp.
-
-         function Is_Access_Type_For_Indirect_Temp
-           (T : Entity_Id) return Boolean;
-         --  True for an access type that was declared via a call
-         --  to Declare_Indirect_Temp.
-         --  Indicates that the given access type should be treated
-         --  the same with respect to finalization as a
-         --  user-defined "comes from source" access type.
-
       end Indirect_Temps;
    end Old_Attr_Util;
 

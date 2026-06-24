@@ -33539,8 +33539,7 @@ package body Sem_Util is
                Analyze (Access_Type_Decl);
                Analyze (Temp_Decl);
 
-               pragma Assert
-                 (Is_Access_Type_For_Indirect_Temp (Access_Type_Id));
+               Set_Is_Access_Type_For_Indirect_Temp (Access_Type_Id);
 
                declare
                   Expression : Node_Id := Attr_Prefix;
@@ -33662,38 +33661,6 @@ package body Sem_Util is
                return Result;
             end if;
          end Indirect_Temp_Value;
-
-         --------------------------------------
-         -- Is_Access_Type_For_Indirect_Temp --
-         --------------------------------------
-
-         function Is_Access_Type_For_Indirect_Temp
-           (T : Entity_Id) return Boolean is
-         begin
-            if Is_Access_Type (T)
-               and then not Comes_From_Source (T)
-               and then Is_Internal_Name (Chars (T))
-               and then Nkind (Scope (T)) in N_Entity
-               and then Ekind (Scope (T))
-                 in E_Entry | E_Entry_Family | E_Function | E_Procedure
-               and then
-                 (Present (Wrapped_Statements (Scope (T)))
-                  or else Present (Contract (Scope (T))))
-            then
-               --  ??? Should define a flag for this. We could incorrectly
-               --  return True if other clients of Make_Temporary happen to
-               --  pass in the same character.
-               declare
-                  Name : constant String := Get_Name_String (Chars (T));
-               begin
-                  if Name (Name'First) = Indirect_Temp_Access_Type_Char then
-                     return True;
-                  end if;
-               end;
-            end if;
-
-            return False;
-         end Is_Access_Type_For_Indirect_Temp;
 
       end Indirect_Temps;
    end Old_Attr_Util;
