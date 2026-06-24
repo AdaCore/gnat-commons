@@ -10811,6 +10811,16 @@ package body Sem_Prag is
                         Arg2, Def_Id);
                   end if;
 
+                  --  Reject an Import applied to an expression function. A
+                  --  declaration with a true Import aspect shall not have a
+                  --  completion B.1 (22/3)
+                  if Is_Expression_Function (Def_Id) then
+                     Error_Msg_Sloc := Sloc (Def_Id);
+                     Error_Msg_NE
+                       ("Import aspect cannot be applied to expression" &
+                       " functions& declared#",
+                        Arg2, Def_Id);
+                  end if;
                   --  Special processing for Convention_Intrinsic
 
                   if C = Convention_Intrinsic then
