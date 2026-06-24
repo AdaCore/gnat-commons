@@ -66,4 +66,5 @@ GNAT User's Guide Supplement for Cross Platforms
    O. QNX Topics <gnat_ugx/qnx_topics>
    P. FreeRTOS Topics <gnat_ugx/freertos_topics>
    Q. LynxOS-178 Topics <gnat_ugx/lynxos_topics>
-   R. GNU Free Documentation License <share/gnu_free_documentation_license>
+   R. Android Topics <gnat_ugx/android_topics>
+   S. GNU Free Documentation License <share/gnu_free_documentation_license>
