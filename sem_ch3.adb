@@ -14104,16 +14104,11 @@ package body Sem_Ch3 is
             Check_Recursive_Declaration (Designated_Type (T));
          end if;
 
-         --  A deferred constant is a visible entity. If type has invariants,
-         --  verify that the initial value satisfies them. This is not done in
-         --  GNATprove mode, as GNATprove handles invariant checks itself.
-
-         if Invariant_Checks_Enabled (T)
-           and then not GNATprove_Mode
-         then
-            Insert_After (N,
-              Make_Invariant_Call (New_Occurrence_Of (Prev, Sloc (N))));
-         end if;
+         --  A deferred constant is a visible entity, so its initial value must
+         --  satisfy the type's invariant. That check is generated when the
+         --  full declaration is expanded (see Expand_N_Object_Declaration),
+         --  not here, because whether the invariant procedure performs any
+         --  check is only known once the type has been frozen.
       end if;
    end Constant_Redeclaration;
 
