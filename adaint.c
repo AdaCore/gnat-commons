@@ -1163,6 +1163,64 @@ __gnat_named_file_length (char *name)
   return __gnat_file_length_attr (-1, name, &attr);
 }
 
+#if defined(__ANDROID__)
+
+#include <sys/stat.h>
+#include <unistd.h>
+#include <string.h>
+#include <stdlib.h>
+
+int is_writable_dir(const char *path)
+{
+  struct stat st;
+  return !stat(path, &st) && S_ISDIR(st.st_mode) && !access(path, W_OK);
+}
+
+/* Helper for __gnat_tmp_name on Android, for use when TMPDIR is
+   not set or unsafe.  */
+
+static void
+__gnat_tmp_name__android (char *tmp_filename)
+{
+  /* Several locations might work ... or not, depending on the version of
+     Android.  This is a best effort tentative intended for "native" processes
+     running directly on top of the almost-linux OS, as in the case of acats
+     tests. In real Android apps, $HOME is likely either not set or set to
+     something we wouldn't be allowed to use. The APIs to get a sensible path
+     in this case are not readily available to the runtime, unfortunately
+     (e.g. getFilesDir() or getCacheDir()).  */
+
+  /* Note that we must provide something, even if it's not going to work,
+     meaning a likely Ada exception in a higher level runtime layers.  */
+
+#define _TRY(dirname, force)				\
+do { \
+    if (force || is_writable_dir (dirname)) \
+      {	\
+        strcpy (tmp_filename, dirname);	\
+        strcat (tmp_filename, "/gnat-XXXXXX"); \
+        return;	\
+      }	\
+} while (0);
+
+  /* $HOME/tmp ?  */
+  char * home = getenv("HOME");
+  if (home)
+    {
+      const char * tmp = "/tmp";
+      char * home_tmp = alloca (strlen (home) + strlen (tmp) + 1);
+      strcpy (home_tmp, home);
+      strcat (home_tmp, tmp);
+
+      _TRY (home_tmp, 0);
+    }
+
+  /* /cache ? Last attempt, unconditional and forced.  */
+  _TRY ("/cache", 1);
+}
+
+#endif
+
 /* Create a temporary filename and put it in string pointed to by
    TMP_FILENAME.  */
 
@@ -1212,7 +1270,7 @@ __gnat_tmp_name (char *tmp_filename)
      a buffer overflow.  */
   if (tmpdir == NULL || strlen (tmpdir) > MAX_SAFE_PATH)
 #ifdef __ANDROID__
-    strcpy (tmp_filename, "/cache/gnat-XXXXXX");
+    __gnat_tmp_name__android (tmp_filename);
 #else
     strcpy (tmp_filename, "/tmp/gnat-XXXXXX");
 #endif
