@@ -1125,12 +1125,7 @@ package body Ch13 is
             end if;
          end loop;
       else
-         Clause_Node := P_Modifies_Clause;
-         if Nkind (Clause_Node) = N_Component_Association then
-            Set_Component_Associations (Modifies_Node, New_List (Clause_Node));
-         else
-            Set_Expressions (Modifies_Node, New_List (Clause_Node));
-         end if;
+         Set_Expressions (Modifies_Node, New_List (P_Expression));
       end if;
 
       return Modifies_Node;
