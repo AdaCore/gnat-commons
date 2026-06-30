@@ -568,7 +568,7 @@ Aspect Modifies
 .. index:: Modifies
 
 For the syntax and semantics of this aspect, see the SPARK 2014 Reference
-Manual, section TBD.
+Manual, section 6.1.14.
 
 Aspect No_Caching
 =================
