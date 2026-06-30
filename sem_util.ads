@@ -577,6 +577,22 @@ package Sem_Util is
    --  of Old_Ent is set and Old_Ent has not yet been Frozen (i.e. Is_Frozen is
    --  False).
 
+   procedure Convert_To_Class_Wide
+     (N : Node_Id; Is_Actual : Boolean; Expected_Type : Entity_Id);
+   --  Rewrite N to a conversion-to-class-wide of itself, as described in the
+   --  documentation of Converted_To_Class_Wide. Is_Actual must be True iff N
+   --  is an actual in a subprogram call. Expected_Type is the type the
+   --  generated conversion should be resolved as. This is used to implement
+   --  alternative dispatching rules (i.e., pragma Default_Dispatching_Calls).
+
+   function Converted_To_Class_Wide
+     (N : Node_Id; Typ : Entity_Id) return Node_Id;
+   --  Return a type conversion node that converts N to Typ'Class if Typ is a
+   --  tagged type. If Typ is an access-to-tagged type, return an analogous
+   --  type conversion itself wrapped inside a dereference/'Access pair. This
+   --  is used to implement alternative dispatching rules (i.e.,
+   --  pragma Default_Dispatching_Calls).
+
    function Direct_Attribute_Definition_Name
      (Prefix : Entity_Id; Att_Name : Name_Id) return Name_Id;
    --  Returns the name used for entities of direct attribute definitions.
@@ -2272,6 +2288,10 @@ package Sem_Util is
    function Is_Generic_Declaration_Or_Body (Decl : Node_Id) return Boolean;
    --  Determine whether arbitrary declaration Decl denotes a generic package,
    --  a generic subprogram or a generic body.
+
+   function Is_Implicitly_Dispatching (N : Node_Id) return Boolean;
+   --  Returns True if N is located at a place where pragma
+   --  Default_Dispatching_Calls is active.
 
    function Is_In_Context_Clause (N : Node_Id) return Boolean;
    --  Returns True if N appears within the context clause of a unit, and False

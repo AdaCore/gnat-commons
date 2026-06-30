@@ -1079,6 +1079,8 @@ The legacy notation:
 
 can still be accepted as a shortcut for the new syntax.
 
+.. _Attribute_Super:
+
 Attribute Super
 ---------------
 .. index:: Super
@@ -1104,10 +1106,10 @@ It cannot be applied to objects of types without any ancestors.
     V3 : T3'Class) is
   begin
     V1'Super.P; --  Illegal call as T1 doesn't have any ancestors
-    V2'Super.P; --  Equivalent to "T1 (V).P;", a non-dispatching call
+    V2'Super.P; --  Equivalent to "T1 (V).P;", a nondispatching call
                 --  to T1's primitive procedure P.
     V3'Super.P; --  Equivalent to "T2 (V).P;"; Since T2 doesn't
-                --  override P, a non-dispatching call to T1.P is
+                --  override P, a nondispatching call to T1.P is
                 --  executed.
   end;
 
@@ -2168,3 +2170,355 @@ type that explicitly specifies that aspect. Similarly, an explicit
 ``aspect_specification`` shall not specify an aspect for a type that
 is derived from a type for which any attribute subprograms have been
 declared for the same aspect.
+
+Alternative dispatching rules
+-----------------------------
+
+GNAT provides a configuration pragma, :code:`Default_Dispatching_Calls`, that enables
+dispatching rules that are different from and arguably more intuitive than standard
+Ada dispatching rules.
+
+Let's start with an introductory example. Consider the following program:
+
+.. code-block:: ada
+
+   --  p.ads
+
+   package P is
+      type Root is tagged null record;
+
+      procedure Say_Hello (X : Root);
+
+      function Name (X : Root) return String;
+
+      type Leaf is new Root with null record;
+
+      overriding
+      function Name (X : Leaf) return String;
+   end P;
+
+   --  p.adb
+
+   with Ada.Text_IO; use Ada.Text_IO;
+
+   package body P is
+      procedure Say_Hello (X : Root) is
+      begin
+         Put_Line ("Hello from " & X.Name);
+      end Say_Hello;
+
+      function Name (X : Root) return String is
+      begin
+         return "Root";
+      end Name;
+
+      function Name (X : Leaf) return String is
+      begin
+         return "Leaf";
+      end Name;
+   end P;
+
+   --  main.adb
+
+   with P;
+
+   procedure Main is
+      X : P.Leaf;
+   begin
+      X.Say_Hello;
+   end Main;
+
+The question is: what does this program print?
+
+Programmers familiar with Java or C++ would likely expect the program to print
+"Hello from Leaf". After all, there is only one object in play here, and its
+type is :code:`Leaf`, so how could the :code:`Name` primitive of :code:`Root`
+be called?
+
+The right answer is that the program prints "Hello from Root". The important point is
+that the call to :code:`Name` in :code:`Put_Line ("Hello from " & X.Name);` is not
+dispatching. We can make it dispatching with an Ada idiom called "redispatching":
+
+.. code-block:: ada
+
+   Put_Line ("Hello from " & Root'Class (X).Name);
+
+This extension makes it possible to make the first version dispatching by specifying
+:code:`pragma Default_Dispatching_Calls (On);` at the beginning of an Ada file or in
+a configuration pragma file (e.g., :file:`gnat.adc`). If
+:code:`pragma Default_Dispatching_Calls (On);` is in a configuration pragma file,
+:code:`pragma Default_Dispatching_Calls (Off);` can be used at the beginning of
+an Ada file to disable the alternative dispatching rules for this file. For example:
+
+.. code-block:: ada
+
+   --  gnat.adc
+
+   pragma Default_Dispatching_Calls (On);
+
+   --  main.adb
+
+   pragma Default_Dispatching_Calls (Off);
+
+   procedure Main is
+   begin
+      ...
+   end Main;
+
+:code:`Default_Dispatching_Calls` only affects calls to primitive subprograms. It
+has no effect on primitive definitions. For example:
+
+.. code-block:: ada
+
+   --  p.ads
+
+   pragma Default_Dispatching_Calls (On);
+
+   package P is
+      type Root is tagged null record;
+
+      procedure Say_Hello (X : Root);
+
+      type Leaf is new Root with null record;
+
+      overriding
+      procedure Say_Hello (X : Leaf);
+   end P;
+
+   --  p.adb
+
+   pragma Default_Dispatching_Calls (On);
+
+   with Ada.Text_IO; use Ada.Text_IO;
+
+   package body P is
+      procedure Say_Hello (X : Root) is
+      begin
+         Put_Line ("Hello from Root");
+      end Say_Hello;
+
+      overriding
+      procedure Say_Hello (X : Leaf) is
+      begin
+         Put_Line ("Hello from Leaf");
+      end Say_Hello;
+   end P;
+
+   --  main.adb
+
+   with P; use P;
+
+   procedure Main is
+      X : Leaf;
+   begin
+      Say_Hello (Root (X));
+   end Main;
+
+Here, :code:`Default_Dispatching_Calls` is not active in :code:`Main` so the call
+to :code:`Say_Hello` is not implicitly dispatching and the program outputs
+"Hello from Root". It doesn't matter that :code:`Default_Dispatching_Calls` is
+active in the spec and the body of :code:`P` where :code:`Say_Hello` is defined.
+
+Nondispatching calls with :code:`'Super`
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+When :code:`Default_Dispatching_Calls` is active, the only way to make a nondispatching
+call to a dispatching operation is to use :ref:`the Super attribute <Attribute_Super>`.
+Any call that has at least one controlling argument that's a reference to :code:`'Super`
+is treated as nondispatching. In the following example, :code:`Leaf`'s :code:`Name`
+primitive uses :code:`'Super` to call :code:`Root`'s :code:`Name` primitive:
+
+.. code-block:: ada
+
+   --  p.ads
+
+   package P is
+      type Root is tagged null record;
+
+      procedure Say_Hello (X : Root);
+
+      function Name (X : Root) return String;
+
+      type Leaf is new Root with null record;
+
+      overriding
+      function Name (X : Leaf) return String;
+   end P;
+
+   --  p.adb
+
+   pragma Default_Dispatching_Calls (On);
+
+   with Ada.Text_IO; use Ada.Text_IO;
+
+   package body P is
+      procedure Say_Hello (X : Root) is
+      begin
+         Put_Line ("Hello from " & X.Name);
+      end Say_Hello;
+
+      function Name (X : Root) return String is
+      begin
+         return "Root";
+      end Name;
+
+      function Name (X : Leaf) return String is
+         S : constant String := "Child of " & X'Super.Name;
+      begin
+         return S;
+      end Name;
+   end P;
+
+   --  main.adb
+
+   with P;
+
+   procedure Main is
+      X : P.Leaf;
+   begin
+      X.Say_Hello;
+   end Main;
+
+This program prints "Hello from Child of Root".
+
+Interaction with generics
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+When using generics, it's at the point of the generic definition that
+:code:`Default_Dispatching_Calls` is taken into account, not at the point of
+the instantiation.
+
+Dispatching assignments
+^^^^^^^^^^^^^^^^^^^^^^^
+
+In Ada, an assignment is dispatching when the left-hand side is class-wide and
+the right-hand side is tag-indeterminate. When :code:`pragma Default_Dispatching_Calls`
+is active, this behavior is extended to all cases where the left-hand side is tagged
+and the right-hand side is tag-indeterminate.
+
+For example:
+
+.. code-block:: ada
+
+   --  p1.ads
+
+   package P1 is
+      type Root is tagged null record;
+
+      procedure Initialize (X : out Root);
+
+      function Create return Root;
+   end P1;
+
+   --  p1.adb
+
+   pragma Default_Dispatching_Calls (On);
+
+   package body P1 is
+      procedure Initialize (X : out Root) is
+      begin
+         --  pragma Default_Dispatching_Calls makes the next line equivalent to
+         --
+         --     Root'Class (X) := Create;
+         X := Create;
+      end Initialize;
+
+      function Create return Root is
+      begin
+         return (null record);
+      end Create;
+   end P1;
+
+   --  p2.ads
+
+   with P1;
+
+   package P2 is
+      type Leaf is new P1.Root with null record;
+
+      overriding
+      function Create return Leaf;
+   end P2;
+
+   --  main.adb
+
+   with P2;
+
+   procedure Main is
+      X : P2.Leaf;
+   begin
+      P2.Initialize (X);
+   end Main;
+
+The :code:`Create` function that is called in this example is :code:`P2.Create`.
+
+Access-to-subprogram values
+^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+:code:`Default_Dispatching_Calls` changes the semantics of the :code:`Access` attribute
+when it's applied to primitives of tagged types: the returned access-to-subprogram values
+implicitly dispatch on their controlling parameters. For example:
+
+.. code-block:: ada
+
+   --  p.ads
+
+   package P is
+      type Root is tagged null record;
+
+      procedure Say_Hello (X : in out Root);
+
+      type Acc is access procedure (X : in out Root);
+
+      type Leaf is new Root with null record;
+
+      overriding
+      procedure Say_Hello (X : in out Leaf);
+   end P;
+
+   --  q.ads
+
+   with P; use P;
+
+   package Q is
+      function Get_Procedure return Acc;
+   end Q;
+
+   --  q.adb
+
+   pragma Default_Dispatching_Calls (On);
+
+   package body Q is
+      function Get_Procedure return Acc is
+      begin
+         --  Default_Dispatching_Calls is active here so the access-to-subprogram
+         --  value we get is implicitly dispatching.
+         return Say_Hello'Access;
+      end Get_Procedure;
+   end Q;
+
+   --  main.adb
+
+   with P; use P;
+
+   with Q;
+
+   procedure Main is
+      Proc : Acc := Q.Get_Procedure;
+
+      X : Leaf;
+   begin
+      --  pragma Default_Dispatching_Calls is not active here but the call is
+      --  still implicitly dispatching because the access-to-subprogram value was
+      --  created in the body of Q where the pragma is active.
+      Proc (Root (X));
+   end Main;
+
+It's the :code:`Say_Hello` primitive of :code:`Leaf` that is called in this example.
+
+Currently, such dispatching access-to-subprogram values are rejected when the
+attribute reference is contained in a library subprogram. This limitation will
+be lifted at some point.
+
+Another limitation is that taking :code:`'Access` of a dispatching primitive of
+a type is only allowed after the type is frozen.

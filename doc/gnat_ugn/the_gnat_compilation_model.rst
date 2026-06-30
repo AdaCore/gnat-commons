@@ -1412,6 +1412,7 @@ recognized by GNAT::
      Component_Alignment
      Convention_Identifier
      Debug_Policy
+     Default_Dispatching_Calls
      Default_Scalar_Storage_Order
      Default_Storage_Pool
      Detect_Blocking

@@ -17463,6 +17463,40 @@ package body Sem_Prag is
             Analyze (N);
 
          -------------------------------
+         -- Default_Dispatching_Calls --
+         -------------------------------
+
+         --  pragma Debug_Policy (On | Off)
+
+         when Pragma_Default_Dispatching_Calls =>
+            GNAT_Pragma;
+
+            Error_Msg_Name_1 := Pname;
+            Error_Msg_GNAT_Extension ("pragma %", Sloc (N));
+
+            Check_Valid_Configuration_Pragma;
+            Check_Arg_Count (1);
+            Check_No_Identifiers;
+            Check_Arg_Is_One_Of (Arg1, (Name_On, Name_Off));
+
+            declare
+               --  This is False if and only if we are still processing
+               --  configuration pragma files.
+               Configuration_Complete : constant Boolean :=
+                 Present (Cunit (Current_Sem_Unit));
+
+               Value : constant Boolean :=
+                 Chars (Get_Pragma_Arg (Arg1)) = Name_On;
+            begin
+               if Configuration_Complete then
+                  Set_Has_Implicit_Dispatching
+                    (Cunit (Current_Sem_Unit), Value);
+               else
+                  Implicit_Dispatching := Value;
+               end if;
+            end;
+
+         -------------------------------
          -- Default_Initial_Condition --
          -------------------------------
 
@@ -35316,6 +35350,7 @@ package body Sem_Prag is
       Pragma_Deadline_Floor                 => -1,
       Pragma_Debug                          => -1,
       Pragma_Debug_Policy                   =>  0,
+      Pragma_Default_Dispatching_Calls      =>  0,
       Pragma_Default_Initial_Condition      => -1,
       Pragma_Default_Scalar_Storage_Order   =>  0,
       Pragma_Default_Storage_Pool           =>  0,

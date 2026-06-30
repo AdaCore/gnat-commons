@@ -1020,17 +1020,48 @@ package body Sem_Disp is
          end if;
       end Check_Dispatching_Context;
 
+      --  Local variables
+
+      Implicit_Dispatching : Boolean := Is_Implicitly_Dispatching (N);
+
    --  Start of processing for Check_Dispatching_Call
 
    begin
+      --  Inhibit implicit dispatching if one of the actuals is a reference to
+      --  attribute Super.
+      if Implicit_Dispatching then
+         Actual := First_Actual (N);
+         while Present (Actual) loop
+            if Nkind (Actual) = N_Type_Conversion
+              and then Is_Expanded_Super (Actual)
+              and then Is_Controlling_Actual (Actual)
+            then
+               Implicit_Dispatching := False;
+               exit;
+            end if;
+
+            Next_Actual (Actual);
+         end loop;
+      end if;
+
       --  Find a controlling argument, if any
 
       if Present (Parameter_Associations (N)) then
-
          Actual := First_Actual (N);
          Formal := First_Formal (Subp_Entity);
          while Present (Actual) loop
             Control := Find_Controlling_Arg (Actual);
+
+            if No (Control)
+              and then Implicit_Dispatching
+              and then Is_Controlling_Actual (Actual)
+              and then not Is_Tag_Indeterminate (Actual)
+            then
+               Convert_To_Class_Wide
+                 (Actual, Is_Actual => True, Expected_Type => Etype (Formal));
+               Control := Find_Controlling_Arg (Actual);
+            end if;
+
             exit when Present (Control);
 
             --  Check for the case where the actual is a tag-indeterminate call
@@ -1070,6 +1101,7 @@ package body Sem_Disp is
             end if;
 
             Actual := First_Actual (N);
+            Formal := First_Formal (Subp_Entity);
             while Present (Actual) loop
                if Actual /= Control then
 
@@ -1089,6 +1121,12 @@ package body Sem_Disp is
 
                      Propagate_Tag (Control, Actual);
 
+                  elsif Implicit_Dispatching then
+                     Convert_To_Class_Wide
+                       (Actual,
+                        Is_Actual     => True,
+                        Expected_Type => Etype (Formal));
+
                   else
                      Error_Msg_N
                        ("controlling argument is not dynamically tagged",
@@ -1098,6 +1136,7 @@ package body Sem_Disp is
                end if;
 
                Next_Actual (Actual);
+               Next_Formal (Formal);
             end loop;
 
             --  Mark call as a dispatching call

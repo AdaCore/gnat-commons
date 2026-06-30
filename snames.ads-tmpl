@@ -432,6 +432,7 @@ package Snames is
    Name_Component_Alignment            : constant Name_Id := N + $; -- GNAT
    Name_Convention_Identifier          : constant Name_Id := N + $; -- GNAT
    Name_Debug_Policy                   : constant Name_Id := N + $; -- GNAT
+   Name_Default_Dispatching_Calls      : constant Name_Id := N + $; -- GNAT
 
    --  Note: Default_Scalar_Storage_Order is not in this list because its name
    --  matches the name of the corresponding attribute. However, it is included
@@ -1803,6 +1804,7 @@ package Snames is
       Pragma_Component_Alignment,
       Pragma_Convention_Identifier,
       Pragma_Debug_Policy,
+      Pragma_Default_Dispatching_Calls,
       Pragma_Default_Storage_Pool,
       Pragma_Detect_Blocking,
       Pragma_Disable_Atomic_Synchronization,

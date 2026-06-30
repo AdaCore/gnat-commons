@@ -59,6 +59,7 @@ with Sem_Aux;        use Sem_Aux;
 with Sem_Ch6;        use Sem_Ch6;
 with Sem_Ch7;        use Sem_Ch7;
 with Sem_Ch8;        use Sem_Ch8;
+with Sem_Disp;       use Sem_Disp;
 with Sem_Eval;       use Sem_Eval;
 with Sem_Res;        use Sem_Res;
 with Sem_Util;       use Sem_Util;
@@ -2044,6 +2045,12 @@ package body Exp_Attr is
                    Subp     : out Entity_Id;
                    Attr_Ref : Node_Id);
 
+      procedure Expand_Implicitly_Dispatching_Access (Attr_Ref : Node_Id);
+      --  This procedure expands an Access reference to a dispatching primitive
+      --  under Default_Dispatching_Calls into a call to an implicitly
+      --  dispatching wrapper, creating such a wrapper if it hasn't already
+      --  been created.
+
       --  If we have two calls to (for example)
       --  Some_Untagged_Record_Type'Put_Image, we'd like
       --  to generate just one procedure and call it twice (as opposed to
@@ -2331,6 +2338,163 @@ package body Exp_Attr is
       procedure Build_And_Insert_Record_Or_Elementary_Output_Proc is
         new Build_And_Insert_Type_Attr_Subp
           (Build_Record_Or_Elementary_Output_Procedure);
+
+      ------------------------------------------
+      -- Expand_Implicitly_Dispatching_Access --
+      ------------------------------------------
+
+      procedure Expand_Implicitly_Dispatching_Access (Attr_Ref : Node_Id) is
+         Pref : constant Node_Id := Prefix (Attr_Ref);
+         Prim : constant Entity_Id := Entity (Pref);
+         Loc  : constant Source_Ptr := Sloc (Prim);
+         Typ  : constant Entity_Id := Find_Dispatching_Type (Prim);
+
+         function Build_Argument_List return List_Id;
+         --  Build and return the argument list for the inner call. The list is
+         --  made of the formals of the wrapper in order, each wrapped in a
+         --  conversion to class-wide.
+
+         function Build_Call return Node_Id;
+         --  Build and return the dispatching call
+
+         procedure Build_Subp
+           (Typ : Entity_Id; Decl : out Node_Id; Subp : out Entity_Id);
+         --  Used to instantiate Build_And_Insert_Type_Attr_Subp
+
+         -------------------------
+         -- Build_Argument_List --
+         -------------------------
+
+         function Build_Argument_List return List_Id is
+            L : constant List_Id := New_List;
+
+            F : Entity_Id := First_Formal (Prim);
+         begin
+            while Present (F) loop
+               declare
+                  Id   : constant Node_Id := Make_Identifier (Loc, Chars (F));
+                  Expr : Node_Id;
+               begin
+                  if Is_Controlling_Formal (F) then
+                     Expr := Converted_To_Class_Wide (Id, Etype (F));
+                  else
+                     Expr := Id;
+                  end if;
+                  Append (Expr, To => L);
+               end;
+
+               Next_Formal (F);
+            end loop;
+
+            return L;
+         end Build_Argument_List;
+
+         ----------------
+         -- Build_Call --
+         ----------------
+
+         function Build_Call return Node_Id is
+            Name : constant Node_Id := Make_Identifier (Loc, Chars (Prim));
+            L    : constant List_Id := Build_Argument_List;
+         begin
+            Set_Entity (Name, Prim);
+            if Ekind (Prim) = E_Procedure then
+               return Make_Procedure_Call_Statement (Loc, Name, L);
+            else
+               pragma Assert (Ekind (Prim) = E_Function);
+               return
+                 Make_Simple_Return_Statement
+                   (Loc, Make_Function_Call (Loc, Name, L));
+            end if;
+         end Build_Call;
+
+         ----------------
+         -- Build_Subp --
+         ----------------
+
+         procedure Build_Subp
+           (Typ : Entity_Id; Decl : out Node_Id; Subp : out Entity_Id)
+         is
+            Is_Inherited : constant Boolean := Is_Inherited_Operation (Prim);
+
+            Specif : constant N_Subprogram_Specification_Id :=
+              Copy_Subprogram_Spec
+                (Parent ((if Is_Inherited then Alias (Prim) else Prim)),
+                 New_Sloc => Loc);
+
+            Hss : constant Node_Id :=
+              Make_Handled_Sequence_Of_Statements
+                (Loc, Statements => New_List (Build_Call));
+
+            Bod : constant Node_Id :=
+              Make_Subprogram_Body
+                (Loc,
+                 Specification              => Specif,
+                 Handled_Statement_Sequence => Hss);
+         begin
+            Set_Chars
+              (Defining_Unit_Name (Specif),
+               New_External_Name (Chars (Prim), "IDW"));
+
+            declare
+               F : Entity_Id := First_Formal (Prim);
+               P : Node_Id := First (Parameter_Specifications (Specif));
+            begin
+               while Present (F) loop
+                  pragma Assert (Present (P));
+
+                  if Is_Controlling_Formal (F) then
+                     if Ekind (Etype (F)) = E_Anonymous_Access_Type then
+                        Set_Null_Exclusion_Present (Parameter_Type (P));
+                     end if;
+
+                     if Is_Inherited then
+                        Set_Parameter_Type (P, New_Occurrence_Of (Typ, Loc));
+                     end if;
+                  end if;
+
+                  Next_Formal (F);
+                  Next (P);
+               end loop;
+            end;
+
+            Decl := Bod;
+            Set_Declarations (Decl, New_List);
+            Subp := Defining_Unit_Name (Specif);
+         end Build_Subp;
+
+         procedure Build_And_Insert is new
+           Build_And_Insert_Type_Attr_Subp (Build_Subp);
+
+         --  Local variables
+
+         Decl : Node_Id;
+         Subp : Entity_Id;
+
+      --  Start of processing for Expand_Implicitly_Dispatching_Access
+
+      begin
+         if Nkind (Unit (Cunit (Current_Sem_Unit))) = N_Subprogram_Body then
+            Error_Msg_N
+              ("dispatching access not allowed in library subprogram",
+               Attr_Ref);
+            return;
+         end if;
+
+         if No (Implicit_Dispatching_Wrapper (Prim)) then
+            Build_And_Insert (Typ, Decl, Subp, Attr_Ref);
+            Set_Implicit_Dispatching_Wrapper (Prim, Subp);
+         end if;
+
+         declare
+            Id : constant Node_Id := Make_Identifier (Loc, Chars (Prim));
+            T  : constant Entity_Id := Etype (N);
+         begin
+            Set_Entity (Id, Implicit_Dispatching_Wrapper (Prim));
+            Rewrite (Pref, Id);
+            Analyze_And_Resolve (N, T);
+         end;
+      end Expand_Implicitly_Dispatching_Access;
 
       ----------------------
       -- Get_Integer_Type --
@@ -2964,6 +3128,13 @@ package body Exp_Attr is
             if Is_Access_Protected_Subprogram_Type (Btyp) then
                Expand_Access_To_Protected_Op (N, Pref, Typ);
 
+            elsif Id = Attribute_Access
+              and then Comes_From_Source (N)
+              and then Is_Entity_Name (Pref)
+              and then Is_Dispatching_Operation (Entity (Pref))
+              and then Is_Implicitly_Dispatching (N)
+            then
+               Expand_Implicitly_Dispatching_Access (N);
             elsif Is_Access_Subprogram_Type (Btyp)
               and then Is_Entity_Name (Pref)
             then

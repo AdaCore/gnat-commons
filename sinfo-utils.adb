@@ -171,6 +171,23 @@ package body Sinfo.Utils is
       Set_Library_Unit (N, Val);
    end Set_Withed_Lib_Unit;
 
+   function Has_Implicit_Dispatching
+     (N : N_Compilation_Unit_Id) return Implicit_Dispatching_Status
+   is
+      Is_Off : constant Boolean := Has_Implicit_Dispatching_Off (N);
+      Is_On  : constant Boolean := Has_Implicit_Dispatching_On (N);
+   begin
+      pragma Assert (not (Is_Off and then Is_On));
+      return (if Is_On then On else (if Is_Off then Off else Unspecified));
+   end Has_Implicit_Dispatching;
+
+   procedure Set_Has_Implicit_Dispatching
+     (N : N_Compilation_Unit_Id; Val : Boolean) is
+   begin
+      Set_Has_Implicit_Dispatching_Off (N, not Val);
+      Set_Has_Implicit_Dispatching_On (N, Val);
+   end Set_Has_Implicit_Dispatching;
+
    ---------------
    -- Debugging --
    ---------------

@@ -63,6 +63,7 @@ package body Opt is
       External_Name_Exp_Casing_Config       := External_Name_Exp_Casing;
       External_Name_Imp_Casing_Config       := External_Name_Imp_Casing;
       Fast_Math_Config                      := Fast_Math;
+      Implicit_Dispatching_Config           := Implicit_Dispatching;
       Initialize_Scalars_Config             := Initialize_Scalars;
       No_Component_Reordering_Config        := No_Component_Reordering;
       Optimize_Alignment_Config             := Optimize_Alignment;
@@ -101,6 +102,7 @@ package body Opt is
       External_Name_Exp_Casing       := Save.External_Name_Exp_Casing;
       External_Name_Imp_Casing       := Save.External_Name_Imp_Casing;
       Fast_Math                      := Save.Fast_Math;
+      Implicit_Dispatching           := Save.Implicit_Dispatching;
       Initialize_Scalars             := Save.Initialize_Scalars;
       No_Component_Reordering        := Save.No_Component_Reordering;
       Optimize_Alignment             := Save.Optimize_Alignment;
@@ -135,6 +137,7 @@ package body Opt is
          External_Name_Exp_Casing       => External_Name_Exp_Casing,
          External_Name_Imp_Casing       => External_Name_Imp_Casing,
          Fast_Math                      => Fast_Math,
+         Implicit_Dispatching           => Implicit_Dispatching,
          Initialize_Scalars             => Initialize_Scalars,
          No_Component_Reordering        => No_Component_Reordering,
          Optimize_Alignment             => Optimize_Alignment,
@@ -171,6 +174,7 @@ package body Opt is
          Dynamic_Elaboration_Checks  := False;
          External_Name_Exp_Casing    := As_Is;
          External_Name_Imp_Casing    := Lowercase;
+         Implicit_Dispatching        := False;
          No_Component_Reordering     := False;
          Optimize_Alignment          := 'O';
          Optimize_Alignment_Local    := True;
@@ -223,6 +227,7 @@ package body Opt is
          External_Name_Exp_Casing    := External_Name_Exp_Casing_Config;
          External_Name_Imp_Casing    := External_Name_Imp_Casing_Config;
          Fast_Math                   := Fast_Math_Config;
+         Implicit_Dispatching        := Implicit_Dispatching_Config;
          Initialize_Scalars          := Initialize_Scalars_Config;
          No_Component_Reordering     := No_Component_Reordering_Config;
          Optimize_Alignment          := Optimize_Alignment_Config;

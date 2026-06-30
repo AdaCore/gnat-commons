@@ -479,7 +479,8 @@ begin -- Gen_IL.Gen.Gen_Nodes
         Sm (Float_Truncate, Flag),
         Sm (Is_Interface_Pointer_Displacement, Flag),
         Sm (Tag_Propagated, Flag),
-        Sm (Rounded_Result, Flag)));
+        Sm (Rounded_Result, Flag),
+        Sm (Is_Expanded_Super, Flag)));
 
    Cc (N_Unchecked_Type_Conversion, N_Subexpr,
        (Sy (Subtype_Mark, Node_Id, Default_Empty),
@@ -1178,6 +1179,8 @@ begin -- Gen_IL.Gen.Gen_Nodes
         Sm (Body_Required, Flag),
         Sm (Context_Pending, Flag),
         Sm (First_Inlined_Subprogram, Node_Id),
+        Sm (Has_Implicit_Dispatching_Off, Flag),
+        Sm (Has_Implicit_Dispatching_On, Flag),
         Sm (Has_No_Elaboration_Code, Flag),
         Sm (Has_Pragma_Suppress_All, Flag),
         Sm (Library_Unit, Node_Id),

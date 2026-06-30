@@ -86,6 +86,14 @@ package Sinfo.Utils is
    --  Note that the Sem_Elab creates with clauses that point to bodies
    --  (including non-Acts_As_Spec bodies).
 
+   type Implicit_Dispatching_Status is (Off, On, Unspecified);
+
+   function Has_Implicit_Dispatching
+     (N : N_Compilation_Unit_Id) return Implicit_Dispatching_Status;
+   procedure Set_Has_Implicit_Dispatching
+     (N : N_Compilation_Unit_Id; Val : Boolean);
+   --  Getter and setter for the synthesized Has_Implicit_Dispatching field
+
    -------------------------------
    -- Parent-related operations --
    -------------------------------

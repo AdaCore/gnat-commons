@@ -701,15 +701,6 @@ package body Sem_Ch5 is
       elsif Ekind (T1) = E_Class_Wide_Type and then From_Limited_With (T1) then
          Error_Msg_NE ("invalid use of limited view of&", Lhs, T1);
          goto Leave;
-
-      --  Enforce RM 3.9.3 (8): the target of an assignment operation cannot be
-      --  abstract. This is only checked when the assignment Comes_From_Source,
-      --  because in some cases the expander generates such assignments (such
-      --  in the _assign operation for an abstract type).
-
-      elsif Is_Abstract_Type (T1) and then Comes_From_Source (N) then
-         Error_Msg_N
-           ("target of assignment operation must not be abstract", Lhs);
       end if;
 
       --  Variables which are Part_Of constituents of single protected types
@@ -791,6 +782,21 @@ package body Sem_Ch5 is
          Resolve (Rhs, T1);
       end if;
 
+      --  Enforce RM 3.9.3 (8): the target of an assignment operation cannot be
+      --  abstract. This is only checked when the assignment Comes_From_Source,
+      --  because in some cases the expander generates such assignments (such
+      --  as in the _assign operation for an abstract type).
+
+      if Is_Abstract_Type (T1)
+        and then Comes_From_Source (N)
+        and then
+          not (Is_Implicitly_Dispatching (N)
+                and then Is_Tag_Indeterminate (Rhs))
+      then
+         Error_Msg_N
+           ("target of assignment operation must not be abstract", Lhs);
+      end if;
+
       --  This is the point at which we check for an unset reference
 
       Check_Unset_Reference (Rhs);
@@ -864,6 +870,14 @@ package body Sem_Ch5 is
       --  is a tag-indeterminate call.
 
       if Is_Tag_Indeterminate (Rhs) then
+         if Is_Implicitly_Dispatching (N) and then not Is_Class_Wide_Type (T1)
+         then
+            Convert_To_Class_Wide
+              (Lhs, Is_Actual => False, Expected_Type => T1);
+            T1 :=
+              Get_Corresponding_Mutably_Tagged_Type_If_Present (Etype (Lhs));
+         end if;
+
          if Is_Class_Wide_Type (T1) then
 
             --  No need to propagate the tag when the RHS has function calls

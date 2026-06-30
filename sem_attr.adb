@@ -63,6 +63,7 @@ with Sem_Ch6;        use Sem_Ch6;
 with Sem_Ch8;        use Sem_Ch8;
 with Sem_Ch10;       use Sem_Ch10;
 with Sem_Dim;        use Sem_Dim;
+with Sem_Disp;       use Sem_Disp;
 with Sem_Dist;       use Sem_Dist;
 with Sem_Elab;       use Sem_Elab;
 with Sem_Elim;       use Sem_Elim;
@@ -915,8 +916,22 @@ package body Sem_Attr is
               ("prefix of % attribute cannot be enumeration literal");
          end if;
 
-         if Nkind (N) not in N_Raise_xxx_Error then
+         if Attr_Id = Attribute_Access
+           and then Comes_From_Source (N)
+           and then Is_Entity_Name (P)
+           and then Is_Dispatching_Operation (Entity (P))
+           and then Is_Implicitly_Dispatching (N)
+           and then Implicit_Dispatching_Wrapper (Entity (P)) /= Entity (P)
+           and then
+             No
+               (Freeze_Node
+                  (First_Subtype (Find_Dispatching_Type (Entity (P)))))
+         then
+            Error_Attr_P
+              ("type for dispatching primitive access must be frozen");
+         end if;
 
+         if Nkind (N) not in N_Raise_xxx_Error then
             --  Preserve relevant elaboration-related attributes of the context
             --  which are no longer available or very expensive to recompute
             --  once analysis, resolution, and expansion are over.
@@ -7316,6 +7331,8 @@ package body Sem_Attr is
                 Subtype_Mark =>
                   New_Occurrence_Of (Node (First_Elmt (Parents)), Loc)));
 
+            Set_Is_Expanded_Super (N);
+
             Analyze_And_Resolve (N);
          end;
 
@@ -12340,12 +12357,21 @@ package body Sem_Attr is
                --  be done if the node will not be reanalyzed. In particular,
                --  if it is within a default expression, the transformation
                --  must be delayed until the default subprogram is created for
-               --  it, when the enclosing subprogram is frozen.
+               --  it, when the enclosing subprogram is frozen. Another case
+               --  where the transformation must be inhibited for implicitly
+               --  dispatching access-to-subprogram values with the
+               --  Default_Dispatching_Calls pragma.
 
                if Is_Entity_Name (P)
                  and then Is_Overloadable (Entity (P))
                  and then Present (Alias (Entity (P)))
                  and then Expander_Active
+                 and then
+                   not (Attr_Id = Attribute_Access
+                        and then Comes_From_Source (N)
+                        and then Is_Entity_Name (P)
+                        and then Is_Dispatching_Operation (Entity (P))
+                        and then Is_Implicitly_Dispatching (N))
                then
                   Rewrite (P,
                     New_Occurrence_Of (Alias (Entity (P)), Sloc (P)));

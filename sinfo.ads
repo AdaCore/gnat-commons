@@ -1373,6 +1373,12 @@ package Sinfo is
    --    action which has been inserted at the flagged node. This is used to
    --    avoid the generation of duplicate checks.
 
+   --  Has_Implicit_Dispatching (synthesized)
+   --    This field is present in compilation unit nodes. It has three possible
+   --    values corresponding to the cases where implicit dispatching is
+   --    explicitly enabled, explicitly disabled, or neither in the compilation
+   --    unit.
+
    --  Has_Local_Raise
    --    Present in exception handler nodes. Set if the handler can be entered
    --    via a local raise that gets transformed to a goto statement. This will
@@ -1633,6 +1639,10 @@ package Sinfo is
    --  Is_Expanded_Prefixed_Call
    --    This flag is set in N_Function_Call and N_Procedure_Call_Statement
    --    nodes to indicate that it is an expanded prefixed call.
+
+   --  Is_Expanded_Super
+   --    This flag is set in N_Type_Conversion nodes to indicate that it is an
+   --    expanded reference to attribute Super.
 
    --  Is_Generic_Contract_Pragma
    --    This flag is present in N_Pragma nodes. It is set when the pragma is
@@ -4757,6 +4767,7 @@ package Sinfo is
       --  Rounded_Result
       --  Tag_Propagated
       --  Is_Interface_Pointer_Displacement
+      --  Is_Expanded_Super
       --  plus fields for expression
 
       --  Note: if a range check is required, then the Do_Range_Check flag
@@ -6590,6 +6601,7 @@ package Sinfo is
       --  Unit library item or subunit
       --  Aux_Decls_Node points to the N_Compilation_Unit_Aux node
       --  First_Inlined_Subprogram
+      --  Has_Implicit_Dispatching
       --  Library_Unit corresponding/parent spec/body
       --  Save_Invocation_Graph_Of_Body
       --  Acts_As_Spec flag for subprogram body with no spec

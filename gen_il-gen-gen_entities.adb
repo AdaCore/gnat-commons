@@ -988,6 +988,7 @@ begin -- Gen_IL.Gen.Gen_Entities
         Sm (Ignored_Class_Postconditions, Node_Id),
         Sm (Ignored_Class_Preconditions, Node_Id),
         Sm (Ignore_SPARK_Mode_Pragmas, Flag),
+        Sm (Implicit_Dispatching_Wrapper, Node_Id),
         Sm (Import_Pragma, Node_Id),
         Sm (Indirect_Call_Wrapper, Node_Id),
         Sm (Interface_Alias, Node_Id),

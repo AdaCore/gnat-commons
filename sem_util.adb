@@ -6405,6 +6405,60 @@ package body Sem_Util is
       end if;
    end Conditional_Delay;
 
+   ---------------------------
+   -- Convert_To_Class_Wide --
+   ---------------------------
+
+   procedure Convert_To_Class_Wide
+     (N : Node_Id; Is_Actual : Boolean; Expected_Type : Entity_Id)
+   is
+      Typ : constant Entity_Id := Etype (N);
+      N0 : constant Node_Id := Relocate_Node (N);
+
+      Expr : constant Node_Id := Converted_To_Class_Wide (N0, Typ);
+   begin
+      Rewrite (N, Expr);
+      if Is_Actual then
+         Set_Is_Controlling_Actual (N);
+      end if;
+      Analyze_And_Resolve (N, Expected_Type);
+   end Convert_To_Class_Wide;
+
+   -----------------------------
+   -- Converted_To_Class_Wide --
+   -----------------------------
+
+   function Converted_To_Class_Wide
+     (N : Node_Id; Typ : Entity_Id) return Node_Id
+   is
+      Is_Acc : constant Boolean := Ekind (Typ) = E_Anonymous_Access_Type;
+
+      Type_Ref : constant N_Identifier_Id :=
+        New_Occurrence_Of
+          ((if Is_Acc
+            then Directly_Designated_Type (Typ)
+            else Typ),
+           Sloc (N));
+
+      Value_Ref : constant Node_Id :=
+        (if Is_Acc then Make_Explicit_Dereference (Sloc (N), N) else N);
+
+      Converted_Value : constant Node_Id :=
+        Make_Type_Conversion
+          (Sloc         => Sloc (N),
+           Subtype_Mark =>
+             Make_Attribute_Reference
+               (Sloc           => Sloc (N),
+                Prefix         => Type_Ref,
+                Attribute_Name => Name_Class),
+           Expression   => Value_Ref);
+   begin
+      return
+        (if Is_Acc
+         then Make_Attribute_Reference (Sloc (N), Converted_Value, Name_Access)
+         else Converted_Value);
+   end Converted_To_Class_Wide;
+
    --------------------------------------
    -- Direct_Attribute_Definition_Name --
    --------------------------------------
@@ -18868,6 +18922,19 @@ package body Sem_Util is
 
       return Nkind (Spec_Decl) in N_Generic_Declaration;
    end Is_Generic_Declaration_Or_Body;
+
+   -------------------------------
+   -- Is_Implicitly_Dispatching --
+   -------------------------------
+
+   function Is_Implicitly_Dispatching (N : Node_Id) return Boolean is
+   begin
+      return
+        (case Has_Implicit_Dispatching (Cunit (Get_Source_Unit (N))) is
+           when Off         => False,
+           when On          => True,
+           when Unspecified => Implicit_Dispatching);
+   end Is_Implicitly_Dispatching;
 
    --------------------------
    -- Is_In_Context_Clause --

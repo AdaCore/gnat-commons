@@ -839,6 +839,11 @@ package Opt is
    --  use of -gnateu, causing subsequent unrecognized switches to result in
    --  a warning rather than an error.
 
+   Implicit_Dispatching : Boolean := False;
+   --  GNAT
+   --  This is the value of the setting that is set by the pragma
+   --  Default_Dispatching_Calls.
+
    Implicit_Packing : Boolean := False;
    --  GNAT
    --  If set True, then a Size attribute clause on an array or record is
@@ -1829,6 +1834,12 @@ package Opt is
    --  used to set the initial value of Fast_Math at the start of each new
    --  compilation unit.
 
+   Implicit_Dispatching_Config : Boolean;
+   --  GNAT
+   --  This is the value of the configuration switch that is set by the pragma
+   --  Default_Dispatching_Calls when it's enabled in a configuration pragma
+   --  file.
+
    Initialize_Scalars_Config : Boolean;
    --  GNAT
    --  This is the value of the configuration switch that is set by the
@@ -2026,6 +2037,7 @@ private
       External_Name_Exp_Casing       : External_Casing_Type;
       External_Name_Imp_Casing       : External_Casing_Type;
       Fast_Math                      : Boolean;
+      Implicit_Dispatching           : Boolean;
       Initialize_Scalars             : Boolean;
       No_Component_Reordering        : Boolean;
       Optimize_Alignment             : Character;

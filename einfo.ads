@@ -2317,6 +2317,11 @@ package Einfo is
 --       that we still have a concrete type. For entities other than types,
 --       returns the entity unchanged.
 
+--    Implicit_Dispatching_Wrapper
+--       Present in subprogram entities. For a primitive of a tagged type,
+--       points to the wrapper generated to support access-to-subprogram values
+--       under Default_Dispatching_Calls if such a wrapper exists.
+
 --    Import_Pragma
 --       Defined in subprogram entities. Set if a valid pragma Import or pragma
 --       Import_Function or pragma Import_Procedure applies to the subprogram,
@@ -5670,6 +5675,7 @@ package Einfo is
    --    Has_Recursive_Call
    --    Has_Yield_Aspect
    --    Ignore_SPARK_Mode_Pragmas
+   --    Implicit_Dispatching_Wrapper
    --    Is_Abstract_Subprogram               (non-generic case only)
    --    Is_Called                            (non-generic case only)
    --    Is_Class_Wide_Wrapper
@@ -6036,6 +6042,7 @@ package Einfo is
    --    Has_Nested_Subprogram
    --    Has_Yield_Aspect
    --    Ignore_SPARK_Mode_Pragmas
+   --    Implicit_Dispatching_Wrapper
    --    Is_Abstract_Subprogram               (non-generic case only)
    --    Is_Asynchronous
    --    Is_Called                            (non-generic case only)
