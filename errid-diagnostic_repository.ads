@@ -2185,7 +2185,7 @@ package Errid.Diagnostic_Repository is
         (Status      => Active,
          Human_Id    =>
            new String'("Call_Modified_Value_Overwritten_Warning"),
-         Switch      => gnatwm,
+         Switch      => gnatw_dot_o,
          Restriction => Not_A_Restriction_Id),
       GNAT0369         =>
         (Status      => Active,

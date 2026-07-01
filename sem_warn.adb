@@ -4804,6 +4804,7 @@ package body Sem_Warn is
      (Ent : Entity_Id;
       N   : Node_Id := Empty)
    is
+      LA   : Node_Id;
       P    : Node_Id;
       X    : Node_Id;
 
@@ -4878,68 +4879,71 @@ package body Sem_Warn is
                --  Case of assigned value never referenced
 
                if No (N) then
-                  declare
-                     LA : constant Node_Id := Last_Assignment (Ent);
+                  LA := Last_Assignment (Ent);
 
-                  begin
-                     --  Don't give this for OUT and IN OUT formals, since
-                     --  clearly caller may reference the assigned value. Also
-                     --  never give such warnings for internal variables. In
-                     --  either case, word the warning in a conditional way,
-                     --  because in the case of a component of a controlled
-                     --  type, the assigned value might be referenced in the
-                     --  Finalize operation, so we can't make a definitive
-                     --  statement that it's never referenced.
+                  --  Don't give this for OUT and IN OUT formals, since
+                  --  clearly caller may reference the assigned value. Also
+                  --  never give such warnings for internal variables. In
+                  --  either case, word the warning in a conditional way,
+                  --  because in the case of a component of a controlled
+                  --  type, the assigned value might be referenced in the
+                  --  Finalize operation, so we can't make a definitive
+                  --  statement that it's never referenced.
 
-                     if Ekind (Ent) = E_Variable
-                       and then not Is_Internal_Name (Chars (Ent))
+                  if Ekind (Ent) = E_Variable
+                    and then not Is_Internal_Name (Chars (Ent))
+                  then
+                     --  Give appropriate message, distinguishing between
+                     --  assignment statements and out parameters.
+
+                     if Nkind (Parent (LA))
+                        in N_Parameter_Association | N_Procedure_Call_Statement
                      then
-                        --  Give appropriate message, distinguishing between
-                        --  assignment statements and out parameters.
-
-                        if Nkind (Parent (LA)) in N_Parameter_Association
-                                                | N_Procedure_Call_Statement
-                        then
-                           if Warn_On_All_Unread_Out_Parameters then
-                              Error_Msg_NE
-                                ("?.o?& modified by call, but value might not "
-                                 & "be referenced", LA, Ent, GNAT0375);
-                           end if;
-                        else
-                           Error_Msg_NE -- CODEFIX
-                             ("?m?possibly useless assignment to&, value "
-                              & "might not be referenced!",
-                              LA, Ent, GNAT0367);
+                        if Warn_On_All_Unread_Out_Parameters then
+                           Error_Msg_NE
+                             ("?.o?& modified by call, but value might not "
+                              & "be referenced",
+                              LA,
+                              Ent,
+                              GNAT0375);
                         end if;
+                     else
+                        Error_Msg_NE -- CODEFIX
+                          ("?m?possibly useless assignment to&, value "
+                           & "might not be referenced!",
+                           LA,
+                           Ent,
+                           GNAT0367);
                      end if;
-                  end;
+                  end if;
 
                --  Case of assigned value overwritten
 
                else
-                  declare
-                     LA : constant Node_Id := Last_Assignment (Ent);
+                  LA := Last_Assignment (Ent);
 
-                  begin
-                     Error_Msg_Sloc := Sloc (N);
+                  Error_Msg_Sloc := Sloc (N);
 
-                     --  Give appropriate message, distinguishing between
-                     --  assignment statements and out parameters.
+                  --  Give appropriate message, distinguishing between
+                  --  assignment statements and out parameters.
 
-                     if Nkind (Parent (LA)) in N_Procedure_Call_Statement
-                                             | N_Parameter_Association
-                     then
-                        if Warn_On_All_Unread_Out_Parameters then
-                           Error_Msg_NE
-                            ("?m?& modified by call, but value overwritten #!",
-                             LA, Ent, GNAT0368);
-                        end if;
-                     else
-                        Error_Msg_NE -- CODEFIX
-                          ("?m?useless assignment to&, value overwritten #!",
-                           LA, Ent, GNAT0369);
+                  if Nkind (Parent (LA))
+                     in N_Procedure_Call_Statement | N_Parameter_Association
+                  then
+                     if Warn_On_All_Unread_Out_Parameters then
+                        Error_Msg_NE
+                          ("?.o?& modified by call, but value overwritten #!",
+                           LA,
+                           Ent,
+                           GNAT0368);
                      end if;
-                  end;
+                  else
+                     Error_Msg_NE -- CODEFIX
+                       ("?m?useless assignment to&, value overwritten #!",
+                        LA,
+                        Ent,
+                        GNAT0369);
+                  end if;
                end if;
 
                --  Clear last assignment indication and we are done

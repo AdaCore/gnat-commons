@@ -162,7 +162,7 @@ package Errid.Switch_Repository is
          Documentation_Url => null,
          Diagnostics       =>
            new Diagnostic_Id_Array'(
-             GNAT0366, GNAT0367, GNAT0368, GNAT0369)),
+             GNAT0366, GNAT0367, GNAT0369)),
       gnatwo             =>
         (Human_Id          => new String'("Address_Clause_Overlay_Warnings"),
          Status            => Active,
@@ -386,7 +386,7 @@ package Errid.Switch_Repository is
          Description       => null,
          Documentation_Url => null,
          Diagnostics       =>
-           new Diagnostic_Id_Array'(1 => GNAT0375)),
+           new Diagnostic_Id_Array'(GNAT0368, GNAT0375)),
       gnatw_dot_p        =>
         (Human_Id          => new String'("Warn_On_Parameter_Order"),
          Status            => Active,
