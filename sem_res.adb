@@ -13142,6 +13142,9 @@ package body Sem_Res is
                  Make_Op_Add (Loc,
                    Left_Opnd  => New_Copy_Tree (Low_Bound),
                    Right_Opnd => Make_Integer_Literal (Loc, Length - 1));
+               if Length > 0 then
+                  High_Bound := Convert_To (Index_Type, High_Bound);
+               end if;
 
             else
                High_Bound :=
@@ -13162,24 +13165,9 @@ package body Sem_Res is
                          Make_Integer_Literal (Loc, Length - 1))));
             end if;
 
-            if Length > 0
-              and then Nkind (Low_Bound) not in N_Raise_xxx_Error
-            then
-               Insert_Action (N,
-                 Make_Raise_Constraint_Error (Loc,
-                   Condition =>
-                     Make_Op_Gt (Loc,
-                       Left_Opnd  => High_Bound,
-                       Right_Opnd =>
-                         New_Copy_Tree (Type_High_Bound (Index_Type))),
-                   Reason    => CE_Range_Check_Failed));
-            end if;
-
             Index_Subtype :=
               Create_Itype (Subtype_Kind (Ekind (Index_Type)), N);
-            Drange :=
-              Make_Range (Loc,
-                New_Copy_Tree (Low_Bound), Duplicate_Subexpr (High_Bound));
+            Drange := Make_Range (Loc, New_Copy_Tree (Low_Bound), High_Bound);
             Set_Scalar_Range (Index_Subtype, Drange);
             Set_Parent (Drange, N);
             Analyze_And_Resolve (Drange, Index_Type);
