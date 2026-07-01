@@ -1535,7 +1535,8 @@ package body Sem_Ch7 is
                      Comp_Typ := Etype (Comp_Id);
 
                      if Needs_Construction (Comp_Typ)
-                       and then not Has_Parameterless_Constructor (Comp_Typ)
+                       and then not
+                         Has_Available_Parameterless_Constructor (Comp_Typ)
                        and then No (Expression (Comp_Decl))
                      then
                         Error_Msg_NE

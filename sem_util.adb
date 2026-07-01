@@ -12555,7 +12555,7 @@ package body Sem_Util is
      (Typ : Entity_Id; Allow_Removed : Boolean := False) return Boolean
    is
       function Find_Explicit_Constructor
-      is new Find_Matching_Constructor (Comes_From_Source);
+        is new Find_Matching_Constructor (Comes_From_Source);
    begin
       return Present (Find_Explicit_Constructor (Typ, Allow_Removed));
    end Has_Explicit_Constructor;
@@ -13126,18 +13126,33 @@ package body Sem_Util is
         Is_Ignored (N) and then not GNATprove_Mode and then not CodePeer_Mode;
    end Is_Ignored_In_Codegen;
 
-   -----------------------------------
-   -- Has_Parameterless_Constructor --
-   -----------------------------------
+   ---------------------------------------------
+   -- Has_Available_Parameterless_Constructor --
+   ---------------------------------------------
 
-   function Has_Parameterless_Constructor
-     (Typ : Entity_Id; Allow_Removed : Boolean := False) return Boolean
-   is
-      function Find_Default_Constructor
-        is new Find_Matching_Constructor (Is_Parameterless_Constructor);
+   function Has_Available_Parameterless_Constructor
+     (Typ : Entity_Id) return Boolean is
    begin
-      return Present (Find_Default_Constructor (Typ, Allow_Removed));
-   end Has_Parameterless_Constructor;
+      if Has_Parameterless_Constructor (Typ) then
+         return True;
+
+      --  Typ has an explicit constructor but no parameterless one, so no
+      --  implicit parameterless constructor is provided for it.
+
+      elsif Has_Explicit_Constructor (Typ) then
+         return False;
+
+      --  Typ declares no constructor; however, if it is a derived type and
+      --  its parent type has a parameterless constructor, then Typ will have
+      --  an implicit parameteless constructor.
+
+      elsif Is_Derived_Type (Typ) then
+         return Has_Available_Parameterless_Constructor (Etype (Typ));
+
+      else
+         return False;
+      end if;
+   end Has_Available_Parameterless_Constructor;
 
    ---------------------------------
    -- Side_Effect_Free_Statements --

@@ -807,6 +807,13 @@ package Exp_Util is
    function Has_Access_Constraint (E : Entity_Id) return Boolean;
    --  Given object or type E, determine if a discriminant is of an access type
 
+   function Has_Parameterless_Constructor
+     (Typ : Entity_Id; Allow_Removed : Boolean := False) return Boolean;
+   --  Determine whether Typ has a constructor with only one formal parameter.
+   --  If Allow_Removed is true, then also abstract constructors are considered
+   --  valid during the search. This predicate relies on the code expansion to
+   --  identify implicit parameterless expanded constructors.
+
    function Has_Tag_Of_Type (Exp : Node_Id) return Boolean;
    --  Return True if expression Exp of a tagged type is known to statically
    --  have the tag of this tagged type as specified by RM 3.9(19-25).

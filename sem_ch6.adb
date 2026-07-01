@@ -5345,7 +5345,8 @@ package body Sem_Ch6 is
 
                   if Chars (Comp_Id) /= Name_uParent
                     and then Is_Record_Type (Comp_Typ)
-                    and then not Has_Parameterless_Constructor (Comp_Typ)
+                    and then not
+                      Has_Available_Parameterless_Constructor (Comp_Typ)
                     and then not Is_Fully_Initialized_Type (Comp_Typ)
                     and then No (Expression (Comp_Decl))
                   then
@@ -5453,7 +5454,8 @@ package body Sem_Ch6 is
                     and then Is_Derived_Type (Prefix_E)
                     and then Needs_Construction (Etype (Prefix_E))
                     and then
-                      not Has_Parameterless_Constructor (Etype (Prefix_E))
+                      not Has_Available_Parameterless_Constructor
+                            (Etype (Prefix_E))
                     and then No (Find_Aspect (Designator, Aspect_Super))
                   then
                      Error_Msg_Name_1 := Name_Super;

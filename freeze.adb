@@ -5091,6 +5091,11 @@ package body Freeze is
          --  variants referenceed by the Variant_Part VP are frozen. This is
          --  a recursive routine to deal with nested variants.
 
+         function Has_Explicit_Non_Copy_Constructor
+           (Typ : Entity_Id) return Boolean;
+         --  Determine whether Typ has some user-defined parameterless or
+         --  parametric constructor.
+
          procedure Warn_If_Implicitly_Inherited_Aspects (Tag_Typ : Entity_Id);
          --  Report a warning for Tag_Typ when it implicitly inherits the
          --  First_Controlling_Parameter aspect but does not explicitly
@@ -5173,6 +5178,25 @@ package body Freeze is
                Next_Non_Pragma (Variant);
             end loop;
          end Freeze_Choices_In_Variant_Part;
+
+         ---------------------------------------
+         -- Has_Explicit_Non_Copy_Constructor --
+         ---------------------------------------
+
+         function Has_Explicit_Non_Copy_Constructor
+           (Typ : Entity_Id) return Boolean
+         is
+            function Is_Explicit_Non_Copy_Constructor
+              (E : Entity_Id) return Boolean
+              is (Comes_From_Source (E) and then not Is_Copy_Constructor (E));
+
+            function Find_Explicit_Non_Copy_Constructor
+              is new Find_Matching_Constructor
+                       (Is_Explicit_Non_Copy_Constructor);
+         begin
+            return Present (Find_Explicit_Non_Copy_Constructor (Typ,
+                              Allow_Removed => True));
+         end Has_Explicit_Non_Copy_Constructor;
 
          ------------------------------------------
          -- Warn_If_Implicitly_Inherited_Aspects --
@@ -6145,6 +6169,60 @@ package body Freeze is
 
          if Is_Tagged_Type (Rec) then
             Warn_If_Implicitly_Inherited_Aspects (Rec);
+         end if;
+
+         --  For by-constructor types, check if at least one constructor will
+         --  be available to initialize objects of this type.
+
+         if Ekind (Rec) = E_Record_Type
+           and then Comes_From_Source (Rec)
+           and then Needs_Construction (Rec)
+           and then not Is_Abstract_Type (Rec)
+           and then not Has_Explicit_Non_Copy_Constructor (Rec)
+         then
+            if not Has_Available_Parameterless_Constructor (Rec) then
+               Error_Msg_N
+                 ("needs a constructor to initialize its components", Rec);
+
+            --  Rec is a derived record type, its parent has a parameterless
+            --  constructor, and the expander will create an implicit
+            --  parameterless constructor. Check if all its components can
+            --  be initialized.
+
+            else pragma Assert (Is_Derived_Type (Rec));
+               declare
+                  Comp         : Entity_Id := First_Component (Rec);
+                  Comp_Typ     : Entity_Id;
+                  Report_Error : Boolean := False;
+
+               begin
+                  while Present (Comp) loop
+                     Comp_Typ := Etype (Comp);
+
+                     if Comes_From_Source (Comp)
+                       and then Original_Record_Component (Comp) = Comp
+                       and then No (Expression (Parent (Comp)))
+                       and then not Is_Fully_Initialized_Type (Comp_Typ)
+                       and then not
+                         (Needs_Construction (Comp_Typ)
+                            and then
+                              Has_Available_Parameterless_Constructor
+                                (Comp_Typ))
+                     then
+                        Report_Error := True;
+                        exit;
+                     end if;
+
+                     Next_Component (Comp);
+                  end loop;
+
+                  if Report_Error then
+                     Error_Msg_N
+                       ("explicit initialization or constructor required "
+                        & "to initialize its components", Rec);
+                  end if;
+               end;
+            end if;
          end if;
       end Freeze_Record_Type;
 

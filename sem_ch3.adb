@@ -5427,6 +5427,25 @@ package body Sem_Ch3 is
          Set_Declared_In_Private_Part (Id, In_Private_Part (Scope (Id)));
       end if;
 
+      --  For by-constructor type objects without explicit initialization,
+      --  check if the parameterless constructor will be available.
+
+      declare
+         Obj_Typ : constant Entity_Id := Base_Type (Etype (Id));
+
+      begin
+         if Comes_From_Source (N)
+           and then No (E)
+           and then Ekind (Id) = E_Variable
+           and then not Is_Imported (Id)
+           and then Needs_Construction (Obj_Typ)
+           and then not Has_Available_Parameterless_Constructor (Obj_Typ)
+         then
+            Error_Msg_NE
+              ("no parameterless constructor for&", Id, Obj_Typ);
+         end if;
+      end;
+
    <<Leave>>
       --  Initialize the refined state of a variable here because this is a
       --  common destination for legal and illegal object declarations.

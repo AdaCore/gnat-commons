@@ -1543,11 +1543,11 @@ package Sem_Util is
    function Has_Non_Null_Statements (L : List_Id) return Boolean;
    --  Return True if L has non-null statements
 
-   function Has_Parameterless_Constructor
-     (Typ : Entity_Id; Allow_Removed : Boolean := False) return Boolean;
-   --  Determine whether Typ has a constructor with only one formal parameter.
-   --  If Allow_Removed is true, then also abstract constructors are considered
-   --  valid during the search.
+   function Has_Available_Parameterless_Constructor
+     (Typ : Entity_Id) return Boolean;
+   --  Determine whether Typ has, or will have, a parameterless constructor.
+   --  Unlike Has_Parameterless_Constructor, with derived types this predicate
+   --  is reliable under -gnatc mode (no expansion).
 
    function Side_Effect_Free_Statements (L : List_Id) return Boolean;
    --  Return True if L has no statements with side effects

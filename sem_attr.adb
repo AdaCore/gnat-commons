@@ -5584,7 +5584,7 @@ package body Sem_Attr is
 
          if No (Exprs) then
             if not Needs_Construction (Entity (P))
-              or else not Has_Parameterless_Constructor (Entity (P))
+              or else not Has_Available_Parameterless_Constructor (Entity (P))
             then
                Error_Msg_NE
                  ("no parameterless constructor for&", N, Entity (P));
