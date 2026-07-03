@@ -121,11 +121,12 @@ GNAT C/C++ for Cross Platforms
 
 .. _Supported_CXX_Version:
 
-Supported C++ Version
----------------------
+Supported C/C++ Version
+-----------------------
 
 Unless explicitly documented otherwise for a given platform, the most
-recent version of C++ supported by GNAT is C++-17.
+recent version of C supported by GNAT is C18, and the most recent
+version of C++ supported by GNAT is C++20.
 
 .. _mixed_language_programming_gnatpro:
 
