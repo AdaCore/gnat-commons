@@ -133,17 +133,21 @@ Related Information
 For further information about Ada and related tools, please refer to the
 following documents:
 
-* :title:`Ada 95 Reference Manual`, :title:`Ada 2005 Reference Manual`, and
-  :title:`Ada 2012 Reference Manual`, which contain reference
-  material for the several revisions of the Ada language standard.
+* :title:`Ada 95 Reference Manual`, :title:`Ada 2005 Reference Manual`,
+  :title:`Ada 2012 Reference Manual`, and :title:`Ada 2022 Reference Manual`,
+  which contain reference material for the several revisions of the Ada
+  language standard.
 
 * :title:`GNAT Reference_Manual`, which contains all reference material for the GNAT
   implementation of Ada.
 
-* :title:`Using GNAT Studio`, which describes the GNAT Studio
+* :title:`GNAT Studio User's Guide`, which describes the GNAT Studio
   Integrated Development Environment.
 
-* :title:`GNAT Programming Studio Tutorial`, which introduces the
+* :title:`Ada & Spark extension for VS Code User's Guide`,
+  which describes how to use GNAT with VS Code.
+
+* :title:`GNAT Studio Tutorial`, which introduces the
   main GNAT Studio features through examples.
 
 * :title:`Debugging with GDB`,
