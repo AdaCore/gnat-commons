@@ -120,7 +120,7 @@ Note: The runtime defines a ``Minimum_Stack_Size`` in ``System.Parameters``.
 If the tasks stack size configured with ``Storage_Size`` is smaller than the
 value defined in ``Minimum_Stack_Size`` the runtime will use the minimum stack
 size instead.
-On cross targets the minimum size is defined in a function. It's value depends
+On cross targets the minimum size is defined in a function. Its value depends
 on the underlying operating system. On bare-metal targets the minimum size is
 defined as a constant. The value aims to be the functional minimum to run an
 empty task without a stack overflow. If there is a need to lower this value the
