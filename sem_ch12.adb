@@ -5131,10 +5131,17 @@ package body Sem_Ch12 is
          Error_Msg_NE
            ("& is hidden within declaration of instance", Gen_Id, Gen_Unit);
 
+      --  Name of the declared package should not be the prefix of the
+      --  generic being instantiated as it hides the prefix.
+      --
+      --  Avoid this check if the declaration is inside a generic instance that
+      --  has been instantiated and the prefix has been changed.
+
       elsif Nkind (Gen_Id) = N_Expanded_Name
         and then Is_Child_Unit (Gen_Unit)
         and then Nkind (Prefix (Gen_Id)) = N_Identifier
         and then Chars (Act_Decl_Id) = Chars (Prefix (Gen_Id))
+        and then Comes_From_Source (Gen_Id)
       then
          Error_Msg_N
            ("& is hidden within declaration of instance", Prefix (Gen_Id));
