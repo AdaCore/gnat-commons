@@ -604,7 +604,7 @@ features. This section documents these switches.
      --  exchange (see the GCC manual for more information). If the flag is
      --  False, then the back-end doesn't provide this support. Note this flag is
      --  set to True only if the target supports all atomic primitives up to 64
-     --  bits. ??? To be modified.
+     --  bits.
 
      Support_Composite_Assign : Boolean;
      --  The assignment of composite objects other than small records and
