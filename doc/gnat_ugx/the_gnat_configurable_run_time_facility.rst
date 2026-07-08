@@ -411,88 +411,159 @@ The private part of the ``System`` package defines a number of Boolean
 configuration switches, which control the support of specific language
 features. This section documents these switches.
 
+  .. index:: Configuration_Pragmas
+  .. index:: Restrictions (configuration parameter)
+  .. index:: Run_Time_Name (configuration parameter)
+  .. index:: Executable_Extension (configuration parameter)
   .. index:: Backend_Divide_Checks (configuration parameter)
   .. index:: Backend_Overflow_Checks (configuration parameter)
-  .. index:: Command_Line_Args (configuration parameter)
+  .. index:: Back-End zero cost exceptions
+  .. index:: Back-End longjmp/setjmp exception
+  .. index:: ZCX_By_Default (configuration parameter)
   .. index:: Configurable_Run_Time (configuration parameter)
-  .. index:: Denorm (configuration parameter)
-  .. index:: Duration_32_Bits (configuration parameter)
-  .. index:: Exit_Status_Supported (configuration parameter)
-  .. index:: Machine_Overflows (configuration parameter)
-  .. index:: Machine_Rounds (configuration parameter)
+  .. index:: Suppress_Standard_Library (configuration parameter)
   .. index:: Preallocated_Stacks (configuration parameter)
-  .. index:: Signed_Zeros (configuration parameter)
-  .. index:: Stack_Check_Default (configuration parameter)
-  .. index:: Stack_Check_Probes (configuration parameter)
-  .. index:: Stack_Check_Limits (configuration parameter)
+  .. index:: Duration_32_Bits (configuration parameter)
+  .. index:: Atomic_Sync_Default (configuration parameter)
   .. index:: Support_Aggregates (configuration parameter)
   .. index:: Support_Atomic_Primitives (configuration parameter)
   .. index:: Support_Composite_Assign (configuration parameter)
   .. index:: Support_Composite_Compare (configuration parameter)
   .. index:: Support_Long_Shifts (configuration parameter)
+  .. index:: Support_Nondefault_SSO (configuration parameter)
   .. index:: Always_Compatible_Rep (configuration parameter)
-  .. index:: Suppress_Standard_Library (configuration parameter)
+  .. index:: Stack_Check_Probes (configuration parameter)
+  .. index:: Stack_Check_Limits (configuration parameter)
+  .. index:: Stack_Check_Default (configuration parameter)
+  .. index:: Command_Line_Args (configuration parameter)
+  .. index:: Exit_Status_Supported (configuration parameter)
   .. index:: Use_Ada_Main_Program_Name (configuration parameter)
-  .. index:: Front-End longjmp/setjmp exceptions
-  .. index:: Back-End zero cost exceptions
-  .. index:: ZCX_By_Default (configuration parameter)
+  .. index:: Denorm (configuration parameter)
+  .. index:: Machine_Rounds (configuration parameter)
+  .. index:: Machine_Overflows (configuration parameter)
+  .. index:: Signed_Zeros_On (configuration parameter)
 
 .. code-block:: ada
 
-     ------------------------------------
-     -- Run-Time Library Configuration --
-     ------------------------------------
 
-     --  In configurable run-time mode, the system run-time may not support
-     --  the full Ada language. The effect of setting this switch is to let
-     --  the compiler know that it is not surprising (i.e. the system is not
-     --  misconfigured) if run-time library units or entities within units are
-     --  not present in the run-time.
+     ---------------------------
+     -- Configuration Pragmas --
+     ---------------------------
 
-     Configurable_Run_Time : Boolean;
-     --  Indicates that the system.ads file is for a configurable run-time
-     --
-     --  This has some specific effects as follows
-     --
-     --    The binder generates the gnat_argc/argv/envp variables in the
-     --    binder file instead of being imported from the run-time library.
-     --    If Command_Line_Args is set to False, then the
-     --    generation of these variables is suppressed completely.
-     --
-     --    The binder generates the gnat_exit_status variable in the binder
-     --    file instead of being imported from the run-time library. If
-     --    Exit_Status_Supported is set to False, then the
-     --    generation of this variable is suppressed entirely.
-     --
-     --    The routine __gnat_break_start is defined within the binder file
-     --    instead of being imported from the run-time library.
-     --
-     --    The variable __gnat_exit_status is generated within the binder file
-     --    instead of being imported from the run-time library.
+     --  The following switches get set if the corresponding configuration
+     --  pragma is scanned from the source of system.ads. No other pragmas
+     --  are permitted to appear at the start of the system.ads source file.
 
-     Suppress_Standard_Library : Boolean;
-     --  If this flag is True, then the standard library is not included by
-     --  default in the executable (see unit System.Standard_Library in file
-     --  s-stalib.ads for details of what this includes). This is for example
-     --  set True for the zero foot print case, where these files should not
-     --  be included by default.
-     --
-     --  This flag has some other related effects:
-     --
-     --    The generation of global variables in the bind file is suppressed,
-     --    with the exception of the priority of the environment task, which
-     --    is needed by the Ravenscar run-time.
-     --
-     --    The calls to __gnat_initialize and __gnat_finalize are omitted
-     --
-     --    All finalization and initialization (controlled types) is omitted
+     --  If a pragma Discard_Names appears, then Opt.Global_Discard_Names is
+     --  set to True to indicate that all units must be compiled in this mode.
 
-     Preallocated_Stacks : Boolean;
-     --  If this flag is True, then the expander preallocates all task stacks
-     --  at compile time. If the flag is False, then task stacks are not pre-
-     --  allocated, and task stack allocation is the responsibility of the
-     --  run-time (which typically delegates the task to the underlying
-     --  operating system environment).
+     --  If a pragma Locking_Policy appears, then Opt.Locking_Policy is set
+     --  to the first character of the policy name, and Opt.Locking_Policy_Sloc
+     --  is set to System_Location.
+
+     --  If a pragma Normalize_Scalars appears, then Opt.Normalize_Scalars
+     --  is set True, as well as Opt.Init_Or_Norm_Scalars.
+
+     --  If a pragma Queuing_Policy appears, then Opt.Queuing_Policy is set
+     --  to the first character of the policy name, and Opt.Queuing_Policy_Sloc
+     --  is set to System_Location.
+
+     --  If a pragma Task_Dispatching_Policy appears, then the flag
+     --  Opt.Task_Dispatching_Policy is set to the first character of the
+     --  policy name, and Opt.Task_Dispatching_Policy_Sloc is set to
+     --  System_Location.
+
+     --  If a pragma Detect_Blocking appears, then the flag Opt.Detect_Blocking
+     --  is set to True.
+
+     --  If a pragma Suppress_Exception_Locations appears, then the flag
+     --  Opt.Exception_Locations_Suppressed is set to True.
+
+     --  If a pragma Profile with a valid profile argument appears, then
+     --  the appropriate restrictions and policy flags are set.
+
+     --  pragma Style_Checks is allowed with "On" or "Off" as an argument, in
+     --  order to make the conditions on pragma Restrictions documented in the
+     --  next paragraph easier to manage.
+
+     --  The only other pragma allowed is a pragma Restrictions that specifies
+     --  a restriction that will be imposed on all units in the partition. Note
+     --  that in this context, only one restriction can be specified in a single
+     --  pragma, and the pragma must appear on its own on a single source line.
+
+     --  If package System contains exactly the line "type Address is private;"
+     --  then the flag Opt.Address_Is_Private is set True, otherwise this flag
+     --  is set False.
+
+     Restrictions_On_Target : Restrictions_Info := No_Restrictions;
+     --  Records restrictions specified by system.ads. Only the Set and Value
+     --  members are modified. The Violated and Count fields are never modified.
+     --  Note that entries can be set either by a pragma Restrictions or by
+     --  a pragma Profile.
+
+     -------------------
+     -- Run Time Name --
+     -------------------
+
+     --  This parameter should be regarded as read only by all clients of
+     --  of package. The only way they get modified is by calling the
+     --  Get_Target_Parameters routine which reads the values from a provided
+     --  text buffer containing the source of the system package.
+
+     --  The corresponding string constant is placed immediately at the start
+     --  of the private part of system.ads if is present, e.g. in the form:
+
+     --    Run_Time_Name : constant String := "Zero Footprint Run Time";
+
+     --  the corresponding messages will look something like
+
+     --    xxx not supported (Zero Footprint Run Time)
+
+     Run_Time_Name_On_Target : Name_Id := No_Name;
+     --  Set to appropriate names table entry Id value if a Run_Time_Name
+     --  string constant is defined in system.ads. This name is used only
+     --  for the configurable run-time case, and is used to parameterize
+     --  messages that complain about non-supported run-time features.
+     --  The name should contain only letters A-Z, digits 1-9, spaces,
+     --  and underscores.
+
+     --------------------------
+     -- Executable Extension --
+     --------------------------
+
+     Executable_Extension_On_Target : Name_Id := No_Name;
+     --  Executable extension on the target. This name is useful for setting
+     --  the executable extension in a dynamic way, e.g. depending on the
+     --  run time used, rather than using a configure-time macro as done by
+     --  Get_Target_Executable_Suffix. If not set (No_Name), instead use
+     --  System.OS_Lib.Get_Target_Executable_Suffix.
+
+     -----------------------
+     -- Target Parameters --
+     -----------------------
+
+     --  The following parameters correspond to the variables defined in the
+     --  private part of System (without the terminating _On_Target). Note
+     --  that it is required that all parameters defined here be specified
+     --  in the target specific version of system.ads. Thus, to add a new
+     --  parameter, add it to all system*.ads files. (There is a defaulting
+     --  mechanism, but we don't normally take advantage of it, as explained
+     --  below.)
+
+     --  The default values here are used if no value is found in system.ads.
+     --  This should normally happen if the special version of system.ads used
+     --  by the compiler itself is in use or if the value is only relevant to a
+     --  particular target. The default values are suitable for use in normal
+     --  environments. This approach allows the possibility of new versions of
+     --  the compiler (possibly with new system parameters added) being used to
+     --  compile older versions of the compiler sources, as well as avoiding
+     --  duplicating values in all system-*.ads files for flags that are used on
+     --  a few platforms only.
+
+     --  All these parameters should be regarded as read only by all clients
+     --  of the package. The only way they get modified is by calling the
+     --  Get_Target_Parameters routine which reads the values from a provided
+     --  text buffer containing the source of the system package.
 
      -------------------------------
      -- Backend Arithmetic Checks --
@@ -504,12 +575,12 @@ features. This section documents these switches.
      --  end will generate the required checks (or that the checks are
      --  automatically performed by the hardware in an appropriate form).
 
-     Backend_Divide_Checks : Boolean;
+     Backend_Divide_Checks_On_Target : Boolean := False;
      --  Set True if the back end generates divide checks, or if the hardware
      --  checks automatically. Set False if the front end must generate the
      --  required tests using explicit expanded code.
 
-     Backend_Overflow_Checks : Boolean;
+     Backend_Overflow_Checks_On_Target : Boolean := False;
      --  Set True if the back end generates arithmetic overflow checks, or if
      --  the hardware checks automatically. Set False if the front end must
      --  generate the required tests using explicit expanded code.
@@ -518,22 +589,7 @@ features. This section documents these switches.
      -- Control of Exception Handling --
      -----------------------------------
 
-     --  GNAT implements three methods of implementing exceptions:
-
-     --    Front-End Longjmp/Setjmp Exceptions
-
-     --      This approach uses longjmp/setjmp to handle exceptions. It
-     --      uses less storage, and can often propagate exceptions faster,
-     --      at the expense of (sometimes considerable) overhead in setting
-     --      up an exception handler.
-
-     --      The generation of the setjmp and longjmp calls is handled by
-     --      the front end of the compiler (this includes gigi in the case
-     --      of the standard GCC back end). It does not use any back end
-     --      support (such as the GCC3 exception handling mechanism). When
-     --      this approach is used, the compiler generates special exception
-     --      handlers for handling cleanups (AT-END actions) when an exception
-     --      is raised.
+     --  GNAT provides two methods of implementing exceptions:
 
      --    Back-End Zero Cost Exceptions
 
@@ -559,14 +615,61 @@ features. This section documents these switches.
 
      --    Control of Available Methods and Defaults
 
-     --      The following switches specify whether we're using a front-end or a
-     --      back-end mechanism and whether this is a zero-cost or a sjlj scheme.
+     --      The following switch specifies whether this is a zero-cost or a sjlj
+     --      scheme.
 
-     --      The per-switch default values correspond to the default value of
+     --      The default value corresponds to the default value of
      --      Opt.Exception_Mechanism.
 
-     ZCX_By_Default : Boolean;
+     ZCX_By_Default_On_Target : Boolean := False;
      --  Indicates if zero cost scheme for exceptions
+
+     ------------------------------------
+     -- Run-Time Library Configuration --
+     ------------------------------------
+
+     --  In configurable run-time mode, the system run-time may not support
+     --  the full Ada language. The effect of setting this switch is to let
+     --  the compiler know that it is not surprising (i.e. the system is not
+     --  misconfigured) if run-time library units or entities within units are
+     --  not present in the run-time.
+
+     Configurable_Run_Time_On_Target : Boolean := False;
+     --  Indicates that the system.ads file is for a configurable run-time
+     --
+     --  This has some specific effects as follows
+     --
+     --    The binder generates the gnat_argc/argv variables in the binder file
+     --    instead of being imported from the run-time library. If
+     --    Command_Line_Args_On_Target is set to False, then the generation of
+     --    these variables is suppressed completely.
+     --
+     --    The routine __gnat_break_start is defined within the binder file
+     --    instead of being imported from the run-time library.
+
+     Suppress_Standard_Library_On_Target : Boolean := False;
+     --  If this flag is True, then the standard library is not included by
+     --  default in the executable (see unit System.Standard_Library in file
+     --  s-stalib.ads for details of what this includes). This is for example
+     --  set True for the zero foot print case, where these files should not
+     --  be included by default.
+     --
+     --  This flag has some other related effects:
+     --
+     --    The generation of global variables in the bind file is suppressed,
+     --    with the exception of the priority of the environment task, which
+     --    is needed by the Ravenscar run-time.
+     --
+     --    The calls to __gnat_initialize and __gnat_finalize are omitted
+     --
+     --    All finalization and initialization (controlled types) is omitted
+
+     Preallocated_Stacks_On_Target : Boolean := False;
+     --  If this flag is True, then the expander preallocates all task stacks
+     --  at compile time. If the flag is False, then task stacks are not pre-
+     --  allocated, and task stack allocation is the responsibility of the
+     --  run-time (which typically delegates the task to the underlying
+     --  operating system environment).
 
      ---------------------
      -- Duration Format --
@@ -576,7 +679,7 @@ features. This section documents these switches.
      --  and small of 10**(-9) (i.e. it is a count in nanoseconds). This flag
      --  allows that standard format to be modified.
 
-     Duration_32_Bits : Boolean;
+     Duration_32_Bits_On_Target : Boolean := False;
      --  If True, then Duration is represented in 32 bits and the delta and
      --  small values are set to 20.0*(10**(-3)) (i.e. it is a count in units
      --  of 20 milliseconds).
@@ -591,22 +694,35 @@ features. This section documents these switches.
      --  used at the source level, and the corresponding flag is false, then an
      --  error message will be issued saying the feature is not supported.
 
-     Support_Aggregates : Boolean;
+     Atomic_Sync_Default_On_Target : Boolean := True;
+     --  Access to atomic variables requires memory barrier synchronization in
+     --  the general case to ensure proper behavior when such accesses are used
+     --  on a multiprocessor to synchronize tasks (e.g. by using spin locks).
+     --  The setting of this flag determines the default behavior. Normally this
+     --  is True, which will mean that appropriate synchronization instructions
+     --  are generated by default. If it is False, then the default will be that
+     --  these synchronization instructions are not generated. This may be a more
+     --  appropriate default in some cases, e.g. on embedded targets which do not
+     --  allow the possibility of multiprocessors. The default can be overridden
+     --  using pragmas Disable/Enable_Atomic_Synchronization and also by use of
+     --  the corresponding debug flags -gnatd.e and -gnatd.d.
+
+     Support_Aggregates_On_Target : Boolean := True;
      --  In the general case, the use of aggregates may generate calls
      --  to run-time routines in the C library, including memset, memcpy,
      --  memmove, and bcopy. This flag is set to True if these routines
      --  are available. If any of these routines is not available, then
      --  this flag is False, and the use of aggregates is not permitted.
 
-     Support_Atomic_Primitives : Boolean;
-     --  If this flag is True, then the back-end support GCC built-in atomic
-     --  operations for memory model such as atomic load or atomic compare
+     Support_Atomic_Primitives_On_Target : Boolean := False;
+     --  If this flag is True, then the back end supports GCC built-in atomic
+     --  operations for memory model, such as atomic load or atomic compare
      --  exchange (see the GCC manual for more information). If the flag is
-     --  False, then the back-end doesn't provide this support. Note this flag is
-     --  set to True only if the target supports all atomic primitives up to 64
-     --  bits.
+     --  False, then the back end doesn't provide this support. Note that this
+     --  flag is set to True only if the target supports all atomic primitives
+     --  up to 64 bits.
 
-     Support_Composite_Assign : Boolean;
+     Support_Composite_Assign_On_Target : Boolean := True;
      --  The assignment of composite objects other than small records and
      --  arrays whose size is 64-bits or less and is set by an explicit
      --  size clause may generate calls to memcpy, memmove, and bcopy.
@@ -614,23 +730,29 @@ features. This section documents these switches.
      --  is set to True. If any of these routines is not available, then
      --  the flag is set False, and composite assignments are not allowed.
 
-     Support_Composite_Compare : Boolean;
-     --  If this flag is True, then the back end supports bit-wise comparison
-     --  of composite objects for equality, either generating inline code or
-     --  calling appropriate (and available) run-time routines. If this flag
-     --  is False, then the back end does not provide this support, and the
-     --  front end uses component by component comparison for composites.
+     Support_Composite_Compare_On_Target : Boolean := True;
+     --  If this flag is True, then the back end supports byte-wise comparison
+     --  of arrays for equality operations and lexicographic comparison of 1-
+     --  dimensional arrays of bytes for ordering operations, either by means
+     --  of generating inline code or calling appropriate routines like memcmp.
+     --  If this flag is False, then the back end does not provide this support,
+     --  and the front end uses component by component comparison for arrays.
 
-     Support_Long_Shifts : Boolean;
+     Support_Long_Shifts_On_Target : Boolean := True;
      --  If True, the back end supports 64-bit shift operations. If False, then
      --  the source program may not contain explicit 64-bit shifts. In addition,
      --  the code generated for packed arrays will avoid the use of long shifts.
+
+     Support_Nondefault_SSO_On_Target : Boolean := True;
+     --  If True, the back end supports the non-default Scalar_Storage_Order
+     --  (i.e. allows non-confirming Scalar_Storage_Order attribute definition
+     --  clauses).
 
      --------------------
      -- Indirect Calls --
      --------------------
 
-     Always_Compatible_Rep : Boolean;
+     Always_Compatible_Rep_On_Target : Boolean := True;
      --  If True, the Can_Use_Internal_Rep flag (see Einfo) is set to False in
      --  all cases. This corresponds to the traditional code generation
      --  strategy. False allows the front end to choose a policy that partly or
@@ -640,7 +762,7 @@ features. This section documents these switches.
      -- Control of Stack Checking --
      -------------------------------
 
-     --  GNAT provides three methods of implementing exceptions:
+     --  GNAT provides three methods of implementing stack checking:
 
      --    GCC Probing Mechanism
 
@@ -678,41 +800,43 @@ features. This section documents these switches.
      --      overhead for doing the check. This is the fallback
      --      method if the above two are not supported.
 
-     Stack_Check_Probes : Boolean;
+     Stack_Check_Probes_On_Target : Boolean := False;
      --  Indicates if the GCC probing mechanism is used
 
-     Stack_Check_Limits : Boolean;
+     --  WARNING: There is a matching C declaration of this variable in fe.h
+
+     Stack_Check_Limits_On_Target : Boolean := False;
      --  Indicates if the GCC stack-limit mechanism is used
 
      --  Both flags cannot be simultaneously set to True. If neither
      --  is, the target independent fallback method is used.
 
-     Stack_Check_Default : Boolean;
+     --  WARNING: There is a matching C declaration of this variable in fe.h
+
+     Stack_Check_Default_On_Target : Boolean := False;
      --  Indicates if stack checking is on by default
 
      ----------------------------
      -- Command Line Arguments --
      ----------------------------
 
-     --  For most ports of GNAT, command line arguments are supported. The
-     --  following flag is set to False for targets that do not support
-     --  command line arguments (VxWorks and AAMP). Note that support of
-     --  command line arguments is not required on such targets (RM A.15(13)).
+     --  Command line arguments are supported on most targets. The following flag
+     --  is set to False for targets that do not support command line arguments
+     --  (i.e. VxWorks). Note that support for command line arguments is not
+     --  required on such targets (RM A.15(13)).
 
-     Command_Line_Args : Boolean;
-     --  Set False if no command line arguments on target. Note that if this
-     --  is False in with Configurable_Run_Time set to True, then
-     --  this causes suppression of generation of the argv/argc variables
-     --  used to record command line arguments.
+     Command_Line_Args_On_Target : Boolean := True;
+     --  Set False if no command line arguments on target. This will suppress
+     --  generation of references to the argv/argc variables used to record
+     --  command line arguments.
 
-     --  Similarly, most ports support the use of an exit status, but AAMP
-     --  is an exception (as allowed by RM A.15(18-20))
+     --  Similarly, most targets support the use of an exit status, but other
+     --  targets might not, as allowed by RM A.15(18-20).
 
-     Exit_Status_Supported : Boolean;
+     Exit_Status_Supported_On_Target : Boolean := True;
      --  Set False if returning of an exit status is not supported on target.
-     --  Note that if this False in with Configurable_Run_Time
-     --  set to True, then this causes suppression of the gnat_exit_status
-     --  variable used to record the exit status.
+     --  This will cause the binder to not generate a reference to the
+     --  gnat_exit_status run-time symbol.
 
      -----------------------
      -- Main Program Name --
@@ -725,7 +849,7 @@ features. This section documents these switches.
      --  name (just the name of the child if the main program is a child unit).
      --  In either case, this value can be overridden using -M name.
 
-     Use_Ada_Main_Program_Name : Boolean;
+     Use_Ada_Main_Program_Name_On_Target : Boolean := False;
      --  Set True to use the Ada main program name as the main name
 
      ----------------------------------------------
@@ -753,18 +877,19 @@ features. This section documents these switches.
      --  features may require a specific switch (e.g. -mieee on the Alpha)
      --  to be used to obtain full RM compliant support.
 
-     Denorm : Boolean;
+     Denorm_On_Target : Boolean := False;
      --  Set to False on targets that do not reliably support denormals
 
-     Machine_Rounds : Boolean;
+     Machine_Rounds_On_Target : Boolean := True;
      --  Set to False for targets where S'Machine_Rounds is False
 
-     Machine_Overflows : Boolean;
+     Machine_Overflows_On_Target : Boolean := False;
      --  Set to True for targets where S'Machine_Overflows is True
 
-     Signed_Zeros : Boolean;
-     --  Set to False on targets that do not reliably support signed zeros
+     --  WARNING: There is a matching C declaration of this variable in fe.h
 
+     Signed_Zeros_On_Target : Boolean := True;
+     --  Set to False on targets that do not reliably support signed zeros
 
 .. _Restricting_the_Set_of_Run-Time_Units:
 
