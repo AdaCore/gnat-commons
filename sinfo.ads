@@ -906,8 +906,7 @@ package Sinfo is
 
    --  Comes_From_Iterator
    --    Present in N_Object_Renaming_Declaration nodes. True if this node was
-   --    was constructed as part of the expansion of an iterator
-   --    specification.
+   --    was constructed as part of the expansion of an iterator specification.
 
    --  Compare_Type
    --    Present in N_Op_Compare nodes. Set during resolution to the type of
