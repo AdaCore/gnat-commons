@@ -3390,7 +3390,7 @@ package body Sem_Ch5 is
                --  In a generic context, analyze the original domain of
                --  iteration, for name capture.
 
-               if not Expander_Active then
+               if Inside_A_Generic then
                   Analyze (DS);
                end if;
 
