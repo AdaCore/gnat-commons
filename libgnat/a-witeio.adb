@@ -920,8 +920,19 @@ package body Ada.Wide_Text_IO is
       Standard_Out.Self              := Standard_Out;
       Standard_Out.WC_Method         := Default_WCEM;
 
-      FIO.Make_Unbuffered (AP (Standard_Out));
-      FIO.Make_Unbuffered (AP (Standard_Err));
+      --  In case stdout is a terminal, switch it to unbuffered mode. In all
+      --  other cases keep the default mode so that when stdout is redirected
+      --  to a pipe or a file, there is no performance penalty.
+
+      if System.CRTL.isatty (fileno (stdout)) = 1 then
+         FIO.Make_Unbuffered (AP (Standard_Out));
+      end if;
+
+      --  Likewise for stderr
+
+      if System.CRTL.isatty (fileno (stderr)) = 1 then
+         FIO.Make_Unbuffered (AP (Standard_Err));
+      end if;
    end Initialize_Standard_Files;
 
    -------------
@@ -1086,6 +1097,10 @@ package body Ada.Wide_Text_IO is
          --  behavior on windows for output of Wide_String to the console.
 
          Put (File, Wide_Character'Val (LM));
+
+         if File = Standard_Out or else File = Standard_Err then
+            Flush (File);
+         end if;
 
          File.Line := File.Line + 1;
 
