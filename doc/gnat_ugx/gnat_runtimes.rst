@@ -220,7 +220,7 @@ by contacting AdaCore sales. If a limited number of run-time units are
 used by your application it is possible to certify these units as part
 of your application. You can produce a run-time that contains only these
 run-time units by customizing a Light-based run-time as documented in
-:ref:`Customized_Bareboard_Run-Time_Libraries`
+:ref:`Support_For_Certified_Systems`.
 
 .. index:: -nostdlib switch
 

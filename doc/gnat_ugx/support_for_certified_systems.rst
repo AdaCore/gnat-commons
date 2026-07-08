@@ -32,7 +32,8 @@ in this chapter as the *Certifiable Profiles*:
 The Light Profile provides a flexible Ada subset that is supported by a
 certifiable Ada run-time. Depending on application requirements, this profile
 can be further restricted through the Restrictions pragma, with the application
-only including run-time code that is used by the application.
+only including run-time code that is used by the application. For a more
+detailed description of the Light profile see :ref:`Light_Run_Time`.
 
 The Light Profile run-times can also be customized directly to suit
 certification requirements: unneeded packages can be removed to allow for
@@ -47,7 +48,8 @@ access to these definitions.
 
 The Light-Tasking Profile expands the Light Profile to include Ravenscar
 tasking support, allowing users to make use concurrency in their certification
-applications.
+applications. For a more detailed description of the Light-Tasking profile
+see :ref:`Light_Tasking_Run_Time`.
 
 .. index:: Certifiable Profiles
 .. index:: Generic templates (permitted in Certifiable Profiles)
@@ -88,12 +90,7 @@ GNAT Pro contain a number of features especially useful for certified software:
 * With the ``-gnatD`` or ``-gnatG``
   options, the compiler generates a low-level version of the source program
   in an Ada-like format.
-
-  This serves as an intermediate form between the original source program and
-  the generated object code.  This intermediate representation may be used to
-  understand the assembly code and verify some of the origins of non-traceable
-  code. This expanded low-level generated code can also be used as the
-  reference point for run-time debugging.
+  See :ref:`Compiler-Generated_Calls_to_the_GNAT_Run-Time_Library`.
 
   .. index:: -gnatR (gcc)
 

@@ -1040,4 +1040,3 @@ run-time libraries.
 
 For details on how to customize the bareboard run-time libraries please refer
 to :ref:`Customized_Bareboard_Run-Time_Libraries`.
-
