@@ -42,6 +42,19 @@ package GNAT.CPP_Exceptions is
    --  Raise a C++ exception identified by Id. Associate Value with this
    --  occurrence. Id must refer to an exception that has the Cpp convention.
 
+   generic
+      type T is limited private;
+      with function Copy (Obj : T) return T;
+      with procedure Destructor (Obj : T);
+   procedure Raise_Exception (Id : Exception_Id; Value : T);
+   --  Raise a C++ exception identified by Id. Associate Value with
+   --  this occurrence. Id must refer to an exception that has the Cpp
+   --  convention.  Value may be of a limited type, so a Copy function
+   --  must be provided; the expectation is that a copy-constructor
+   --  will be named to initialize the object in the temporary storage
+   --  allocated for the exception occurrence, and that a destructor
+   --  will be named to deinitialize the object.
+
    function Get_Object_Address
      (X : Exception_Occurrence) return System.Address;
    --  Extract the address of the object associated with X. The

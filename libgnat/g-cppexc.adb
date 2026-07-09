@@ -100,6 +100,55 @@ package body GNAT.CPP_Exceptions is
       cxa_throw (Occ, Id_Data.Foreign_Data, System.Null_Address);
    end Raise_Cpp_Exception;
 
+   ---------------------
+   -- Raise_Exception --
+   ---------------------
+
+   procedure Raise_Exception (Id : Exception_Id; Value : T)
+   is
+      Id_Data : constant Exception_Data_Ptr := To_Exception_Data_Ptr (Id);
+      --  Get a non-private view on the exception
+
+      Occ : System.Address;
+      --  The occurrence to propagate
+
+      function cxa_allocate_exception (Size : size_t) return System.Address;
+      pragma Import (C, cxa_allocate_exception, "__cxa_allocate_exception");
+      --  The C++ function to allocate an occurrence
+
+      procedure cxa_throw (Obj, Tinfo, Dest : System.Address);
+      pragma Import (C, cxa_throw, "__cxa_throw");
+      pragma No_Return (cxa_throw);
+      --  The C++ function to raise an exception
+
+      type T_A is array (0 .. 0) of T;
+      --  The non-C++-imported type used to compute the size of T
+   begin
+      --  Check the exception was imported from C++
+
+      if Id_Data.Lang not in 'B' | 'C' then
+         raise Constraint_Error;
+      end if;
+
+      --  Allocate the C++ occurrence
+
+      Occ := cxa_allocate_exception (T_A'Size / System.Storage_Unit);
+
+      --  Set the object
+
+      declare
+         Adr : constant System.Address := Occ;
+         Obj : T := Copy (Value);
+         for Obj'Address use Adr;
+      begin
+         null;
+      end;
+
+      --  Throw the exception
+
+      cxa_throw (Occ, Id_Data.Foreign_Data, Destructor'Address);
+   end Raise_Exception;
+
    ------------------------
    -- Get_Object_Address --
    ------------------------

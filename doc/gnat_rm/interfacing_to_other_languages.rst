@@ -283,6 +283,16 @@ C++ standard type ``std::type_info``. Function ``To_Type_Info_Ptr``
 builds an opaque ``Type_Info_Ptr`` to reference a ``std::type_info``
 object at a given ``System.Address``.
 
+``GNAT.CPP_Exceptions`` generic procedures ``Raise_Exception`` and
+``Raise_Cpp_Exception`` and can be used to raise C++ exceptions. Only
+the former can be instantiated for limited types, such as records
+imported from C++. Instantiating it requires a copy function,
+presumably a C++-imported copy constructor, and both take as actuals
+the exception name's ``Identifier`` and the object to be raised as a
+C++ exception. It must also be given a destructor procedure as a
+generic parameter, and that will be recorded as the destructor to be
+used for the exception data object once the exception is handled,
+before its storage is released.
 
 .. _Interfacing_to_COBOL:
 
