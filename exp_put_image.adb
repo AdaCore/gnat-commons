@@ -1390,7 +1390,8 @@ package body Exp_Put_Image is
       --  Packages Ada.Strings.Buffer_Types and friends are not included
       --  in the compiler.
 
-      if not In_Predefined_Unit (Compilation_Unit)
+      if not In_Predefined_Unit (Cunit (Main_Unit))
+        and then not In_Predefined_Unit (Compilation_Unit)
         and then Tagged_Seen
         and then not No_Run_Time_Mode
       then
