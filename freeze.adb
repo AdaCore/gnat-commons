@@ -5872,22 +5872,12 @@ package body Freeze is
             while Present (Comp) loop
                Propagate_Concurrent_Flags (Rec, Etype (Comp));
 
-               --  Do not set Has_Controlled_Component on a class-wide
-               --  equivalent type. See Make_CW_Equivalent_Type.
+               --  Do not set Has_Controlled_Component on a CW equivalent type,
+               --  see Exp_Util.Make_CW_Equivalent_Type.
 
                if not Is_Class_Wide_Equivalent_Type (Rec)
-                 and then
-                   (Has_Controlled_Component (Etype (Comp))
-                     or else
-                       (Chars (Comp) /= Name_uParent
-                         and then Is_Controlled (Etype (Comp)))
-                     or else
-                       (Is_Protected_Type (Etype (Comp))
-                         and then
-                           Present (Corresponding_Record_Type (Etype (Comp)))
-                         and then
-                           Has_Controlled_Component
-                             (Corresponding_Record_Type (Etype (Comp)))))
+                 and then Chars (Comp) /= Name_uParent
+                 and then Needs_Finalization (Etype (Comp))
                then
                   Set_Has_Controlled_Component (Rec);
                   Final_Storage_Only :=
@@ -5931,7 +5921,7 @@ package body Freeze is
             --  For a type that is not directly controlled but has controlled
             --  components, Finalize_Storage_Only is set if all the controlled
             --  components are Finalize_Storage_Only. The same processing is
-            --  appled to Has_Relaxed_Finalization.
+            --  applied to Has_Relaxed_Finalization.
 
             if not Is_Controlled (Rec) and then Has_Controlled_Component (Rec)
             then
