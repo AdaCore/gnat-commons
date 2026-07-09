@@ -1497,9 +1497,11 @@ package body Ghost is
          Region_Level : constant Entity_Id :=
            Ghost_Config.Ghost_Mode_Assertion_Level;
       begin
-         --  This check is not applied for generic isntantiations
+         --  This check is not applied to the instance itself, nor to any
+         --  declaration produced by expanding a generic instantiation, since
+         --  the level relationships are those of the (legal) generic template.
 
-         if Is_Generic_Instance (Id) then
+         if Is_Generic_Instance (Id) or else In_Instance then
             return;
          end if;
 
