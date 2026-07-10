@@ -5046,7 +5046,7 @@ package body Freeze is
          --  Accumulates total Esize values of all elementary components. Used
          --  for processing of Implicit_Packing.
 
-         Final_Storage_Only : Boolean := True;
+         Final_Storage_Only : Boolean;
          --  Used to compute the Finalize_Storage_Only flag
 
          Placed_Component : Boolean := False;
@@ -5054,7 +5054,7 @@ package body Freeze is
          --  clause (used to warn about useless Bit_Order pragmas, and also
          --  to detect cases where Implicit_Packing may have an effect).
 
-         Relaxed_Finalization : Boolean := True;
+         Relaxed_Finalization : Boolean;
          --  Used to compute the Has_Relaxed_Finalization flag
 
          Sized_Component_Total_RM_Size : Uint := Uint_0;
@@ -5863,6 +5863,17 @@ package body Freeze is
          if Ekind (Rec) = E_Record_Type then
             if Present (Corresponding_Remote_Type (Rec)) then
                Freeze_And_Append (Corresponding_Remote_Type (Rec), N, Result);
+            end if;
+
+            --  Initialize Final_Storage_Only and Relaxed_Finalization from the
+            --  current state if we have inherited controlled components.
+
+            if Has_Controlled_Component (Rec) then
+               Final_Storage_Only := Finalize_Storage_Only (Rec);
+               Relaxed_Finalization := Has_Relaxed_Finalization (Rec);
+            else
+               Final_Storage_Only := True;
+               Relaxed_Finalization := True;
             end if;
 
             --  Check for tasks, protected and controlled components, unchecked
