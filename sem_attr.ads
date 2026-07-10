@@ -90,6 +90,15 @@ package Sem_Attr is
       --  Machine_Code to construct machine instructions. See documentation
       --  in package Machine_Code in file s-maccod.ads.
 
+      --------
+      -- At --
+      --------
+
+      Attribute_At => True,
+      --  This attribute can be applied to an expression to refer to a copy of
+      --  its value saved at a preceding label. This attribute can be thought
+      --  of as a generalization of the Old and Loop_Entry attributes.
+
       ---------
       -- Bit --
       ---------
