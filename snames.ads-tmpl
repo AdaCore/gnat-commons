@@ -1005,6 +1005,7 @@ package Snames is
    Name_Length                         : constant Name_Id := N + $;
    Name_Library_Level                  : constant Name_Id := N + $; -- GNAT
    Name_Loop_Entry                     : constant Name_Id := N + $; -- GNAT
+   Name_Loop_Index                     : constant Name_Id := N + $; -- GNAT
    Name_Machine_Emax                   : constant Name_Id := N + $;
    Name_Machine_Emin                   : constant Name_Id := N + $;
    Name_Machine_Mantissa               : constant Name_Id := N + $;
@@ -1547,6 +1548,7 @@ package Snames is
       Attribute_Length,
       Attribute_Library_Level,
       Attribute_Loop_Entry,
+      Attribute_Loop_Index,
       Attribute_Machine_Emax,
       Attribute_Machine_Emin,
       Attribute_Machine_Mantissa,

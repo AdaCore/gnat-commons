@@ -89,7 +89,7 @@ def get_lexer_tokens(tag_highlighting=False, project_support=False):
              r'Compose|Component_Size|Compiler_Version|Code_Address|Class|'
              r'Ceiling|Caller|Callable|Body_Version|Bit_Order|Bit_Position|'
              r'Bit|Base|Asm_Output|Asm_Input|Alignment|Aft|Adjacent|'
-             r'Address_Size|Address|Access|Abort_Signal|AST_Entry)',
+             r'Address_Size|Address|Access|Abort_Signal|AST_Entry|Loop_Index)',
              Name.Attribute),
             # All Ada2012 reserved words
             (r'(abort|abstract|abs|accept|access|aliased|all|and|array|at|'

@@ -312,6 +312,15 @@ package Sem_Attr is
       --  denotes the constant value of prefix S at the point of entry into the
       --  related loop. The type of the attribute is the type of the prefix.
 
+      ----------------
+      -- Loop_Index --
+      ----------------
+
+      Attribute_Loop_Index => True,
+      --  During the execution of the body of a loop with an array component
+      --  iterator, references to the Loop_Index attribute stand for the index
+      --  of the component of the array designated by the loop parameter.
+
       ------------------
       -- Machine_Size --
       ------------------

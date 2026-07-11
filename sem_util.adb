@@ -20298,12 +20298,13 @@ package body Sem_Util is
             =>
                return Etype (N) /= Standard_Void_Type;
 
-            --  Attributes references 'Loop_Entry, 'Old, 'Priority and 'Result
-            --  yield objects, even though they are not functions.
+            --  Attributes references 'Loop_Entry, 'Loop_Index, 'Old, 'Priority
+            --  and 'Result yield objects, even though they are not functions.
 
             when N_Attribute_Reference =>
                return
                  Attribute_Name (N) in Name_Loop_Entry
+                                     | Name_Loop_Index
                                      | Name_Old
                                      | Name_Priority
                                      | Name_Result

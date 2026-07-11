@@ -737,9 +737,9 @@ package body Accessibility is
             return Function_Call_Or_Allocator_Level (E);
 
          --  We could reach this point for two reasons. Either the expression
-         --  applies to a special attribute ('Loop_Entry, 'Result, or 'Old), or
-         --  we are looking at the access attributes directly ('Access,
-         --  'Address, or 'Unchecked_Access).
+         --  applies to a special attribute ('Loop_Entry, 'Loop_Index, 'Result,
+         --  or 'Old), or we are looking at the access attributes directly
+         --  ('Access, 'Address, or 'Unchecked_Access).
 
          when N_Attribute_Reference =>
             Pre := Original_Node (Prefix (E));
@@ -789,6 +789,7 @@ package body Accessibility is
             elsif Attribute_Name (E)
                     in Name_Old        |
                        Name_Loop_Entry |
+                       Name_Loop_Index |
                        Name_Result     |
                        Name_Super      |
                        Name_Tag        |

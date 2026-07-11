@@ -1795,7 +1795,7 @@ package body Ghost is
    function Is_Ghost_Attribute_Reference (N : Node_Id) return Boolean is
    begin
       return Nkind (N) = N_Attribute_Reference
-        and then Attribute_Name (N) = Name_Initialized;
+        and then Attribute_Name (N) in Name_Initialized | Name_Loop_Index;
    end Is_Ghost_Attribute_Reference;
 
    --------------------------

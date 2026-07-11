@@ -5690,6 +5690,10 @@ package body Exp_Attr is
       when Attribute_Loop_Entry =>
          Expand_Loop_Entry_Attribute (N);
 
+      when Attribute_Loop_Index =>
+         Error_Msg_N
+            ("expansion of attribute Loop_Index is not yet supported", N);
+
       when Attribute_At =>
          Error_Msg_N ("expansion of attribute At is not yet supported", N);
 

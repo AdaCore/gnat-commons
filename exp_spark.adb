@@ -1088,6 +1088,15 @@ package body Exp_SPARK is
             if In_Insignificant_Pragma (N) then
                return;
 
+            --  Likewise, do not process a reference in a prefix of attribute
+            --  Loop_Index.
+
+            elsif Nkind (Parent (N)) = N_Attribute_Reference
+              and then Attribute_Name (Parent (N)) = Name_Loop_Index
+              and then N = Prefix (Parent (N))
+            then
+               return;
+
             --  Instantiations and inlining of subprograms employ "prologues"
             --  which map actual to formal parameters by means of renamings.
             --  Replace a reference to a formal by the corresponding actual

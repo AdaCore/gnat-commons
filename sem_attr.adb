@@ -5526,6 +5526,68 @@ package body Sem_Attr is
          end if;
       end Loop_Entry;
 
+      when Attribute_Loop_Index =>
+         declare
+            Iter_Spec : Node_Id;
+            Nam       : Node_Id;
+            Param_Id  : Entity_Id;
+
+         begin
+            Check_E0;
+
+            Analyze (P);
+
+            --  Attribute prefix will look different in semantic checking mode
+            --  (where it will be kept as an E_Loop_Parameter) and compilation
+            --  mode (where is refers to an E_Constant or E_Variable of a
+            --  renaming declaration for the loop parameter). We have a cascade
+            --  of checks to verify that it represents a loop parameter.
+
+            if Is_Entity_Name (P) then
+               Param_Id := Entity (P);
+            else
+               Error_Attr ("invalid prefix for % attribute", P);
+            end if;
+
+            if Ekind (Param_Id) in E_Constant
+                                 | E_Loop_Parameter
+                                 | E_Variable
+            then
+               Nam := Related_Expression (Param_Id);
+            else
+               Error_Attr ("invalid prefix for % attribute", P);
+            end if;
+
+            if Present (Nam)
+              and then Nkind (Parent (Nam)) = N_Iterator_Specification
+            then
+               Iter_Spec := Parent (Nam);
+            else
+               Error_Attr ("invalid prefix for % attribute", P);
+            end if;
+
+            if Nkind (Parent (Iter_Spec)) /= N_Iteration_Scheme then
+               Error_Attr ("attribute % is only allowed in loop bodies", P);
+            end if;
+
+            --  Now we know the prefix represents a loop parameter, we can set
+            --  its type.
+
+            if Is_Iterator_Over_Array (Iter_Spec) then
+               Set_Etype (N, Etype (First_Index (Etype (Name (Iter_Spec)))));
+            elsif Has_Aspect (Etype (Name (Iter_Spec)), Aspect_Iterable) then
+               Set_Etype
+                 (N,
+                  Etype
+                    (Get_Iterable_Type_Primitive
+                       (Etype (Name (Iter_Spec)), Name_First)));
+            else
+               Error_Attr
+                 ("attribute % requires array " &
+                  "or container with aspect Iterable", P);
+            end if;
+         end;
+
       -------------
       -- Machine --
       -------------
@@ -11802,6 +11864,7 @@ package body Sem_Attr is
          | Attribute_Initialized
          | Attribute_Last_Bit
          | Attribute_Library_Level
+         | Attribute_Loop_Index
          | Attribute_Max_Integer_Size
          | Attribute_Maximum_Alignment
          | Attribute_Old
@@ -13116,6 +13179,17 @@ package body Sem_Attr is
          --  inserted before the relocated prefix.
 
          when Attribute_Loop_Entry =>
+            null;
+
+         ----------------
+         -- Loop_Index --
+         ----------------
+
+         --  Everything needed for attribute Loop_Index has been already done
+         --  in the analysis. Specifically, we don't want to do anything more
+         --  with the prefix until it is expanded.
+
+         when Attribute_Loop_Index =>
             null;
 
          --------------------

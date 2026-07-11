@@ -667,6 +667,13 @@ a constant initialized with the initial value of ``X`` at loop
 entry. This copy is not performed if the loop is not entered, or if the
 corresponding pragmas are ignored or disabled.
 
+Attribute Loop_Index
+====================
+.. index:: Loop_Index
+
+For the syntax and semantics of this attribute, see the SPARK 2014 Reference
+Manual, section TBD.
+
 Attribute Machine_Size
 ======================
 .. index:: Machine_Size
