@@ -9346,7 +9346,7 @@ package body Sem_Res is
 
       function Get_Literal (Expr : Node_Id) return Node_Id;
       --  Expr is an expression with compile-time-known value. This returns the
-      --  literal node that reprsents that value.
+      --  literal node that represents that value.
 
       -------------------
       -- OK_For_Static --
@@ -9409,7 +9409,7 @@ package body Sem_Res is
                if Ekind (Entity (Expr)) = E_Enumeration_Literal then
                   Result := Expr;
                else
-                  Result := Constant_Value (Entity (Expr));
+                  Result := Get_Literal (Constant_Value (Entity (Expr)));
                end if;
             when N_Aggregate | N_Numeric_Or_String_Literal =>
                Result := Expr;
