@@ -878,6 +878,32 @@ package body Exp_SPARK is
          when Attribute_Update =>
             Expand_SPARK_Delta_Or_Update (Typ, First (Expressions (N)));
 
+         when Attribute_Loop_Index =>
+            declare
+               Param_Id  : constant Entity_Id := Entity (Pref);
+               Nam       : constant Node_Id := Related_Expression (Param_Id);
+               Iter_Spec : constant Node_Id := Parent (Nam);
+
+               Iterator  : Entity_Id;
+
+            begin
+               --  When iterating over array, the loop parameter is expanded
+               --  into renaming of an indexed component:
+               --
+               --    E : ... renames A (iterator);
+               --
+               --  We only expand the attribute when iterating over array and
+               --  leave it when iterating over a container.
+
+               if Is_Iterator_Over_Array (Iter_Spec) then
+                  Iterator :=
+                    Entity (First (Expressions (Name (Parent (Param_Id)))));
+
+                  Rewrite (N, New_Occurrence_Of (Iterator, Loc));
+                  Analyze_And_Resolve (N);
+               end if;
+            end;
+
          when others =>
             null;
       end case;

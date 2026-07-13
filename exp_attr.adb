@@ -5690,9 +5690,49 @@ package body Exp_Attr is
       when Attribute_Loop_Entry =>
          Expand_Loop_Entry_Attribute (N);
 
+      --------------------------
+      -- Attribute_Loop_Index --
+      --------------------------
+
+      --  Replace attribute Loop_Index with a reference to the internal object
+      --  that has been already created when expanding the loop itself.
+
       when Attribute_Loop_Index =>
-         Error_Msg_N
-            ("expansion of attribute Loop_Index is not yet supported", N);
+         declare
+            Param_Id  : constant Entity_Id := Entity (Pref);
+            Nam       : constant Node_Id := Related_Expression (Param_Id);
+            Iter_Spec : constant Node_Id := Parent (Nam);
+
+            Iterator : Entity_Id;
+
+         begin
+            --  When iterating over array, the loop parameter is expanded into
+            --  renaming of an indexed component:
+            --
+            --    E : ... renames A (iterator);
+            --
+            --  and when iterating over a container, it is expanded into a call
+            --  to the iterable primitive:
+            --
+            --    E : ... := __get_first (A, iterator);
+            --
+            --  In both cases we retrieve the iterator entity.
+
+            if Is_Iterator_Over_Array (Iter_Spec) then
+               Iterator :=
+                 Entity (First (Expressions (Name (Parent (Param_Id)))));
+            else
+               Iterator :=
+                 Entity
+                   (Next_Actual
+                      (First_Actual (Expression (Parent (Param_Id)))));
+            end if;
+
+            --  Now we rewrite the attribute into a reference to the iterator
+
+            Rewrite (N, New_Occurrence_Of (Iterator, Loc));
+            Analyze_And_Resolve (N);
+         end;
 
       when Attribute_At =>
          Error_Msg_N ("expansion of attribute At is not yet supported", N);
