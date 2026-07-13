@@ -4095,6 +4095,103 @@ package body Sem_Ch6 is
 
          New_Overloaded_Entity (Body_Id);
 
+         --  When the subprogram body serves to declare an overriding primitive
+         --  and an aspect inherited from the parent type names this primitive
+         --  (which must be a nonoverridable subprogram-valued aspect), then
+         --  the inherited aspect will not reflect this overriding. That's
+         --  because the aspect inheritance was done earlier during freezing of
+         --  the derived type (by Analyze_Declarations), before the primitive's
+         --  analysis (wasn't yet available in Inherit_Nonoverridable_Aspects
+         --  via Corresponding_Op_Of_Derived_Type). This is addressed by
+         --  reinheriting the aspects at this point. It's obviously unpleasant
+         --  to do this, but no other practical solution to this corner case
+         --  where bodies can override is evident, given the point where
+         --  freezing and aspect inheritance happens. ???
+
+         if Present (Overridden_Operation (Body_Id)) then
+            declare
+
+               function Candidate_Prim_Type (E : Entity_Id) return Entity_Id;
+               --  If E is Empty, returns Empty; otherwise, returns Base_Type
+               --  of E's Etype, unless that type is an anonymous access type,
+               --  in which case the function returns Base_Type of the access
+               --  type's designated subtype.
+
+               function Candidate_Prim_Type (E : Entity_Id) return Entity_Id is
+                  Prim_Type : Entity_Id := Empty;
+
+               begin
+                  if Present (E) then
+                     Prim_Type := Base_Type (Etype (E));
+
+                     if Is_Anonymous_Access_Type (Prim_Type) then
+                        Prim_Type := Base_Type (Designated_Type (Prim_Type));
+                     end if;
+                  end if;
+
+                  return Prim_Type;
+               end Candidate_Prim_Type;
+
+               --  Local variables
+
+               Prim_Type : Entity_Id := Empty;
+
+               Parent_Subp : constant Entity_Id :=
+                               Overridden_Operation (Body_Id);
+
+               Body_Subp_Type   : Entity_Id;
+               Parent_Subp_Type : Entity_Id;
+
+            begin
+               --  We need the type for which Body_Id may be primitive,
+               --  and assume that can be retrieved either from the type of
+               --  first formal, if there is one, or in the case of a function
+               --  from the result type. That's true in all current cases of
+               --  primitives for nonoverridable aspects. For functions, we
+               --  may have to check both first formals and result types
+               --  (consider the case of Default_Iterator, where the first
+               --  formal is controlling, in contrast to literal aspects,
+               --  where the function is primitive for the result type).
+
+               Body_Subp_Type :=
+                 Candidate_Prim_Type (First_Formal (Body_Id));
+               Parent_Subp_Type :=
+                 Candidate_Prim_Type (First_Formal (Parent_Subp));
+
+               --  If the types of the first formals of the parent subprogram
+               --  and overriding subprogram differ, then we assume that the
+               --  overriding subprogram is a primitive of its formal's type
+               --  (or designated type, for an anonymous access formal).
+
+               if Body_Subp_Type /= Parent_Subp_Type then
+                  Prim_Type := Body_Subp_Type;
+
+               --  Otherwise, compare result types of the parent and overriding
+               --  subprograms, and if they differ, then we assume that the
+               --  overriding subprogram is a primitive of its result's type.
+
+               else
+                  Body_Subp_Type := Candidate_Prim_Type (Body_Id);
+                  Parent_Subp_Type := Candidate_Prim_Type (Parent_Subp);
+
+                  if Body_Subp_Type /= Parent_Subp_Type then
+                     Prim_Type := Body_Subp_Type;
+                  end if;
+               end if;
+
+               --  If a type for which the subprogram is primitive has been
+               --  determined, then reinherit the aspects of the parent type,
+               --  with the aim of properly overriding any aspect that should
+               --  now specify the overriding subprogram rather than its
+               --  corresponding inherited subprogram.
+
+               if Present (Prim_Type) then
+                  Inherit_Nonoverridable_Aspects
+                    (Prim_Type, Etype (Prim_Type));
+               end if;
+            end;
+         end if;
+
          --  A subprogram body should cause freezing of its own declaration,
          --  but if there was no previous explicit declaration, then the
          --  subprogram will get frozen too late (there may be code within
