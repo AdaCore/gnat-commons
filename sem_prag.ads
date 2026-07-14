@@ -147,6 +147,7 @@ package Sem_Prag is
       Pragma_Contract_Cases            => True,
       Pragma_Default_Initial_Condition => True,
       Pragma_Exceptional_Cases         => True,
+      Pragma_Exit_Cases                => True,
       Pragma_Initial_Condition         => True,
       Pragma_Invariant                 => True,
       Pragma_Modifies                  => True,
