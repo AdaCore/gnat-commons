@@ -3279,18 +3279,6 @@ package body Inline is
          else
             Temp := Make_Temporary (Loc, 'C');
 
-            --  If the actual for an in/in-out parameter is a view conversion,
-            --  make it into an unchecked conversion, given that an untagged
-            --  type conversion is not a proper object for a renaming.
-
-            --  In-out conversions that involve real conversions have already
-            --  been transformed in Expand_Actuals.
-
-            if Nkind (A) = N_Type_Conversion
-              and then Ekind (F) /= E_In_Parameter
-            then
-               New_A := Unchecked_Convert_To (Etype (F), Expression (A));
-
             --  In GNATprove mode, keep the most precise type of the actual for
             --  the temporary variable, when the formal type is unconstrained.
             --  Otherwise, the AST may contain unexpected assignment statements
@@ -3298,7 +3286,7 @@ package body Inline is
             --  variable of constrained type, which is not expected by
             --  GNATprove.
 
-            elsif Etype (F) /= Etype (A)
+            if Etype (F) /= Etype (A)
               and then
                 (not GNATprove_Mode
                    or else (Is_Constrained (Etype (F))
