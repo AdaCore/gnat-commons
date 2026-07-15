@@ -3935,6 +3935,33 @@ package body Sem_Attr is
             Error_Attr ("forward label reference", E1);
          end if;
 
+         --  Reject labels that are syntactically reachable, but semantically
+         --  are outside of the current subprogram (or program unit and accept
+         --  statement, to be precise). Specifically, this rejects attribute
+         --  references in contracts like Pre and Post.
+
+         declare
+            Scope_Id    : Entity_Id;
+            Label_Scope : constant Entity_Id := Enclosing_Scope (Entity (E1));
+         begin
+            for J in reverse 0 .. Scope_Stack.Last loop
+               Scope_Id := Scope_Stack.Table (J).Entity;
+
+               if Label_Scope = Scope_Id
+                 or else Ekind (Scope_Id) not in
+                    E_Block | E_Loop | E_Return_Statement
+               then
+                  if Scope_Id /= Label_Scope then
+                     Error_Attr
+                       ("cannot reference a label outside of the current " &
+                        "program unit or accept statement", N);
+                  end if;
+
+                  exit;
+               end if;
+            end loop;
+         end;
+
          declare
             function Check_Goto (Stmt : Node_Id) return Traverse_Result;
             --  Detect goto statements that "jump over" the attribute label
