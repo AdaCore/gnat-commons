@@ -29,18 +29,50 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
+with Ada.Text_IO;
+with GNAT.IO;
+
 package body Ada.Strings.Text_Buffers.Files is
 
    procedure Put_UTF_8_Implementation
      (Buffer : in out Root_Buffer_Type'Class;
-      Item : UTF_Encoding.UTF_8_String) is
+      Item : UTF_Encoding.UTF_8_String)
+   is
+      use all type OS.File_Descriptor;
+
+      FD     : constant OS.File_Descriptor := File_Buffer (Buffer).FD;
       Result : Integer;
+
    begin
-      Result := OS.Write (File_Buffer (Buffer).FD,
-                          Item (Item'First)'Address,
-                          Item'Length);
-      if Result /= Item'Length then
-         raise Program_Error with OS.Errno_Message;
+      if Item'Length > 0 then
+         --  In case the target file is stdout or stderr, use the standard
+         --  Ada I/O. This ensure buffering mode of stdout and stderr is taken
+         --  into account in a coherent manner. For other file descriptors,
+         --  keep the current method that do direct writes.
+         --  Use GNAT.IO.Put rather than Ada.Text_IO.Put as in that particular
+         --  case, encoding handling is not required.
+
+         if FD = System.OS_Lib.Standout then
+            GNAT.IO.Put (GNAT.IO.Standard_Output, Item);
+            if Item (Item'Last) = ASCII.LF then
+               Ada.Text_IO.Flush (Ada.Text_IO.Standard_Output);
+            end if;
+
+         elsif FD = System.OS_Lib.Standerr then
+            GNAT.IO.Put (GNAT.IO.Standard_Error, Item);
+            if Item (Item'Last) = ASCII.LF then
+               Ada.Text_IO.Flush (Ada.Text_IO.Standard_Error);
+            end if;
+
+         else
+            Result := OS.Write (FD,
+                                Item (Item'First)'Address,
+                                Item'Length);
+            if Result /= Item'Length then
+               raise Program_Error with OS.Errno_Message;
+            end if;
+
+         end if;
       end if;
    end Put_UTF_8_Implementation;
 
