@@ -28,7 +28,9 @@
 
 with Types; use Types;
 
-function Par (Configuration_Pragmas : Boolean) return List_Id;
+function Par
+  (Configuration_Pragmas : Boolean;
+   Subunit               : Boolean := False) return List_Id;
 --  Top level parsing routine. There are two cases:
 --
 --  If Configuration_Pragmas is False, Par parses a compilation unit in the
@@ -39,3 +41,13 @@ function Par (Configuration_Pragmas : Boolean) return List_Id;
 --
 --  If Configuration_Pragmas is True, Par parses a list of configuration
 --  pragmas from the current source file, and returns the list of pragmas.
+--
+--  Subunit is True when the unit to be parsed is a subunit loaded on demand
+--  while its parent body is being analyzed. In this case the configuration
+--  state of the parent body, which is live at this point, is kept for the
+--  parsing of the subunit rather than being reset to the values from the
+--  command line and configuration files. This way configuration pragmas
+--  such as the Ada_XXX version pragmas given for the parent body govern the
+--  parsing of its subunits, consistently with their semantic analysis, which
+--  is also performed in the configuration state of the parent (see
+--  Analyze_Subunit in Sem_Ch10).

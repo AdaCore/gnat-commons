@@ -57,7 +57,10 @@ with Tbuild;         use Tbuild;
 -- Par --
 ---------
 
-function Par (Configuration_Pragmas : Boolean) return List_Id is
+function Par
+  (Configuration_Pragmas : Boolean;
+   Subunit               : Boolean := False) return List_Id
+is
 
    Inside_Record_Definition : Boolean := False;
    --  True within a record definition. Used to control warning for
@@ -1681,9 +1684,20 @@ begin
       --  we get to the unit we want.
 
       for Ucount in Pos loop
-         Set_Config_Switches
-           (Is_Internal_Unit (Current_Source_Unit),
-            Main_Unit => Current_Source_Unit = Main_Unit);
+
+         --  A subunit is parsed on demand while its parent body is being
+         --  analyzed, and it is analyzed in the configuration state of that
+         --  parent (see Analyze_Subunit in Sem_Ch10). Keep this state, which
+         --  is live at this point, for the parsing as well, so that
+         --  configuration pragmas given for the parent body also govern
+         --  parse-time checks within its subunits. Resetting the switches
+         --  here would wrongly apply the command line settings instead.
+
+         if not Subunit then
+            Set_Config_Switches
+              (Is_Internal_Unit (Current_Source_Unit),
+               Main_Unit => Current_Source_Unit = Main_Unit);
+         end if;
 
          --  Initialize scope table and other parser control variables
 

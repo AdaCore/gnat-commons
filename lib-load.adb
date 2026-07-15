@@ -792,7 +792,8 @@ package body Lib.Load is
                   Parsing_Main_Extended_Source := True;
                end if;
 
-               Discard_List (Par (Configuration_Pragmas => False));
+               Discard_List
+                 (Par (Configuration_Pragmas => False, Subunit => Subunit));
 
                Parsing_Main_Extended_Source := Save_PMES;
 
