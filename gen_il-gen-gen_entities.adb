@@ -523,7 +523,7 @@ begin -- Gen_IL.Gen.Gen_Entities
         Sm (Linker_Section_Pragma, Node_Id),
         Sm (Must_Be_On_Byte_Boundary, Flag),
         Sm (Must_Have_Preelab_Init, Flag),
-        Sm (Needs_Construction, Flag),
+        Sm (Needs_Construction, Flag, Base_Type_Only),
         Sm (No_Tagged_Streams_Pragma, Node_Id,
             Pre => "Is_Tagged_Type (N)"),
         Sm (Non_Binary_Modulus, Flag, Base_Type_Only),

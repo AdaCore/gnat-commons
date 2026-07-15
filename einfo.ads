@@ -3764,7 +3764,7 @@ package Einfo is
 --       preelaborable initialization at freeze time (this has to be deferred
 --       to the freeze point because of the rule about overriding Initialize).
 
---    Needs_Construction
+--    Needs_Construction [base type only]
 --       Defined in all type and subtype entities. Set only for record type
 --       entities for which at least one ancestor has specified a constructor
 --       through the 'Constructor direct attribute definition.
@@ -5193,7 +5193,7 @@ package Einfo is
    --    May_Inherit_Delayed_Rep_Aspects
    --    Must_Be_On_Byte_Boundary
    --    Must_Have_Preelab_Init
-   --    Needs_Construction
+   --    Needs_Construction                   (base type only)
    --    Optimize_Alignment_Space
    --    Optimize_Alignment_Time
    --    Partial_View_Has_Unknown_Discr

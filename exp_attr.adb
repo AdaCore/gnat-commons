@@ -5754,7 +5754,7 @@ package body Exp_Attr is
             --  case, we rewrite the call simply as its unique actual.
 
             if Is_Copy_Constructor_Call (N)
-              and then not Has_Copy_Constructor (Entity (Pref))
+              and then not Has_Copy_Constructor (Btyp)
             then
                if Nkind (First (Exprs)) = N_Parameter_Association then
                   Rewrite (N,
@@ -5787,7 +5787,7 @@ package body Exp_Attr is
                            New_Copy_Tree (Name (Parent (N))),
                          Selector_Name =>
                            Make_Identifier (Loc,
-                             Direct_Attribute_Definition_Name (Typ,
+                             Direct_Attribute_Definition_Name (Btyp,
                                Name_Constructor)));
 
                      Constructor_Call :=
@@ -5827,7 +5827,7 @@ package body Exp_Attr is
                                   New_Occurrence_Of (Result_Id, Loc)),
                             Selector_Name =>
                               Make_Identifier (Loc,
-                                Direct_Attribute_Definition_Name (Typ,
+                                Direct_Attribute_Definition_Name (Btyp,
                                   Name_Constructor)));
                      else
                         Constructor_Name :=
@@ -5836,7 +5836,7 @@ package body Exp_Attr is
                               New_Occurrence_Of (Result_Id, Loc),
                             Selector_Name =>
                               Make_Identifier (Loc,
-                                Direct_Attribute_Definition_Name (Typ,
+                                Direct_Attribute_Definition_Name (Btyp,
                                   Name_Constructor)));
                      end if;
 
@@ -5897,7 +5897,7 @@ package body Exp_Attr is
                            New_Occurrence_Of (Result_Id, Loc),
                          Selector_Name =>
                            Make_Identifier (Loc,
-                             Direct_Attribute_Definition_Name (Typ,
+                             Direct_Attribute_Definition_Name (Btyp,
                                Name_Constructor)));
 
                      Constructor_Call :=

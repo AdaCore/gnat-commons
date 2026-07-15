@@ -5519,6 +5519,13 @@ package body Sem_Ch6 is
                Att_Prefix);
             return;
 
+         elsif Is_Type (Curr_Ent_In_Scope)
+           and then not Is_First_Subtype (Curr_Ent_In_Scope)
+         then
+            Error_Msg_N
+              ("prefix& of attribute% must be a first subtype", Att_Prefix);
+            return;
+
          else
             Prefix_E := Get_Full_View (Curr_Ent_In_Scope);
 
@@ -5626,7 +5633,7 @@ package body Sem_Ch6 is
                     ("& is required to be a primitive operation", Designator);
 
                else
-                  Set_Needs_Construction (Prefix_E);
+                  Set_Needs_Construction (Base_Type (Prefix_E));
                   Set_Is_Constructor (Designator);
                end if;
 

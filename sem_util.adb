@@ -5443,7 +5443,8 @@ package body Sem_Util is
       Callable_Ctors : out Elist_Id;
       Abstract_Ctors : out Elist_Id)
    is
-      Typ_Scope : constant Entity_Id := Scope (Typ);
+      B_Typ     : constant Entity_Id := Base_Type (Typ);
+      Typ_Scope : constant Entity_Id := Scope (B_Typ);
       Boundary  : constant Entity_Id := First_Private_Entity (Typ_Scope);
       Cursor    : Entity_Id;
 
@@ -5457,7 +5458,7 @@ package body Sem_Util is
       Cursor := First_Entity (Typ_Scope);
       while Present (Cursor) and then Cursor /= Boundary loop
          if Is_Constructor (Cursor)
-           and then Etype (First_Formal (Cursor)) = Typ
+           and then Etype (First_Formal (Cursor)) = B_Typ
            and then not Is_Hidden (Cursor)
          then
             if Is_Abstract_Subprogram (Cursor) then
@@ -5476,7 +5477,7 @@ package body Sem_Util is
       Cursor := Boundary;
       while Present (Cursor) loop
          if Is_Constructor (Cursor)
-           and then Etype (First_Formal (Cursor)) = Typ
+           and then Etype (First_Formal (Cursor)) = B_Typ
            and then not Is_Hidden (Cursor)
          then
             Append_Elmt (Cursor, Callable_Ctors);
@@ -9370,10 +9371,12 @@ package body Sem_Util is
    function Find_Matching_Constructor
      (Typ : Entity_Id; Allow_Removed : Boolean) return Entity_Id
    is
+      B_Typ  : constant Entity_Id := Base_Type (Typ);
       Cursor : Entity_Id;
+
    begin
       pragma Assert (Is_Type (Typ));
-      if not Needs_Construction (Typ) then
+      if not Needs_Construction (B_Typ) then
          return Empty;
       end if;
 
@@ -9382,7 +9385,7 @@ package body Sem_Util is
 
       Cursor :=
         Get_Name_Entity_Id
-          (Direct_Attribute_Definition_Name (Typ, Name_Constructor));
+          (Direct_Attribute_Definition_Name (B_Typ, Name_Constructor));
       while Present (Cursor) loop
          if (if not Allow_Removed then not Is_Abstract_Subprogram (Cursor))
            and then Is_Constructor (Cursor)
@@ -12117,7 +12120,7 @@ package body Sem_Util is
       function Find_Copy_Constructor
         is new Find_Matching_Constructor (Is_Copy_Constructor);
    begin
-      return Present (Find_Copy_Constructor (Typ, Allow_Removed));
+      return Present (Find_Copy_Constructor (Base_Type (Typ), Allow_Removed));
    end Has_Copy_Constructor;
 
    ----------------------
@@ -12611,7 +12614,8 @@ package body Sem_Util is
       function Find_Explicit_Constructor
         is new Find_Matching_Constructor (Comes_From_Source);
    begin
-      return Present (Find_Explicit_Constructor (Typ, Allow_Removed));
+      return Present (Find_Explicit_Constructor
+                        (Base_Type (Typ), Allow_Removed));
    end Has_Explicit_Constructor;
 
    -------------------------------------
@@ -13185,23 +13189,26 @@ package body Sem_Util is
    ---------------------------------------------
 
    function Has_Available_Parameterless_Constructor
-     (Typ : Entity_Id) return Boolean is
+     (Typ : Entity_Id) return Boolean
+   is
+      B_Typ : constant Entity_Id := Base_Type (Typ);
+
    begin
-      if Has_Parameterless_Constructor (Typ) then
+      if Has_Parameterless_Constructor (B_Typ) then
          return True;
 
       --  Typ has an explicit constructor but no parameterless one, so no
       --  implicit parameterless constructor is provided for it.
 
-      elsif Has_Explicit_Constructor (Typ) then
+      elsif Has_Explicit_Constructor (B_Typ) then
          return False;
 
       --  Typ declares no constructor; however, if it is a derived type and
       --  its parent type has a parameterless constructor, then Typ will have
       --  an implicit parameteless constructor.
 
-      elsif Is_Derived_Type (Typ) then
-         return Has_Available_Parameterless_Constructor (Etype (Typ));
+      elsif Is_Derived_Type (B_Typ) then
+         return Has_Available_Parameterless_Constructor (Etype (B_Typ));
 
       else
          return False;

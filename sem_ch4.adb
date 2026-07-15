@@ -10772,7 +10772,7 @@ package body Sem_Ch4 is
             Op_Found   : Boolean  := False;
 
          begin
-            if Needs_Construction (T) then
+            if Needs_Construction (Base_Type (T)) then
                declare
                   Callable_Ctors : Elist_Id;
                   Abstract_Ctors : Elist_Id;

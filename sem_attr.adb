@@ -5598,8 +5598,8 @@ package body Sem_Attr is
          --  Default parameterless constructor call
 
          if No (Exprs) then
-            if not Needs_Construction (Entity (P))
-              or else not Has_Available_Parameterless_Constructor (Entity (P))
+            if not Needs_Construction (P_Base_Type)
+              or else not Has_Available_Parameterless_Constructor (P_Base_Type)
             then
                Error_Msg_NE
                  ("no parameterless constructor for&", N, Entity (P));
@@ -5621,7 +5621,7 @@ package body Sem_Attr is
                Next (Expr);
             end loop;
 
-            if not Needs_Construction (Entity (P)) then
+            if not Needs_Construction (P_Base_Type) then
                Error_Msg_NE ("no available constructor for&", N, Entity (P));
 
             elsif Is_Copy_Constructor_Call (N) then
@@ -5672,7 +5672,7 @@ package body Sem_Attr is
 
                begin
                   if No (Find_Candidate
-                           (Typ           => Entity (P),
+                           (Typ           => P_Base_Type,
                             Allow_Removed => False))
                   then
                      Error_Msg_NE

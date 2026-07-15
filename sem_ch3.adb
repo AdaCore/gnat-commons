@@ -5453,7 +5453,7 @@ package body Sem_Ch3 is
            and then not Has_Available_Parameterless_Constructor (Obj_Typ)
          then
             Error_Msg_NE
-              ("no parameterless constructor for&", Id, Obj_Typ);
+              ("no parameterless constructor for&", Id, Etype (Id));
          end if;
       end;
 
@@ -10459,7 +10459,7 @@ package body Sem_Ch3 is
          --  Propagate information about constructor dependence from parent
 
          Set_Needs_Construction
-           (Derived_Type, Needs_Construction (Parent_Type));
+           (Base_Type (Derived_Type), Needs_Construction (Parent_Type));
       end if;
 
       --  If the parent has primitive routines and may have not-seen-yet aspect
@@ -22484,7 +22484,10 @@ package body Sem_Ch3 is
 
       --  Propagate the constructor flag to the full view
 
-      Set_Needs_Construction (Full_T, Needs_Construction (Priv_T));
+      if Is_Record_Type (Full_T) then
+         Set_Needs_Construction
+           (Base_Type (Full_T), Needs_Construction (Priv_T));
+      end if;
 
       --  Propagate predicates to full type, and predicate function if already
       --  defined. It is not clear that this can actually happen? the partial
