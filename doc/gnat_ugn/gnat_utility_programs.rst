@@ -1948,8 +1948,8 @@ building specialized scripts.
 
   .. index:: -W (gnatstub)
 
-  :switch:`-W{e}`
-    :switch:`--wide-character-encoding={e}`
+  :switch:`-W{x}`
+    :switch:`--wide-character-encoding={x}`
 
   .. index:: -files (gnatstub)
 

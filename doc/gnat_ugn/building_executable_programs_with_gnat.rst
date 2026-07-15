@@ -2172,9 +2172,9 @@ Alphabetical List of All Switches
 
 .. index:: -gnatW  (gcc)
 
-:switch:`-gnatW{e}`
+:switch:`-gnatW{x}`
   Wide character encoding method
-  (``e``\ =n/h/u/s/e/8).
+  (``x``\ =n/h/u/s/e/8).
 
 
 .. index:: -gnatx  (gcc)
@@ -5688,9 +5688,9 @@ Character Set Control
 
 .. index:: -gnatW  (gcc)
 
-:switch:`-gnatW{e}`
+:switch:`-gnatW{x}`
   Specify the method of encoding for wide characters.
-  ``e`` is one of the following:
+  ``x`` is one of the following:
 
   ========== ======================================================
   *h*        Hex encoding (brackets coding also recognized)
@@ -5717,7 +5717,7 @@ Character Set Control
   brackets are considered to be normal graphic characters, and bracket sequences
   are never recognized as wide characters.
 
-  If no :switch:`-gnatW?` parameter is present, then the default
+  If no :switch:`-gnatW{x}` parameter is present, then the default
   representation is normally Brackets encoding only. However, if the
   first three characters of the file are 16#EF# 16#BB# 16#BF# (the standard
   byte order mark or BOM for UTF-8), then these three characters are
@@ -5729,7 +5729,7 @@ Character Set Control
   parameter.
 
 
-When no :switch:`-gnatW?` is specified, then characters (other than wide
+When no :switch:`-gnatW{x}` is specified, then characters (other than wide
 characters represented using brackets notation) are treated as 8-bit
 Latin-1 codes. The codes recognized are the Latin-1 graphic characters,
 and ASCII format effectors (CR, LF, HT, VT). Other lower half control
@@ -6872,9 +6872,9 @@ be presented in subsequent sections.
   Warning mode; ``x`` = s/e for suppress/treat as error.
 
 
-  .. index:: -Wx  (gnatbind)
+  .. index:: -W  (gnatbind)
 
-:switch:`-Wx{e}`
+:switch:`-W{x}`
   Override default wide character encoding for standard Text_IO files.
 
 
@@ -6937,14 +6937,14 @@ access to sources.
   file is an error.
 
 
-  .. index:: -Wx  (gnatbind)
+  .. index:: -W  (gnatbind)
 
-:switch:`-Wx{e}`
+:switch:`-W{x}`
   Override default wide character encoding for standard Text_IO files.
   Normally the default wide character encoding method used for standard
   [Wide\_[Wide\_]]Text_IO files is taken from the encoding specified for
   the main source input (see description of switch
-  :switch:`-gnatWx` for the compiler). The
+  :switch:`-gnatW{x}` for the compiler). The
   use of this switch for the binder (which has the same set of
   possible arguments) overrides this default as specified.
 
