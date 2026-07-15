@@ -63,6 +63,9 @@ package body Opt is
       External_Name_Exp_Casing_Config       := External_Name_Exp_Casing;
       External_Name_Imp_Casing_Config       := External_Name_Imp_Casing;
       Fast_Math_Config                      := Fast_Math;
+      Flare_Version_Config                  := Flare_Version;
+      Flare_Pedantic_Config                 := Flare_Pedantic;
+      Flare_Version_Pragma_Config           := Flare_Version_Pragma;
       Implicit_Dispatching_Config           := Implicit_Dispatching;
       Initialize_Scalars_Config             := Initialize_Scalars;
       No_Component_Reordering_Config        := No_Component_Reordering;
@@ -102,6 +105,9 @@ package body Opt is
       External_Name_Exp_Casing       := Save.External_Name_Exp_Casing;
       External_Name_Imp_Casing       := Save.External_Name_Imp_Casing;
       Fast_Math                      := Save.Fast_Math;
+      Flare_Version                  := Save.Flare_Version;
+      Flare_Pedantic                 := Save.Flare_Pedantic;
+      Flare_Version_Pragma           := Save.Flare_Version_Pragma;
       Implicit_Dispatching           := Save.Implicit_Dispatching;
       Initialize_Scalars             := Save.Initialize_Scalars;
       No_Component_Reordering        := Save.No_Component_Reordering;
@@ -137,6 +143,9 @@ package body Opt is
          External_Name_Exp_Casing       => External_Name_Exp_Casing,
          External_Name_Imp_Casing       => External_Name_Imp_Casing,
          Fast_Math                      => Fast_Math,
+         Flare_Version                  => Flare_Version,
+         Flare_Pedantic                 => Flare_Pedantic,
+         Flare_Version_Pragma           => Flare_Version_Pragma,
          Implicit_Dispatching           => Implicit_Dispatching,
          Initialize_Scalars             => Initialize_Scalars,
          No_Component_Reordering        => No_Component_Reordering,
@@ -172,6 +181,9 @@ package body Opt is
          Ada_Version_Pragma          := Empty;
          Default_SSO                 := ' ';
          Dynamic_Elaboration_Checks  := False;
+         Flare_Version               := No_Flare;
+         Flare_Pedantic              := False;
+         Flare_Version_Pragma        := Empty;
          External_Name_Exp_Casing    := As_Is;
          External_Name_Imp_Casing    := Lowercase;
          Implicit_Dispatching        := False;
@@ -227,6 +239,9 @@ package body Opt is
          External_Name_Exp_Casing    := External_Name_Exp_Casing_Config;
          External_Name_Imp_Casing    := External_Name_Imp_Casing_Config;
          Fast_Math                   := Fast_Math_Config;
+         Flare_Version               := Flare_Version_Config;
+         Flare_Pedantic              := Flare_Pedantic_Config;
+         Flare_Version_Pragma        := Flare_Version_Pragma_Config;
          Implicit_Dispatching        := Implicit_Dispatching_Config;
          Initialize_Scalars          := Initialize_Scalars_Config;
          No_Component_Reordering     := No_Component_Reordering_Config;

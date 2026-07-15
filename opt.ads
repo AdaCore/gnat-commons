@@ -127,6 +127,38 @@ package Opt is
    --  Ada version used to compile the runtime. Used to set Ada_Version (but
    --  not Ada_Version_Explicit) when compiling predefined or internal units.
 
+   type Flare_Version_Type is (No_Flare, Flare_0_1);
+   pragma Ordered (Flare_Version_Type);
+   --  Effective versions of the Flare language for Flare_Version below.
+   --  No_Flare indicates a regular Ada unit. The values are ordered: this
+   --  order underlies the "at least of that version" legality rules for
+   --  child and dependent units.
+
+   Flare_Version_Newest : constant Flare_Version_Type := Flare_0_1;
+   --  GNAT
+   --  Most recent Flare version known to the compiler. This is the effective
+   --  version selected by the version-less pragmas Flare/Flare_Extensions.
+
+   Flare_Version : Flare_Version_Type := No_Flare;
+   --  GNAT
+   --  Effective Flare version of the unit being compiled, as set by the
+   --  activation pragmas Flare, Flare_X_Y, Flare_Extensions and
+   --  Flare_Extensions_X_Y. No_Flare means the unit is regular Ada.
+
+   Flare_Pedantic : Boolean := False;
+   --  GNAT
+   --  True if the unit being compiled is in pedantic Flare mode (pragma
+   --  Flare), as opposed to extensions mode (pragma Flare_Extensions).
+   --  Meaningful only when Flare_Version /= No_Flare. For now this is only
+   --  recorded: the restriction of pedantic units to the Flare subset of
+   --  Ada is not yet enforced, so both modes behave additively.
+
+   Flare_Version_Pragma : Node_Id := Empty;
+   --  GNAT
+   --  Reflects the Flare pragma that resulted in setting Flare_Version.
+   --  Used to specialize error messages and to detect multiple Flare
+   --  pragmas applying to the same unit.
+
    Ada_Final_Suffix : constant String := "final";
    Ada_Final_Name   : String_Ptr := new String'("ada" & Ada_Final_Suffix);
    --  GNATBIND
@@ -1834,6 +1866,22 @@ package Opt is
    --  used to set the initial value of Fast_Math at the start of each new
    --  compilation unit.
 
+   Flare_Version_Config : Flare_Version_Type;
+   --  GNAT
+   --  This is the value of the configuration switch for the Flare version,
+   --  as possibly set by a Flare pragma in a configuration pragma file. It
+   --  is used to set the initial value of Flare_Version at the start of
+   --  analysis of a unit. The setting of this flag is ignored for internal
+   --  and predefined units, which are always regular Ada.
+
+   Flare_Pedantic_Config : Boolean;
+   --  GNAT
+   --  This is set in the same manner as Flare_Version_Config and gives the
+   --  initial value of Flare_Pedantic for each unit.
+
+   Flare_Version_Pragma_Config : Node_Id;
+   --  This will be set nonempty if it is set by a configuration pragma
+
    Implicit_Dispatching_Config : Boolean;
    --  GNAT
    --  This is the value of the configuration switch that is set by the pragma
@@ -2037,6 +2085,9 @@ private
       External_Name_Exp_Casing       : External_Casing_Type;
       External_Name_Imp_Casing       : External_Casing_Type;
       Fast_Math                      : Boolean;
+      Flare_Version                  : Flare_Version_Type;
+      Flare_Pedantic                 : Boolean;
+      Flare_Version_Pragma           : Node_Id;
       Implicit_Dispatching           : Boolean;
       Initialize_Scalars             : Boolean;
       No_Component_Reordering        : Boolean;

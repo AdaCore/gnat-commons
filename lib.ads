@@ -28,6 +28,8 @@
 
 with Alloc;
 with Namet; use Namet;
+with Opt;
+with Snames;
 with Table;
 with Types; use Types;
 
@@ -308,6 +310,17 @@ package Lib is
    --      this severe if we decide to try Sem on sources with minor errors.
    --      There are three settings (see declaration of Fatal_Type).
 
+   --    Flare_Pedantic
+   --      A flag set when the unit is in pedantic Flare mode (pragma Flare
+   --      rather than pragma Flare_Extensions). Meaningful only when
+   --      Flare_Version is not No_Flare.
+
+   --    Flare_Version
+   --      The effective Flare version of the unit, as set by one of the
+   --      Flare activation pragmas. Set to No_Flare for regular Ada units.
+   --      This is used to implement the Flare legality rules for with
+   --      clauses, child units and bodies.
+
    --    Generate_Code
    --      This flag is set True for all units in the current file for which
    --      code is to be generated. This includes the unit explicitly compiled,
@@ -448,6 +461,9 @@ package Lib is
    function Error_Location   (U : Unit_Number_Type) return Source_Ptr;
    function Expected_Unit    (U : Unit_Number_Type) return Unit_Name_Type;
    function Fatal_Error      (U : Unit_Number_Type) return Fatal_Type;
+   function Flare_Pedantic   (U : Unit_Number_Type) return Boolean;
+   function Flare_Version    (U : Unit_Number_Type)
+                              return Opt.Flare_Version_Type;
    function Generate_Code    (U : Unit_Number_Type) return Boolean;
    function Ident_String     (U : Unit_Number_Type) return Node_Id;
    function Has_RACW         (U : Unit_Number_Type) return Boolean;
@@ -477,6 +493,10 @@ package Lib is
    procedure Set_Dynamic_Elab     (U : Unit_Number_Type; B : Boolean := True);
    procedure Set_Error_Location   (U : Unit_Number_Type; W : Source_Ptr);
    procedure Set_Fatal_Error      (U : Unit_Number_Type; V : Fatal_Type);
+   procedure Set_Flare_Pedantic   (U : Unit_Number_Type;
+                                   B : Boolean := True);
+   procedure Set_Flare_Version    (U : Unit_Number_Type;
+                                   V : Opt.Flare_Version_Type);
    procedure Set_Generate_Code    (U : Unit_Number_Type; B : Boolean := True);
    procedure Set_Has_RACW         (U : Unit_Number_Type; B : Boolean := True);
    procedure Set_Ident_String     (U : Unit_Number_Type; N : Node_Id);
@@ -489,6 +509,21 @@ package Lib is
    --  Set value of named field for given units table entry. Note that we
    --  do not have an entry for each possible field, since some of the fields
    --  can only be set by specialized interfaces (defined below).
+
+   procedure Set_Flare_Mode_From_Pragma
+     (Prag    : Node_Id;
+      Prag_Id : Snames.Pragma_Id;
+      U       : Unit_Number_Type);
+   --  Apply one of the Flare activation pragmas Flare, Flare_X_Y,
+   --  Flare_Extensions and Flare_Extensions_X_Y, given by Prag with the
+   --  identity Prag_Id, to the configuration switches and to unit U. This
+   --  sets the Ada mode Flare is based on and records the effective Flare
+   --  version and mode, both as configuration switches and on U. U may be
+   --  No_Unit, in which case only the switches are set; that is the case for
+   --  a pragma given in a configuration pragma file, which belongs to no
+   --  unit. The pragma is recognized both when parsing, since Flare features
+   --  gated in the parser depend on it, and when analyzing, which is why
+   --  this is shared between Par.Prag and Sem_Prag.Analyze_Pragma.
 
    function Compilation_Switches_Last return Nat;
    --  Return the count of stored compilation switches
@@ -826,9 +861,13 @@ private
    pragma Inline (No_Elab_Code_All);
    pragma Inline (OA_Setting);
    pragma Inline (Primary_Stack_Count);
+   pragma Inline (Flare_Pedantic);
+   pragma Inline (Flare_Version);
    pragma Inline (Set_Cunit);
    pragma Inline (Set_Cunit_Entity);
    pragma Inline (Set_Fatal_Error);
+   pragma Inline (Set_Flare_Pedantic);
+   pragma Inline (Set_Flare_Version);
    pragma Inline (Set_Generate_Code);
    pragma Inline (Set_Has_RACW);
    pragma Inline (Sec_Stack_Count);
@@ -866,6 +905,8 @@ private
       Has_RACW               : Boolean;
       Dynamic_Elab           : Boolean;
       No_Elab_Code_All       : Boolean;
+      Flare_Version          : Opt.Flare_Version_Type;
+      Flare_Pedantic         : Boolean;
       Loading                : Boolean;
       OA_Setting             : Character;
 

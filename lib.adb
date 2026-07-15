@@ -37,6 +37,7 @@ with Output;         use Output;
 with Sinfo.Nodes;    use Sinfo.Nodes;
 with Sinfo.Utils;    use Sinfo.Utils;
 with Sinput;         use Sinput;
+with Snames;         use Snames;
 with Stand;          use Stand;
 with Stringt;        use Stringt;
 with Uname;          use Uname;
@@ -112,6 +113,18 @@ package body Lib is
    begin
       return Units.Table (U).Fatal_Error;
    end Fatal_Error;
+
+   function Flare_Pedantic (U : Unit_Number_Type) return Boolean is
+   begin
+      return Units.Table (U).Flare_Pedantic;
+   end Flare_Pedantic;
+
+   function Flare_Version
+     (U : Unit_Number_Type) return Opt.Flare_Version_Type
+   is
+   begin
+      return Units.Table (U).Flare_Version;
+   end Flare_Version;
 
    function Generate_Code (U : Unit_Number_Type) return Boolean is
    begin
@@ -227,6 +240,62 @@ package body Lib is
    begin
       Units.Table (U).Fatal_Error := V;
    end Set_Fatal_Error;
+
+   procedure Set_Flare_Pedantic
+     (U : Unit_Number_Type; B : Boolean := True)
+   is
+   begin
+      Units.Table (U).Flare_Pedantic := B;
+   end Set_Flare_Pedantic;
+
+   --------------------------------
+   -- Set_Flare_Mode_From_Pragma --
+   --------------------------------
+
+   procedure Set_Flare_Mode_From_Pragma
+     (Prag    : Node_Id;
+      Prag_Id : Snames.Pragma_Id;
+      U       : Unit_Number_Type)
+   is
+   begin
+      --  The features of Flare 0.1 map onto the existing GNAT language
+      --  extensions, so activation enables all extensions. Pedantic mode
+      --  (pragma Flare) is recorded, but the restriction of pedantic units
+      --  to the Flare subset of Ada is not yet enforced, so both modes
+      --  behave additively for now.
+
+      Ada_Version        := Ada_With_All_Extensions;
+      Ada_Version_Pragma := Prag;
+
+      --  The version-less pragmas resolve to the most recent version known
+      --  to the compiler.
+
+      if Prag_Id in Pragma_Flare | Pragma_Flare_Extensions then
+         Opt.Flare_Version := Flare_Version_Newest;
+      else
+         Opt.Flare_Version := Flare_0_1;
+      end if;
+
+      Opt.Flare_Pedantic   := Prag_Id in Pragma_Flare | Pragma_Flare_0_1;
+      Flare_Version_Pragma := Prag;
+
+      --  Record the Flare state on the unit as well, for the cross-unit
+      --  legality checks. A unit designated by a limited with clause is
+      --  loaded and parsed but never analyzed, so the parser is the only
+      --  point at which its Flare state becomes known to the units table.
+
+      if U /= No_Unit then
+         Set_Flare_Version  (U, Opt.Flare_Version);
+         Set_Flare_Pedantic (U, Opt.Flare_Pedantic);
+      end if;
+   end Set_Flare_Mode_From_Pragma;
+
+   procedure Set_Flare_Version
+     (U : Unit_Number_Type; V : Opt.Flare_Version_Type)
+   is
+   begin
+      Units.Table (U).Flare_Version := V;
+   end Set_Flare_Version;
 
    procedure Set_Generate_Code (U : Unit_Number_Type; B : Boolean := True) is
    begin

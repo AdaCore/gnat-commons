@@ -441,6 +441,30 @@ begin
             Ada_Version := Ada_Version_Explicit;
          end if;
 
+      ------------------
+      -- Flare (GNAT) --
+      ------------------
+
+      --  pragma Flare;
+      --  pragma Flare_0_1;
+      --  pragma Flare_Extensions;
+      --  pragma Flare_Extensions_0_1;
+
+      --  The processing for the Flare activation pragmas must be done at
+      --  parse time, since Flare features that are gated in the parser may
+      --  affect what is accepted. The legality rules are checked during
+      --  semantic analysis.
+
+      when Pragma_Flare
+         | Pragma_Flare_0_1
+         | Pragma_Flare_Extensions
+         | Pragma_Flare_Extensions_0_1
+      =>
+         Check_Arg_Count (0);
+
+         Set_Flare_Mode_From_Pragma
+           (Pragma_Node, Prag_Id, Get_Source_Unit (Pragma_Node));
+
       -------------------
       -- Ignore_Pragma --
       -------------------

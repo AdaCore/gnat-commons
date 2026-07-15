@@ -281,6 +281,14 @@ package body Sem_Ch10 is
       --  Spec_Context_Items to that of the spec. Parent packages are not
       --  examined for documentation purposes.
 
+      procedure Check_Flare_Rules;
+      --  Check the legality rules associated with the Flare activation
+      --  pragmas for this compilation unit: a regular Ada unit may not
+      --  depend on a Flare unit and dependents of a Flare unit must be at
+      --  least of its version; a child of a Flare unit must be a Flare unit
+      --  at least of the parent's version; the body of a Flare spec must
+      --  repeat a Flare pragma resolving to the same effective version.
+
       function Install_Inherited_Policy_Pragmas
         (Comp_Unit : Node_Id) return Node_Id;
       --  Install assertion_policy pragmas placed at the start of the spec of
@@ -811,6 +819,161 @@ package body Sem_Ch10 is
          end if;
       end Remove_Inherited_Policy_Pragmas;
 
+      -----------------------
+      -- Check_Flare_Rules --
+      -----------------------
+
+      procedure Check_Flare_Rules is
+         Cur_Unum : constant Unit_Number_Type := Get_Cunit_Unit_Number (N);
+
+         Cur_Version : Flare_Version_Type;
+         Item        : Node_Id;
+         Other_Unum  : Unit_Number_Type;
+
+         function Flare_Error_Node return Node_Id;
+         --  Node to post a Flare legality error on. When the unit carries a
+         --  Flare pragma of its own, that pragma is the offending construct
+         --  and the error belongs there; otherwise the unit is what is at
+         --  fault, because it lacks a pragma it should have.
+
+         ----------------------
+         -- Flare_Error_Node --
+         ----------------------
+
+         function Flare_Error_Node return Node_Id is
+         begin
+            if Present (Opt.Flare_Version_Pragma)
+              and then In_Same_Source_Unit
+                         (Opt.Flare_Version_Pragma, Unit_Node)
+            then
+               return Opt.Flare_Version_Pragma;
+            else
+               return Unit_Node;
+            end if;
+         end Flare_Error_Node;
+
+      --  Start of processing for Check_Flare_Rules
+
+      begin
+         --  The global Flare state reflects both a Flare pragma given for
+         --  this unit and a default inherited from a configuration pragma
+         --  file, so normalize the units table entry before checking.
+
+         Set_Flare_Version  (Cur_Unum, Opt.Flare_Version);
+         Set_Flare_Pedantic (Cur_Unum, Opt.Flare_Pedantic);
+         Cur_Version := Opt.Flare_Version;
+
+         --  An Ada unit may not depend on a pedantic Flare unit, since a
+         --  pedantic interface may expose Flare constructs the depending
+         --  unit does not support. For this purpose an extensions mode unit
+         --  is an Ada unit: it only adds backward compatible features, so it
+         --  places no requirement on the units that depend on it. Where a
+         --  pedantic unit depends on another, its version must be at least
+         --  the version of the unit it depends on. Note that, as long as a
+         --  single Flare version exists, that floor cannot be violated.
+
+         --  A limited with clause is a dependence like any other, so it is
+         --  checked as well. The unit it designates is loaded and parsed but
+         --  never analyzed, which is why the Flare state of a unit is also
+         --  recorded when its Flare pragma is parsed.
+
+         Item := First (Context_Items (N));
+         while Present (Item) loop
+            if Nkind (Item) = N_With_Clause
+              and then not Is_Implicit_With (Item)
+              and then not Error_Posted (Item)
+              and then Present (Library_Unit (Item))
+            then
+               Other_Unum := Get_Cunit_Unit_Number (Library_Unit (Item));
+
+               if Lib.Flare_Pedantic (Other_Unum) then
+                  if not Lib.Flare_Pedantic (Cur_Unum) then
+                     Error_Msg_NE
+                       ("Ada unit cannot depend on Flare unit &",
+                        Item,
+                        Defining_Entity (Unit (Library_Unit (Item))));
+
+                  elsif Cur_Version < Lib.Flare_Version (Other_Unum) then
+                     Error_Msg_NE
+                       ("unit must be at least of the Flare version of &",
+                        Item,
+                        Defining_Entity (Unit (Library_Unit (Item))));
+                  end if;
+               end if;
+            end if;
+
+            Next (Item);
+         end loop;
+
+         --  A child of a Flare unit must itself be a Flare unit, in the same
+         --  mode and at least of the parent's version. The two Flare modes
+         --  are not mixed within a subtree. A child may be a Flare unit when
+         --  the parent is regular Ada.
+
+         if Is_Child_Spec (Unit_Node)
+           and then Present (Parent_Spec (Unit_Node))
+         then
+            Other_Unum := Get_Cunit_Unit_Number (Parent_Spec (Unit_Node));
+
+            if Lib.Flare_Version (Other_Unum) /= No_Flare then
+               if Cur_Version = No_Flare then
+                  Error_Msg_N
+                    ("child of a Flare parent must also be a Flare unit",
+                     Flare_Error_Node);
+
+               elsif Lib.Flare_Pedantic (Cur_Unum) /=
+                     Lib.Flare_Pedantic (Other_Unum)
+               then
+                  Error_Msg_N
+                    ("child unit must use the same Flare mode as its parent",
+                     Flare_Error_Node);
+
+               elsif Cur_Version < Lib.Flare_Version (Other_Unum) then
+                  Error_Msg_N
+                    ("child unit must be at least of the Flare version of "
+                     & "its parent", Flare_Error_Node);
+               end if;
+            end if;
+         end if;
+
+         --  A spec and its body always have the same Flare status. The body
+         --  of a Flare spec must repeat a Flare pragma resolving to the same
+         --  effective version, in the same mode, and a body may not be a
+         --  Flare unit unless its spec is one as well.
+
+         if Nkind (Unit_Node) in N_Package_Body | N_Subprogram_Body
+           and then not Acts_As_Spec (N)
+           and then Present (Other_Comp_Unit (N))
+         then
+            Other_Unum := Get_Cunit_Unit_Number (Other_Comp_Unit (N));
+
+            if Lib.Flare_Version (Other_Unum) = No_Flare then
+               if Cur_Version /= No_Flare then
+                  Error_Msg_N
+                    ("body cannot be a Flare unit when its spec is not",
+                     Flare_Error_Node);
+               end if;
+
+            elsif Cur_Version = No_Flare then
+               Error_Msg_N
+                 ("spec is a Flare unit, body must repeat the Flare "
+                  & "pragma of its spec", Unit_Node);
+
+            elsif Cur_Version /= Lib.Flare_Version (Other_Unum) then
+               Error_Msg_N
+                 ("body must be of the same Flare version as its spec",
+                  Unit_Node);
+
+            elsif Lib.Flare_Pedantic (Cur_Unum) /=
+                  Lib.Flare_Pedantic (Other_Unum)
+            then
+               Error_Msg_N
+                 ("body must use the same Flare pragma as its spec",
+                  Unit_Node);
+            end if;
+         end if;
+      end Check_Flare_Rules;
+
       --  Local variables
 
       Main_Cunit    : constant Node_Id := Cunit (Main_Unit);
@@ -1127,7 +1290,11 @@ package body Sem_Ch10 is
       end if;
 
       --  All components of the context: with-clauses, library unit, ancestors
-      --  if any, (and their context) are analyzed and installed.
+      --  if any, (and their context) are analyzed and installed. The Flare
+      --  state of all units this unit depends on is therefore known, so the
+      --  Flare legality rules can be checked.
+
+      Check_Flare_Rules;
 
       --  Call special debug routine sm if this is the main unit
 
@@ -2722,6 +2889,66 @@ package body Sem_Ch10 is
    --  Start of processing for Analyze_Subunit
 
    begin
+      --  A subunit inherits the configuration pragmas that apply to its
+      --  parent body, so it is in the same Flare mode and version as the
+      --  body it belongs to. It may carry its own set of configuration
+      --  pragmas, but a Flare pragma it specifies must match the mode and
+      --  version of its parent. A Flare pragma is recorded on its unit when
+      --  it is parsed, so the units table entry of the subunit is set only
+      --  when the subunit gives a pragma of its own.
+
+      declare
+         Sub_Unum : constant Unit_Number_Type := Get_Cunit_Unit_Number (N);
+         Par_Unum : constant Unit_Number_Type :=
+                      Get_Cunit_Unit_Number (Lib_Unit);
+
+         function Flare_Pragma_Of_Subunit return Node_Id;
+         --  The Flare pragma given by the subunit, so that the error is
+         --  posted on the offending pragma rather than on the subunit body.
+         --  Falls back to the subunit itself if the pragma cannot be found.
+
+         -----------------------------
+         -- Flare_Pragma_Of_Subunit --
+         -----------------------------
+
+         function Flare_Pragma_Of_Subunit return Node_Id is
+            Item : Node_Id := First (Context_Items (N));
+         begin
+            while Present (Item) loop
+               if Nkind (Item) = N_Pragma
+                 and then Get_Pragma_Id (Pragma_Name (Item)) in
+                            Pragma_Flare
+                          | Pragma_Flare_0_1
+                          | Pragma_Flare_Extensions
+                          | Pragma_Flare_Extensions_0_1
+               then
+                  return Item;
+               end if;
+
+               Next (Item);
+            end loop;
+
+            return Unit (N);
+         end Flare_Pragma_Of_Subunit;
+
+      begin
+         if Lib.Flare_Version (Sub_Unum) /= No_Flare then
+            if Lib.Flare_Version (Sub_Unum) /= Lib.Flare_Version (Par_Unum)
+            then
+               Error_Msg_N
+                 ("subunit must be of the same Flare version as its parent",
+                  Flare_Pragma_Of_Subunit);
+
+            elsif Lib.Flare_Pedantic (Sub_Unum) /=
+                  Lib.Flare_Pedantic (Par_Unum)
+            then
+               Error_Msg_N
+                 ("subunit must use the same Flare mode as its parent",
+                  Flare_Pragma_Of_Subunit);
+            end if;
+         end if;
+      end;
+
       --  For subunit in main extended unit, we reset the configuration values
       --  for the non-partition-wide restrictions. For other units reset them.
 

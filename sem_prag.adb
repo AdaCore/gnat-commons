@@ -13033,8 +13033,119 @@ package body Sem_Prag is
 
       if not Is_Pragma_Name (Pname) then
          declare
+            function Flare_Version_Error return Boolean;
+            --  Detect spellings of the Flare activation pragmas that carry
+            --  a version, embedded in the pragma identifier, which is
+            --  either illegal or not supported (the legal spellings of the
+            --  supported versions are recognized pragmas and are not seen
+            --  here). Post an error and return True in this case.
+
+            -------------------------
+            -- Flare_Version_Error --
+            -------------------------
+
+            function Flare_Version_Error return Boolean is
+               Nam : constant String := Get_Name_String (Pname);
+               --  Pragma names are stored in lower case
+
+               Flare_Prefix : constant String := "flare_";
+               Ext_Prefix   : constant String := "extensions_";
+
+               Count         : Natural := 0;
+               Lead_Zero     : Boolean := False;
+               Major_Is_Zero : Boolean := False;
+               Num_First     : Positive;
+               Pos           : Positive;
+
+            begin
+               if Nam'Length <= Flare_Prefix'Length
+                 or else Nam (Nam'First ..
+                              Nam'First + Flare_Prefix'Length - 1) /=
+                           Flare_Prefix
+               then
+                  return False;
+               end if;
+
+               Pos := Nam'First + Flare_Prefix'Length;
+
+               --  Skip the Extensions_ part of the Flare_Extensions family
+
+               if Nam'Last - Pos + 1 > Ext_Prefix'Length
+                 and then Nam (Pos .. Pos + Ext_Prefix'Length - 1) =
+                            Ext_Prefix
+               then
+                  Pos := Pos + Ext_Prefix'Length;
+               end if;
+
+               --  What remains must be one or two underscore separated
+               --  numerals, otherwise this is not a Flare version pragma
+               --  and the generic processing applies.
+
+               loop
+                  Num_First := Pos;
+                  while Pos <= Nam'Last
+                    and then Nam (Pos) in '0' .. '9'
+                  loop
+                     Pos := Pos + 1;
+                  end loop;
+
+                  if Pos = Num_First then
+                     return False;
+                  end if;
+
+                  Count := Count + 1;
+
+                  if Count > 2 then
+                     return False;
+                  end if;
+
+                  if Nam (Num_First) = '0' and then Pos - Num_First > 1 then
+                     Lead_Zero := True;
+                  end if;
+
+                  if Count = 1 then
+                     Major_Is_Zero :=
+                       Pos - Num_First = 1 and then Nam (Num_First) = '0';
+                  end if;
+
+                  exit when Pos > Nam'Last;
+
+                  if Nam (Pos) /= '_' then
+                     return False;
+                  end if;
+
+                  Pos := Pos + 1;
+               end loop;
+
+               --  Here the pragma is a Flare activation pragma with an
+               --  embedded version. Diagnose why it is not accepted.
+
+               if Lead_Zero then
+                  Error_Msg_N
+                    ("Flare version numerals must not have leading zeros",
+                     Pragma_Identifier (N));
+
+               elsif Count = 1 and then Major_Is_Zero then
+                  Error_Msg_N
+                    ("a minor version is required for major version 0 "
+                     & "of Flare", Pragma_Identifier (N));
+
+               else
+                  Error_Msg_N
+                    ("no supported version of Flare matches pragma",
+                     Pragma_Identifier (N));
+               end if;
+
+               return True;
+            end Flare_Version_Error;
+
             Msg_Issued : Boolean := False;
+
          begin
+            if Flare_Version_Error then
+               return;
+            end if;
+
             Check_Restriction
               (Msg_Issued, No_Unrecognized_Pragmas, Pragma_Identifier (N));
             if not Msg_Issued and then Warn_On_Unrecognized_Pragma then
@@ -19212,8 +19323,22 @@ package body Sem_Prag is
 
             if Chars (Get_Pragma_Arg (Arg1)) = Name_On then
                Ada_Version := Ada_With_Core_Extensions;
+
             elsif Chars (Get_Pragma_Arg (Arg1)) = Name_All_Extensions then
                Ada_Version := Ada_With_All_Extensions;
+
+            --  Turning the GNAT extensions off in a Flare unit would not turn
+            --  the Flare features off, since a Flare pragma enables those on
+            --  its own. What it would leave enabled is ambiguous, and of
+            --  little practical use, so the combination is rejected. Adding
+            --  extensions to a Flare unit raises no such question, so On and
+            --  All_Extensions are accepted.
+
+            elsif Opt.Flare_Version /= No_Flare then
+               Error_Msg_N
+                 ("pragma ""Extensions_Allowed"" (Off) is not allowed in a "
+                  & "Flare unit", N);
+
             else
                Ada_Version := Ada_Version_Explicit;
                Ada_Version_Pragma := Empty;
@@ -19654,6 +19779,39 @@ package body Sem_Prag is
                Set_Has_First_Controlling_Parameter_Aspect (E);
             end if;
          end First_Ctrl_Param;
+
+         --------------------------------
+         -- Flare and Flare_Extensions --
+         --------------------------------
+
+         --  pragma Flare;
+         --  pragma Flare_0_1;
+         --  pragma Flare_Extensions;
+         --  pragma Flare_Extensions_0_1;
+
+         when Pragma_Flare
+            | Pragma_Flare_0_1
+            | Pragma_Flare_Extensions
+            | Pragma_Flare_Extensions_0_1
+         =>
+            GNAT_Pragma;
+            Check_Arg_Count (0);
+            Check_Valid_Configuration_Pragma;
+
+            --  At most one Flare pragma may apply to a given compilation
+            --  unit. A Flare pragma from a configuration pragma file acts as
+            --  a tool default and is overridden by a pragma given for the
+            --  unit itself, so only complain about a previous pragma from
+            --  the same source unit.
+
+            if Present (Flare_Version_Pragma)
+              and then In_Same_Source_Unit (Flare_Version_Pragma, N)
+            then
+               Duplication_Error (Prag => N, Prev => Flare_Version_Pragma);
+               raise Pragma_Exit;
+            end if;
+
+            Set_Flare_Mode_From_Pragma (N, Prag_Id, Current_Sem_Unit);
 
          -----------
          -- Ghost --
@@ -35386,6 +35544,10 @@ package body Sem_Prag is
       Pragma_Favor_Top_Level                =>  0,
       Pragma_Finalize_Storage_Only          =>  0,
       Pragma_First_Controlling_Parameter    =>  0,
+      Pragma_Flare                          => -1,
+      Pragma_Flare_0_1                      => -1,
+      Pragma_Flare_Extensions               => -1,
+      Pragma_Flare_Extensions_0_1           => -1,
       Pragma_Ghost                          =>  0,
       Pragma_Global                         => -1,
       Pragma_GNAT_Annotate                  => 93,

@@ -456,6 +456,10 @@ package Snames is
    --  correctly recognize and process Fast_Math.
 
    Name_Favor_Top_Level                : constant Name_Id := N + $; -- GNAT
+   Name_Flare                          : constant Name_Id := N + $; -- GNAT
+   Name_Flare_0_1                      : constant Name_Id := N + $; -- GNAT
+   Name_Flare_Extensions               : constant Name_Id := N + $; -- GNAT
+   Name_Flare_Extensions_0_1           : constant Name_Id := N + $; -- GNAT
    Name_GNAT_Annotate                  : constant Name_Id := N + $; -- GNAT
    Name_Ignore_Pragma                  : constant Name_Id := N + $; -- GNAT
    Name_Implicit_Packing               : constant Name_Id := N + $; -- GNAT
@@ -1818,6 +1822,10 @@ package Snames is
       Pragma_Extensions_Allowed,
       Pragma_External_Name_Casing,
       Pragma_Favor_Top_Level,
+      Pragma_Flare,
+      Pragma_Flare_0_1,
+      Pragma_Flare_Extensions,
+      Pragma_Flare_Extensions_0_1,
       Pragma_GNAT_Annotate,
       Pragma_Ignore_Pragma,
       Pragma_Implicit_Packing,
