@@ -39,14 +39,10 @@ copydirs:
 fixincludes:
 	-rm -rf "$(libsubdir)"/include-fixed
 	-mkdir -p "$(libsubdir)"/include-fixed
-	case $(canonical_target) in \
-           ppc-vx6) \
-	      if [ x$(OS) != xWindows_NT ]; then \
-	         "$(libexecsubdir)"/install-tools/mkheaders -v -v "$(prefix)"; \
-              fi;; \
-	   *-lynxos* | *-vx6) : Consider fixincludes/mkfixinc.sh instead ;; \
-	   *) "$(libexecsubdir)"/install-tools/mkheaders -v -v "$(prefix)";; \
-        esac
+	case `uname` in \
+	  *_NT*) : Consider $(machine)-mkheaders instead ;; \
+	  *) "$(libexecsubdir)"/install-tools/mkheaders -v -v "$(prefix)";; \
+	esac
 
 cleandirs: ; # Nothing to clean.
 
