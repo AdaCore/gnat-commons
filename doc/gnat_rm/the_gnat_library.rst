@@ -802,6 +802,44 @@ used to bind the program (this will normally be the same as the version
 of the compiler if a consistent tool set is used to compile all units
 of a partition).
 
+.. _`GNAT.CPP_(g-cpp.ads)`:
+
+``GNAT.CPP`` (:file:`g-cpp.ads`)
+================================
+
+.. index:: GNAT.CPP (g-cpp.ads)
+
+.. index:: C++ interfaces
+
+Encapsulates Ada interfaces to some C++ features.
+See :ref:`Interfacing_to_C++`.
+
+.. _`GNAT.CPP.Std_(g-cppstd.ads)`:
+
+``GNAT.CPP.Std`` (:file:`g-cppstd.ads`)
+=======================================
+
+.. index:: GNAT.CPP.Std (g-cppstd.ads)
+
+.. index:: C++ type_info
+
+Provides an Ada interface to some C++ interfaces, such as
+``GNAT.CPP.Std.Type_Info_Ptr``.
+See :ref:`Interfacing_to_C++`.
+
+.. _`GNAT.CPP_Exceptions_(g-cppexc.ads)`:
+
+``GNAT.CPP_Exceptions`` (:file:`g-cppexc.ads`)
+==============================================
+
+.. index:: GNAT.CPP_Exceptions (g-cppexc.ads)
+
+.. index:: C++ exceptions
+
+Provides Ada interfaces to raise C++ exceptions, and to obtain C++
+objects from handled C++ exceptions.
+See :ref:`Interfacing_to_C++`.
+
 .. _`GNAT.Ctrl_C_(g-ctrl_c.ads)`:
 
 ``GNAT.Ctrl_C`` (:file:`g-ctrl_c.ads`)
