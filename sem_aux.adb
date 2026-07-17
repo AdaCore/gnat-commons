@@ -1029,14 +1029,7 @@ package body Sem_Aux is
       elsif Is_Concurrent_Type (Btype) then
          return True;
 
-         --  The Is_Limited_Record flag normally indicates that the type is
-         --  limited. The exception is that a type does not inherit limitedness
-         --  from its interface ancestor. So the type may be derived from a
-         --  limited interface, but is not limited.
-
-      elsif Is_Limited_Record (Ent)
-        and then not Is_Interface (Ent)
-      then
+      elsif Is_Limited_Record (Ent) then
          return True;
 
       --  Otherwise we will look around to see if there is some other reason
