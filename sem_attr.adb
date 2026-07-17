@@ -533,6 +533,24 @@ package body Sem_Attr is
       --------------------
 
       procedure Address_Checks is
+
+         procedure Check_Restriction_No_Implicit_Aliasing (Obj_Nm : Node_Id);
+         --  If the restriction No_Implicit_Aliasing applies, then issue an
+         --  error on Obj_Nm if the denoted object is not aliased.
+
+         procedure Check_Restriction_No_Implicit_Aliasing (Obj_Nm : Node_Id) is
+         begin
+            if Restriction_Check_Required (No_Implicit_Aliasing) then
+               if not Is_Aliased_View (Obj_Nm) then
+                  Check_Restriction (No_Implicit_Aliasing, Obj_Nm);
+               else
+                  Check_No_Implicit_Aliasing (Obj_Nm);
+               end if;
+            end if;
+         end Check_Restriction_No_Implicit_Aliasing;
+
+      --  Start of processing for Address_Checks
+
       begin
          --  An Address attribute created by expansion is legal even when it
          --  applies to other entity-denoting expressions.
@@ -597,15 +615,7 @@ package body Sem_Attr is
                elsif Is_Object_Reference (P) or else Ekind (Ent) = E_Label then
                   Set_Address_Taken (Ent);
 
-                  --  Deal with No_Implicit_Aliasing restriction
-
-                  if Restriction_Check_Required (No_Implicit_Aliasing) then
-                     if not Is_Aliased_View (P) then
-                        Check_Restriction (No_Implicit_Aliasing, P);
-                     else
-                        Check_No_Implicit_Aliasing (P);
-                     end if;
-                  end if;
+                  Check_Restriction_No_Implicit_Aliasing (P);
 
                   --  If we have an address of an object, and the attribute
                   --  comes from source, then set the object as potentially
@@ -632,6 +642,15 @@ package body Sem_Attr is
                   Error_Attr ("invalid prefix for % attribute", P);
                end if;
             end;
+
+         --  Address applied to selected and indexed components
+
+         elsif (Nkind (P) = N_Selected_Component
+                 and then Is_Object_Reference (Selector_Name (P)))
+           or else (Nkind (P) = N_Indexed_Component
+                     and then Is_Object_Reference (Prefix (P)))
+         then
+            Check_Restriction_No_Implicit_Aliasing (P);
 
          --  Object is OK
 
