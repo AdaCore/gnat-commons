@@ -5533,8 +5533,6 @@ package body Sem_Attr is
             Param_Id  : Entity_Id;
 
          begin
-            Check_E0;
-
             Analyze (P);
 
             --  Attribute prefix will look different in semantic checking mode
@@ -5574,8 +5572,65 @@ package body Sem_Attr is
             --  its type.
 
             if Is_Iterator_Over_Array (Iter_Spec) then
-               Set_Etype (N, Etype (First_Index (Etype (Name (Iter_Spec)))));
+
+               --  An optional expression stands for the array dimension, just
+               --  like for 'First, 'Last, etc.
+
+               Check_Either_E0_Or_E1;
+
+               declare
+                  Array_Type : constant Entity_Id := Etype (Name (Iter_Spec));
+                  Index : Node_Id;
+               begin
+                  pragma Assert (Is_Array_Type (Array_Type));
+                  Index := First_Index (Base_Type (Array_Type));
+
+                  if No (E1) then
+
+                     --  First dimension assumed
+
+                     Set_Etype (N, Base_Type (Etype (Index)));
+
+                  else
+                     Resolve (E1, Any_Integer);
+                     Set_Etype (E1, Standard_Integer);
+
+                     if not Is_OK_Static_Expression (E1) then
+                        Flag_Non_Static_Expr
+                          ("expression for dimension must be static!", E1);
+                        Error_Attr;
+                     end if;
+
+                     declare
+                        Value : constant Uint := Expr_Value (E1);
+                        Dims  : constant Int  := UI_To_Int (Value);
+                     begin
+                        --  Replace the static value to simplify the tree for
+                        --  gigi.
+                        Fold_Uint (E1, Value, True);
+
+                        if Value < 1
+                          or else Value > Number_Dimensions (Array_Type)
+                        then
+                           Error_Attr
+                             ("invalid dimension number for array type", E1);
+                        end if;
+
+                        for J in 1 .. Dims - 1 loop
+                           Next_Index (Index);
+                        end loop;
+                     end;
+
+                     Set_Etype (N, Base_Type (Etype (Index)));
+                  end if;
+               end;
+
             elsif Has_Aspect (Etype (Name (Iter_Spec)), Aspect_Iterable) then
+               if Present (E1) then
+                  Error_Attr
+                    ("no index allowed for attribute % over a container", E1);
+               end if;
+
                Set_Etype
                  (N,
                   Etype

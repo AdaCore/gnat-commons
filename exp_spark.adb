@@ -884,20 +884,32 @@ package body Exp_SPARK is
                Nam       : constant Node_Id := Related_Expression (Param_Id);
                Iter_Spec : constant Node_Id := Parent (Nam);
 
+               Expr  : constant Node_Id := First (Expressions (N));
+               Index : Int;
+               --  For multi-dimentionsional 'Loop_Index we will pick the index
+               --  number from the attribute expression.
+
                Iterator  : Entity_Id;
 
             begin
                --  When iterating over array, the loop parameter is expanded
                --  into renaming of an indexed component:
                --
-               --    E : ... renames A (iterator);
+               --    E : ... renames A (iterator1, iterator2, ...);
                --
                --  We only expand the attribute when iterating over array and
                --  leave it when iterating over a container.
 
                if Is_Iterator_Over_Array (Iter_Spec) then
+                  if Present (Expr) then
+                     Index := UI_To_Int (Intval (Expr));
+                  else
+                     Index := 1;
+                  end if;
+
                   Iterator :=
-                    Entity (First (Expressions (Name (Parent (Param_Id)))));
+                    Entity
+                      (Pick (Expressions (Name (Parent (Param_Id))), Index));
 
                   Rewrite (N, New_Occurrence_Of (Iterator, Loc));
                   Analyze_And_Resolve (N);

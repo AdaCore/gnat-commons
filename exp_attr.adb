@@ -5703,13 +5703,18 @@ package body Exp_Attr is
             Nam       : constant Node_Id := Related_Expression (Param_Id);
             Iter_Spec : constant Node_Id := Parent (Nam);
 
+            Expr  : constant Node_Id := First (Expressions (N));
+            Index : Int;
+            --  For multi-dimentionsional 'Loop_Index we will pick the index
+            --  number from the attribute expression.
+
             Iterator : Entity_Id;
 
          begin
             --  When iterating over array, the loop parameter is expanded into
             --  renaming of an indexed component:
             --
-            --    E : ... renames A (iterator);
+            --    E : ... renames A (iterator1, iterator2, ...);
             --
             --  and when iterating over a container, it is expanded into a call
             --  to the iterable primitive:
@@ -5719,8 +5724,16 @@ package body Exp_Attr is
             --  In both cases we retrieve the iterator entity.
 
             if Is_Iterator_Over_Array (Iter_Spec) then
+
+               if Present (Expr) then
+                  Index := UI_To_Int (Intval (Expr));
+               else
+                  Index := 1;
+               end if;
+
                Iterator :=
-                 Entity (First (Expressions (Name (Parent (Param_Id)))));
+                 Entity
+                   (Pick (Expressions (Name (Parent (Param_Id))), Index));
             else
                Iterator :=
                  Entity
