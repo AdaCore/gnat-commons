@@ -11582,6 +11582,13 @@ package body Sem_Prag is
       --  Start of processing for Process_Inline
 
       begin
+         --  In GNATprove mode inlining is applied independently of pragmas
+         --  Inline, Inline_Always and No_Inline.
+
+         if GNATprove_Mode then
+            return;
+         end if;
+
          --  An inlined subprogram may grant access to its private enclosing
          --  context depending on the placement of its body. From elaboration
          --  point of view, the flow of execution may enter this private
@@ -20971,37 +20978,27 @@ package body Sem_Prag is
 
          when Pragma_Inline =>
 
-            --  Pragma always active unless in GNATprove mode. It is disabled
-            --  in GNATprove mode because frontend inlining is applied
-            --  independently of pragmas Inline and Inline_Always for
-            --  formal verification, see Can_Be_Inlined_In_GNATprove_Mode
-            --  in inline.ads.
+            --  Inline status is Enabled if option -gnatn is specified.
+            --  However this status determines only the value of the Is_Inlined
+            --  flag on the subprogram and does not prevent the pragma itself
+            --  from being recorded for later use, in particular for a later
+            --  modification of Is_Inlined independently of the -gnatn option.
 
-            if not GNATprove_Mode then
+            --  In other words, if -gnatn is specified for a unit, then all
+            --  Inline pragmas processed for the compilation of this unit,
+            --  including those in the spec of other units, are activated, so
+            --  subprograms will be inlined across units.
 
-               --  Inline status is Enabled if option -gnatn is specified.
-               --  However this status determines only the value of the
-               --  Is_Inlined flag on the subprogram and does not prevent
-               --  the pragma itself from being recorded for later use,
-               --  in particular for a later modification of Is_Inlined
-               --  independently of the -gnatn option.
+            --  If -gnatn is not specified, no Inline pragma is activated here,
+            --  which means that subprograms will not be inlined across
+            --  units. The Is_Inlined flag will nevertheless be set later when
+            --  bodies are analyzed, so subprograms will be inlined within the
+            --  unit.
 
-               --  In other words, if -gnatn is specified for a unit, then
-               --  all Inline pragmas processed for the compilation of this
-               --  unit, including those in the spec of other units, are
-               --  activated, so subprograms will be inlined across units.
-
-               --  If -gnatn is not specified, no Inline pragma is activated
-               --  here, which means that subprograms will not be inlined
-               --  across units. The Is_Inlined flag will nevertheless be
-               --  set later when bodies are analyzed, so subprograms will
-               --  be inlined within the unit.
-
-               if Inline_Active then
-                  Process_Inline (Enabled);
-               else
-                  Process_Inline (Disabled);
-               end if;
+            if Inline_Active then
+               Process_Inline (Enabled);
+            else
+               Process_Inline (Disabled);
             end if;
 
          -------------------
@@ -21013,15 +21010,11 @@ package body Sem_Prag is
          when Pragma_Inline_Always =>
             GNAT_Pragma;
 
-            --  Pragma always active unless in CodePeer mode or GNATprove
-            --  mode. It is disabled in CodePeer mode because inlining is
-            --  not helpful, and enabling it caused walk order issues. It
-            --  is disabled in GNATprove mode because frontend inlining is
-            --  applied independently of pragmas Inline and Inline_Always for
-            --  formal verification, see Can_Be_Inlined_In_GNATprove_Mode in
-            --  inline.ads.
+            --  Pragma always active unless in CodePeer mode. It is disabled in
+            --  CodePeer mode because inlining is not helpful, and enabling it
+            --  caused walk order issues.
 
-            if not CodePeer_Mode and not GNATprove_Mode then
+            if not CodePeer_Mode then
                Process_Inline (Enabled);
             end if;
 
