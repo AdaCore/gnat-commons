@@ -52,8 +52,8 @@ package System.Fat_Gen is
    --  problem, but the resulting inefficiency would be annoying.
 
    function Adjacent          (X, Towards : T)              return T;
-   --  If ``Towards`` = ``X``, the function returns ``X``; oterwise, it yields
-   --  the machien number of the type *T* adjacent to ``X`` in the direction
+   --  If ``Towards`` = ``X``, the function returns ``X``; otherwise, it yields
+   --  the machine number of the type *T* adjacent to ``X`` in the direction
    --  ``Towards``, if that machine number exists.
 
    function Ceiling           (X : T)                       return T;
