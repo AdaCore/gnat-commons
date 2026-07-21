@@ -5626,16 +5626,38 @@ package body Sem_Attr is
                end;
 
             elsif Has_Aspect (Etype (Name (Iter_Spec)), Aspect_Iterable) then
-               if Present (E1) then
-                  Error_Attr
-                    ("no index allowed for attribute % over a container", E1);
-               end if;
+               declare
+                  Cursor_Type : constant Entity_Id :=
+                    Etype
+                      (Get_Iterable_Type_Primitive
+                         (Etype (Name (Iter_Spec)), Name_First));
+               begin
+                  if Present (E1) then
 
-               Set_Etype
-                 (N,
-                  Etype
-                    (Get_Iterable_Type_Primitive
-                       (Etype (Name (Iter_Spec)), Name_First)));
+                     --  An odd but legal case, where the cursor is an
+                     --  array, so expression like "E'Loop_Index (1,2)"
+                     --  must be rewritten from attribute_reference into
+                     --  indexed_component.
+
+                     if Is_Array_Type (Cursor_Type) then
+                        Rewrite (N,
+                          Make_Indexed_Component (Loc,
+                            Prefix =>
+                              Make_Attribute_Reference (Loc,
+                                Relocate_Node (P),
+                                Attribute_Name => Name_Loop_Index),
+                            Expressions => Expressions (N)));
+                        Analyze_And_Resolve (N);
+                     else
+                        Error_Attr
+                          ("no index allowed for attribute % over a container",
+                           E1);
+                     end if;
+                  else
+                     Set_Etype (N, Cursor_Type);
+                  end if;
+               end;
+
             else
                Error_Attr
                  ("attribute % requires array " &
