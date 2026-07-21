@@ -22158,11 +22158,19 @@ package body Sem_Prag is
          when Pragma_Loop_Variant => Loop_Variant : declare
             Variant : Node_Id;
 
+            Saved_Ghost_Config : constant Ghost_Config_Type := Ghost_Config;
+            --  Save the Ghost-related attributes to restore on exit
+
          begin
             GNAT_Pragma;
             Check_At_Least_N_Arguments (1);
             Check_Loop_Pragma_Placement;
             Mark_Ghost_Pragma (N, Current_Scope);
+
+            --  Get the Ghost context from the pragma before analyzing its
+            --  parts.
+
+            Set_Ghost_Mode (N);
 
             --  Process all increasing / decreasing expressions
 
@@ -22256,6 +22264,7 @@ package body Sem_Prag is
 
                Next (Variant);
             end loop;
+            Restore_Ghost_Region (Saved_Ghost_Config);
          end Loop_Variant;
 
          -----------------------
