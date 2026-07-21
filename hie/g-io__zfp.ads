@@ -49,28 +49,27 @@ is
    procedure Put (X : Integer)
    with
      Global => (In_Out => File_System);
-   --  Output integer to specified file, or to current output file, same
-   --  output as if Ada.Text_IO.Integer_IO had been instantiated for Integer.
+   --  Output integer to console output, same output as if
+   --  Ada.Text_IO.Integer_IO had been instantiated for Integer.
 
    procedure Put (C : Character)
    with
      Global => (In_Out => File_System);
-   --  Output character to specified file, or to current output file
+   --  Output character to console output
 
    procedure Put (S : String)
    with
      Global => (In_Out => File_System);
-   --  Output string to specified file, or to current output file
+   --  Output string to console output
 
    procedure Put_Line (S : String)
    with
      Global => (In_Out => File_System);
-   --  Output string followed by new line to specified file, or to
-   --  current output file.
+   --  Output string followed by new line to console output
 
    procedure New_Line (Spacing : Positive := 1)
    with
      Global => (In_Out => File_System);
-   --  Output new line character to specified file, or to current output file
+   --  Output new line character to console output
 
 end GNAT.IO;
