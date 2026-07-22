@@ -56,7 +56,7 @@ GNAT User's Guide Supplement for Cross Platforms
    E. Customized Bareboard Run-Time Libraries <gnat_ugx/customized_run-time_libraries>
    F. ARM-ELF Topics and Tutorial <gnat_ugx/arm-elf_topics_and_tutorial>
    G. ARM AARCH64-ELF Topics <gnat_ugx/aarch64-elf_topics>
-   H. LEON3 Topics <gnat_ugx/leon3_topics>
+   H. LEON3/4 Topics <gnat_ugx/leon3_4_topics>
    I. Morello-ELF Topics <gnat_ugx/morello-elf_topics>
    J. RISC-V 32-Bit ELF Topics <gnat_ugx/riscv32-elf_topics_and_tutorials>
    K. RISC-V 64-Bit ELF Topics <gnat_ugx/riscv64-elf_topics_and_tutorials>
