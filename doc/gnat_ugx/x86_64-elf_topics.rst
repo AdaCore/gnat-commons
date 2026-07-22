@@ -163,8 +163,9 @@ handler to that vector:
 .. code-block:: ada
    :linenos:
 
-   with Ada.Interrupts.Names;     use Ada.Interrupts.Names;
-   with Interfaces.X86_64.IOAPIC; use Interfaces.X86_64.IOAPIC;
+   with Ada.Text_IO;
+   with Ada.Interrupts.Names;      use Ada.Interrupts.Names;
+   with Interfaces.X86_64.IO_APIC; use Interfaces.X86_64.IO_APIC;
 
    package My_Pack is
       protected Handler_Object
@@ -183,7 +184,7 @@ handler to that vector:
             Route (Interrupt => IRQ4,
                    To_Vector => Vector_33);
             Unmask (IRQ4);
-         end Enable_External_Interrupt;
+         end Initialize;
 
          procedure Signal is
          begin
