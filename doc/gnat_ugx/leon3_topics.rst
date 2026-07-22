@@ -79,7 +79,7 @@ the command line:
 
 ::
 
-  $ leon-elf-gnatemu main
+  $ leon3-elf-gnatemu main
 
 
 To debug a program from within GNAT Studio, click on the ``Debug with Emulator``
@@ -90,7 +90,7 @@ GNATemulator using the ``-g`` debugger switch:
 
 ::
 
-  $ leon-elf-gnatemu -g main
+  $ leon3-elf-gnatemu -g main
 
 The debugger can then be launched directly from the command line or from
 ``GNAT Studio``. Before loading the program to debug, ``GDB`` must connect to the
@@ -144,7 +144,7 @@ to ``GRMON``. From the command line:
 
 ::
 
-  $ leon-elf-gdb main
+  $ leon3-elf-gdb main
   (gdb) target remote monnitor_address:2222
   (gdb) <insert your breakpoints here>
 
