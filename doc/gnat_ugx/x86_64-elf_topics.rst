@@ -57,7 +57,7 @@ bootloaders via bootloader-specific linker scripts. Shipped with GNAT Pro is
 support for:
 
 * GNATemulator
-* Multiboot 1 and Multiboot 2 complaint bootloaders (like GRUB)
+* Multiboot 1 and Multiboot 2 compliant bootloaders (like GRUB)
 * LynxSecure (as a LynxSecure Application)
 
 By default, applications are built for GNATemulator. To build your application
@@ -92,7 +92,7 @@ Multiboot
 ~~~~~~~~~
 
 The ``MULTIBOOT`` and ``MULTIBOOT2`` loaders allow the resulting ELF binary to
-be booted directy using a multiboot complaint bootloader like GRUB.
+be booted directly using a multiboot compliant bootloader like GRUB.
 
 LynxSecure
 ~~~~~~~~~~
@@ -198,7 +198,7 @@ Memory Layout
 
 The *GNAT for bareboard x86-64* run-times are designed to be loaded by a
 bootloader into RAM. By default the run-times are configured to use 128MB. If
-your system has more or less memory, modify memory-map.ld to suite your
+your system has more or less memory, modify memory-map.ld to suit your
 requirements or provide your own linker script by setting the environment
 variable LOADER to 'USER' and specifying the linker script via the '-T' linker
 switch. The run-times will not automatically detect the amount of RAM in the
