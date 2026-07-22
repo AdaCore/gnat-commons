@@ -222,8 +222,9 @@ adapted a local copy of this script can be created and modified:
       ram (rwx) : ORIGIN = 0x40000000, LENGTH = New_Length
     }
 
-* Default stack size for the environment task is set through ``_STACK_SIZE``
-  variable. This variable can be overridden at the command line without
+* Default stack size for the environment task is set through
+  ``_DEFAULT_STACK_SIZE`` variable. This variable can be overridden at the
+  command line without
   creating a new linker script, see :ref:`Environment_Task_Primary_Stack_Size`
   for further information.
 
