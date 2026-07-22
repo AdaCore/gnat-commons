@@ -60,11 +60,11 @@ support for:
 * Multiboot 1 and Multiboot 2 compliant bootloaders (like GRUB)
 * LynxSecure (as a LynxSecure Application)
 
-By default, applications are built for GNATemulator. To build your application
-for one of the other supported bootloaders, set the ``LOADER`` project variable
-
-to ``MULTIBOOT``, ``MULTIBOOT2`` or ``LSA``. The ``LOADER`` variable can be
-specified as a switch to GPRBuild:
+By default, applications are built for GNATemulator (``LOADER`` value
+``QEMU``). To build your application for one of the other supported
+bootloaders, set the ``LOADER`` project variable to ``MULTIBOOT``,
+``MULTIBOOT2`` or ``LSA``. The ``LOADER`` variable can be specified as a switch
+to GPRBuild:
 
 ::
 
