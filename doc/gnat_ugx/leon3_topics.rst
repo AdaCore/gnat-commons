@@ -72,7 +72,7 @@ Gaisler's TSIM. GNATemulator can execute or debug with the program either
 directly from the command line or from within GNAT Studio.
 
 Within GNAT Studio, the program can be run on the emulator using the ``Run with
-Emulator`` toolbar button or the  `Build/Emulator->Run with Emulator` menu
+Emulator`` toolbar button or the `Build/Emulator->Run with Emulator` menu
 entry. As the program executes, it will display its output, if any, in the
 `leon3-elf-gnatemu` view. Alternatively, GNATemulator can run the program from
 the command line:
@@ -138,14 +138,14 @@ It is important to load the program through the ``GRMON`` as it will initialize
 the .data and .bss sections.
 
 GDB may now be started from GNAT Studio or the command line. By default, ``GRMON``
-listens on port 2222 for ``GDB``connections. From GNAT Studio, you may configure in the
+listens on port 2222 for ``GDB`` connections. From GNAT Studio, you may configure in the
 project settings the remote connection details so GNAT Studio can automatically connect
 to ``GRMON``. From the command line:
 
 ::
 
   $ leon3-elf-gdb main
-  (gdb) target remote monnitor_address:2222
+  (gdb) target remote monitor_address:2222
   (gdb) <insert your breakpoints here>
 
 To resume the execution, we first need to set the PC to the start address and
@@ -200,7 +200,7 @@ Adapting the Run-Time System
 ============================
 
 There may be some variations among the different boards. The RAM and ROM sizes
-can be modified via the a custom linker script while other properties including
+can be modified via a custom linker script while other properties including
 clock speed and multiprocessor support requires modifying the LEON3/4 BSP
 sources and rebuilding the run-time library. For the latter see
 :ref:`Customized_Bareboard_Run-Time_Libraries` for
@@ -211,7 +211,7 @@ The default linker script located at
 memory in the system and the default stack size. If these parameters need to be
 adapted a local copy of this script can be created and modified:
 
-* Memory size: the ``_RAM_SIZE`` and ``_PROM_SIZE`` variables defines the size
+* Memory size: the ``_RAM_SIZE`` and ``_PROM_SIZE`` variables define the size
   of the RAM and ROM memory installed on the board respectively. The memory map
   also needs tailoring when ``_RAM_SIZE`` is changed.
 
