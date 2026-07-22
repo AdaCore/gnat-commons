@@ -5172,53 +5172,50 @@ package body Exp_Ch5 is
       --  a loop over a previous dimension, going in decreasing order in Ada
       --  and in increasing order in Fortran.
 
-      if Array_Dim > 1 then
-         for Dim in 1 .. Array_Dim - 1 loop
-            if Convention (Array_Typ) = Convention_Fortran then
-               Dim1 := Dim + 1;
-            else
-               Dim1 := Array_Dim - Dim;
-            end if;
+      for Dim in 1 .. Array_Dim - 1 loop
+         if Convention (Array_Typ) = Convention_Fortran then
+            Dim1 := Dim + 1;
+         else
+            Dim1 := Array_Dim - Dim;
+         end if;
 
-            Iterator := Make_Temporary (Loc, 'C');
+         Iterator := Make_Temporary (Loc, 'C');
 
-            --  Generate the dimension loops starting from the innermost one
+         --  Generate the dimension loops starting from the innermost one
 
-            --    for Iterator in [reverse] Array'Range (Array_Dim - Dim) loop
-            --       <core loop>
-            --    end loop;
+         --    for Iterator in [reverse] Array'Range (Array_Dim - Dim) loop
+         --       <core loop>
+         --    end loop;
 
-            Core_Loop :=
-              Make_Loop_Statement (Sloc (N),
-                Iteration_Scheme =>
-                  Make_Iteration_Scheme (Loc,
-                    Loop_Parameter_Specification =>
-                      Make_Loop_Parameter_Specification (Loc,
-                        Defining_Identifier         => Iterator,
-                        Discrete_Subtype_Definition =>
-                          Make_Attribute_Reference (Loc,
-                            Prefix         => Relocate_Node (Array_Node),
-                            Attribute_Name => Name_Range,
-                            Expressions    => New_List (
-                              Make_Integer_Literal (Loc, Dim1))),
-                    Reverse_Present              => Reverse_Present (I_Spec))),
-                Statements       => New_List (Core_Loop),
-                End_Label        => Empty);
+         Core_Loop :=
+           Make_Loop_Statement (Sloc (N),
+             Iteration_Scheme =>
+               Make_Iteration_Scheme (Loc,
+                 Loop_Parameter_Specification =>
+                   Make_Loop_Parameter_Specification (Loc,
+                     Defining_Identifier         => Iterator,
+                     Discrete_Subtype_Definition =>
+                       Make_Attribute_Reference (Loc,
+                         Prefix         => Relocate_Node (Array_Node),
+                         Attribute_Name => Name_Range,
+                         Expressions    => New_List (
+                           Make_Integer_Literal (Loc, Dim1))),
+                 Reverse_Present              => Reverse_Present (I_Spec))),
+             Statements       => New_List (Core_Loop),
+             End_Label        => Empty);
 
-            --  Update the previously created object renaming declaration with
-            --  the new iterator, by adding the index of the next loop to the
-            --  indexed component, in the order that corresponds to the
-            --  convention.
+         --  Update the previously created object renaming declaration with the
+         --  new iterator, by adding the index of the next loop to the indexed
+         --  component, in the order that corresponds to the convention.
 
-            if Convention (Array_Typ) = Convention_Fortran then
-               Append_To (Expressions (Ind_Comp),
-                 New_Occurrence_Of (Iterator, Loc));
-            else
-               Prepend_To (Expressions (Ind_Comp),
-                 New_Occurrence_Of (Iterator, Loc));
-            end if;
-         end loop;
-      end if;
+         if Convention (Array_Typ) = Convention_Fortran then
+            Append_To (Expressions (Ind_Comp),
+              New_Occurrence_Of (Iterator, Loc));
+         else
+            Prepend_To (Expressions (Ind_Comp),
+              New_Occurrence_Of (Iterator, Loc));
+         end if;
+      end loop;
 
       --  Inherit the loop identifier from the original loop. This ensures that
       --  the scope stack is consistent after the rewriting.
