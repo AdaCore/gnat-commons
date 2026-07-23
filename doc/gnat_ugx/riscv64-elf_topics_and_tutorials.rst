@@ -137,12 +137,16 @@ When on the `Welcome` page, click on ``Create new project`` and select
 `Settings` appropriately and press ``Apply``.
 
 The project view is now displayed; it is then possible to edit project
-properties by right-clicking on project name in the `Project` tab, and
-selecting `Project->Properties`.
+by right-clicking on the project name in the `Project` tab, and
+selecting `Project->Edit source file`.
 
-The project properties are now displayed. Open the `Toolchains` tab, and make
-sure that the `riscv64-elf` toolchain is selected and that the Ada run-time is
-`light-spike`. Then click on ``Save``.
+The project file source is now displayed. Add the following to the project file,
+then save the file:
+
+.. code-block:: gpr
+
+     for Runtime ("Ada") use "light-spike";
+     for Target use "riscv64-elf";
 
 You can now navigate the project tree and add your source code.
 
