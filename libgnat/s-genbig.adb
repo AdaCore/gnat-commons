@@ -1057,8 +1057,14 @@ package body System.Generic_Bignums is
          declare
             Mag : constant DD := X.D (1) & X.D (2);
          begin
-            if X.Neg and then (Mag <= 2 ** 63 or else LLLI_Is_128) then
-               return -LLLI (Mag);
+            if X.Neg then
+               if Mag < 2 ** 63 or else LLLI_Is_128 then
+                  return -LLLI (Mag);
+
+               elsif Mag = 2 ** 63 or else LLLI_Is_128 then
+                  return  LLLI'First;
+               end if;
+
             elsif Mag < 2 ** 63 or else LLLI_Is_128 then
                return LLLI (Mag);
             end if;
@@ -1081,10 +1087,14 @@ package body System.Generic_Bignums is
             Mag : constant Unsigned_128 :=
                     Shift_Left (Unsigned_128 (Hi), 64) + Unsigned_128 (Lo);
          begin
-            if X.Neg
-              and then (Hi < 2 ** 63 or else (Hi = 2 ** 63 and then Lo = 0))
-            then
-               return -LLLI (Mag);
+            if X.Neg then
+               if Hi < 2 ** 63 then
+                  return -LLLI (Mag);
+
+               elsif Hi = 2 ** 63 and then Lo = 0 then
+                  return LLLI'First;
+               end if;
+
             elsif Hi < 2 ** 63 then
                return LLLI (Mag);
             end if;
