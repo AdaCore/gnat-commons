@@ -125,19 +125,9 @@ control over to the application. The SBL is also required to load the
 application into memory if required. Any peripherals the application may use
 should be configured by the SBL or the application directly prior to their use.
 
-The configuration of the MMU is performed by the System.MMU package
-(``smmu.adb``). By default, the MMU configured to allow access to the memory
-regions defined in the linker script. The default MMU configuration can be
-replaced by providing your own implementation of
-
-.. code-block:: ada
-
-   procedure Initialize with
-      Export,
-      Convention     => C,
-      External_Name  => "__initialize_mmu",
-      Linker_Section => ".boot";
-
+The configuration of the MMU is performed by `__configure_mmu` defined in
+:file:`start.S`. By default, the MMU configured to allow access to the memory
+regions defined in the linker script.
 
 In limited circumstances, :file:`start.S` may be replaced with your own code
 that performs the above requirement and directly calls ``main``, but please
