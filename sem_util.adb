@@ -27649,17 +27649,7 @@ package body Sem_Util is
    function Invariant_Checks_Enabled (Typ : Entity_Id) return Boolean is
       Proc_Id : constant Entity_Id := Invariant_Procedure (Typ);
    begin
-      --  An invariant check is emitted only when the type has an invariant
-      --  procedure that has been completed with a non-null body. There is no
-      --  body before the type is frozen (this may be queried earlier), in
-      --  which case no call must be generated, as the body may still turn out
-      --  to be null and the procedure be discarded. A null body means
-      --  invariants are disabled or subject to Assertion_Policy Ignore (see
-      --  Build_Invariant_Procedure_Body).
-
-      return Present (Proc_Id)
-        and then Present (Subprogram_Body_Entity (Proc_Id))
-        and then not Has_Null_Body (Proc_Id);
+      return Present (Proc_Id) and then not Has_Null_Body (Proc_Id);
    end Invariant_Checks_Enabled;
 
    -----------------------

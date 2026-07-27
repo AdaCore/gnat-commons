@@ -9514,26 +9514,6 @@ package body Exp_Ch3 is
          Rewrite_Object_Declaration_As_Renaming (N, Expr_Q);
       end if;
 
-      --  The full declaration of a deferred constant completes a visible
-      --  entity, so its initial value must satisfy the type's invariant. The
-      --  check is generated here rather than at analysis time (it used to be
-      --  in Constant_Redeclaration) because whether the invariant procedure
-      --  performs any check is only known once the type has been frozen. It is
-      --  not generated in GNATprove mode, which verifies invariants by other
-      --  means. The full view of a deferred constant is an internal entity
-      --  whose declaration comes from source.
-
-      if Nkind (N) = N_Object_Declaration
-        and then Constant_Present (N)
-        and then Comes_From_Source (N)
-        and then Is_Internal (Def_Id)
-        and then not GNATprove_Mode
-        and then Invariant_Checks_Enabled (Base_Typ)
-      then
-         Insert_After
-           (N, Make_Invariant_Call (New_Occurrence_Of (Def_Id, Loc)));
-      end if;
-
    --  Exception on library entity not available
 
    exception
