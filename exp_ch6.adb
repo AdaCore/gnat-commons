@@ -2707,7 +2707,7 @@ package body Exp_Ch6 is
                --  We treat these cases separately because the required
                --  conversion for a) is added later when expanding the call.
 
-               if Invariant_Checks_Enabled (Etype (Actual))
+               if Has_Invariants (Etype (Actual))
                   and then
                     Nkind (Parent (Etype (Actual)))
                       = N_Private_Extension_Declaration
@@ -2717,8 +2717,7 @@ package body Exp_Ch6 is
                   end if;
 
                elsif Nkind (Actual) = N_Type_Conversion
-                 and then
-                   Invariant_Checks_Enabled (Etype (Expression (Actual)))
+                 and then Has_Invariants (Etype (Expression (Actual)))
                then
                   if Comes_From_Source (N) and then Is_Public_Subp then
                      Append_To
@@ -3506,7 +3505,9 @@ package body Exp_Ch6 is
          while Par_Typ /= Etype (Formal) and Par_Typ /= Curr_Typ loop
             Curr_Typ := Par_Typ;
 
-            if Invariant_Checks_Enabled (Curr_Typ) then
+            if Has_Invariants (Curr_Typ)
+              and then Present (Invariant_Procedure (Curr_Typ))
+            then
                --  Verify the invariant of the current type. Generate:
 
                --    <Curr_Typ>Invariant (Curr_Typ (Arg));

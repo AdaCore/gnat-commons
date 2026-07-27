@@ -3115,13 +3115,6 @@ package Sem_Util is
    --  Given a policy, return the policy identifier associated with it. If no
    --  such policy is in effect, the value returned is No_Name.
 
-   function Invariant_Checks_Enabled (Typ : Entity_Id) return Boolean;
-   --  Return True if a type invariant check should be emitted for type Typ,
-   --  that is if Typ has an invariant procedure that is actually generated.
-   --  The procedure is not generated (and this returns False) when invariants
-   --  are disabled or subject to Assertion_Policy Ignore, in which case it has
-   --  a null body (see Build_Invariant_Procedure_Body).
-
    function Predicate_Enabled (Typ : Entity_Id) return Boolean;
    --  Return True if a predicate check should be emitted for the given type
    --  Typ, taking into account Predicates_Ignored and

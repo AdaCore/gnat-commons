@@ -7948,7 +7948,8 @@ package body Exp_Ch3 is
          --  an uninitialized object such as a compiler temporary used for an
          --  aggregate.
 
-         if Invariant_Checks_Enabled (Base_Typ)
+         if Has_Invariants (Base_Typ)
+           and then Present (Invariant_Procedure (Base_Typ))
            and then not Has_Init_Expression (N)
            and then not No_Initialization (N)
          then

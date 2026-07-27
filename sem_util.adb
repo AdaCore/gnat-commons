@@ -27642,16 +27642,6 @@ package body Sem_Util is
       Set_Ignore_Errors (Status);
    end Preanalyze_Without_Errors;
 
-   ------------------------------
-   -- Invariant_Checks_Enabled --
-   ------------------------------
-
-   function Invariant_Checks_Enabled (Typ : Entity_Id) return Boolean is
-      Proc_Id : constant Entity_Id := Invariant_Procedure (Typ);
-   begin
-      return Present (Proc_Id) and then not Has_Null_Body (Proc_Id);
-   end Invariant_Checks_Enabled;
-
    -----------------------
    -- Predicate_Enabled --
    -----------------------

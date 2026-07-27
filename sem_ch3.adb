@@ -14138,7 +14138,8 @@ package body Sem_Ch3 is
          --  verify that the initial value satisfies them. This is not done in
          --  GNATprove mode, as GNATprove handles invariant checks itself.
 
-         if Invariant_Checks_Enabled (T)
+         if Has_Invariants (T)
+           and then Present (Invariant_Procedure (T))
            and then not GNATprove_Mode
          then
             Insert_After (N,
