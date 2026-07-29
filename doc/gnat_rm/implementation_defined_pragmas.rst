@@ -6320,7 +6320,7 @@ Syntax:
 
 ::
 
-  pragma SPARK_Mode [(On | Off)] ;
+  pragma SPARK_Mode [(On | Off | Auto | static_boolean_EXPRESSION)] ;
 
 
 In general a program can have some parts that are in SPARK 2014 (and
@@ -6328,8 +6328,24 @@ follow all the rules in the SPARK Reference Manual), and some parts
 that are full Ada 2012.
 
 The SPARK_Mode pragma is used to identify which parts are in SPARK
-2014 (by default programs are in full Ada). The SPARK_Mode pragma can
-be used in the following places:
+2014 (by default programs are in full Ada).
+
+When a static Boolean expression is specified, ``True`` is equivalent to
+``On`` and ``False`` is equivalent to ``Off``. The expression is evaluated
+where the pragma occurs.
+
+The identifiers ``On``, ``Off`` and ``Auto`` have their special meaning only
+when no declaration with the same defining identifier is directly visible at
+the point of the pragma. If such a declaration is directly visible, use of the
+identifier as the argument of ``SPARK_Mode`` is illegal. Any other argument is
+resolved as a static Boolean expression in the usual way.
+
+This rule is checked where the pragma is written. It is not rechecked on a copy
+of the pragma analyzed in another context, such as the instance of a generic
+unit or an inlined body, where the directly visible declarations are those of
+that other context.
+
+The SPARK_Mode pragma can be used in the following places:
 
 
 *

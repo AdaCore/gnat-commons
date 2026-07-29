@@ -754,7 +754,8 @@ Aspect SPARK_Mode
 
 This aspect is equivalent to :ref:`pragma SPARK_Mode<Pragma-SPARK_Mode>` and
 may be specified for either or both of the specification and body
-of a subprogram or package.
+of a subprogram or package. Its value may be a static Boolean expression, with
+``True`` equivalent to ``On`` and ``False`` equivalent to ``Off``.
 
 Aspect Subprogram_Variant
 =========================

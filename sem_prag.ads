@@ -597,7 +597,9 @@ package Sem_Prag is
 
    function Get_SPARK_Mode_From_Annotation
      (N : Node_Id) return SPARK_Mode_Type;
-   --  Given an aspect or pragma SPARK_Mode node, return corresponding mode id
+   --  Given an aspect or pragma SPARK_Mode node, return corresponding mode id.
+   --  A not-yet-analyzed static Boolean expression is evaluated on a copy,
+   --  without reporting any error on it.
 
    procedure Initialize;
    --  Initializes data structures used for pragma processing. Must be called

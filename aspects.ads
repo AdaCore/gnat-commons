@@ -517,7 +517,7 @@ package Aspects is
       Aspect_Simple_Storage_Pool        => Name,
       Aspect_Size                       => Expression,
       Aspect_Small                      => Expression,
-      Aspect_SPARK_Mode                 => Optional_Name,
+      Aspect_SPARK_Mode                 => Optional_Expression,
       Aspect_Stable_Properties          => Expression,
       Aspect_Static_Predicate           => Expression,
       Aspect_Storage_Model_Type         => Optional_Expression,

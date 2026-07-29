@@ -26738,7 +26738,7 @@ package body Sem_Prag is
          -- SPARK_Mode --
          ----------------
 
-         --  pragma SPARK_Mode [(Auto | On | Off)];
+         --  pragma SPARK_Mode [(Auto | On | Off | static_boolean_EXPRESSION)];
 
          when Pragma_SPARK_Mode => Do_SPARK_Mode : declare
             Mode_Id : SPARK_Mode_Type;
@@ -26796,6 +26796,13 @@ package body Sem_Prag is
             --  top of the visible declarations of a package spec, protected or
             --  task unit declaration denoted by Decl. The routine is also used
             --  on protected or task units declared without a definition.
+
+            function Mode_Name_Has_Directly_Visible_Declaration
+              (Mode_Name : Node_Id) return Boolean;
+            --  Return True when the identifier Mode_Name denotes one or more
+            --  directly visible declarations. A declaration is directly
+            --  visible when it is immediately visible, or when use visibility
+            --  is unambiguous according to RM 8.4(10-11).
 
             procedure Set_SPARK_Context;
             --  Subsidiary to routines Process_xxx. Set the global variables
@@ -27204,6 +27211,35 @@ package body Sem_Prag is
                end if;
             end Process_Visible_Part;
 
+            -------------------------------------------------
+            -- Mode_Name_Has_Directly_Visible_Declaration --
+            -------------------------------------------------
+
+            function Mode_Name_Has_Directly_Visible_Declaration
+              (Mode_Name : Node_Id) return Boolean
+            is
+               All_Overloadable : Boolean := True;
+               Decl             : Entity_Id := Current_Entity (Mode_Name);
+               Use_Visible      : Nat := 0;
+
+            begin
+               while Present (Decl) loop
+                  if Is_Immediately_Visible (Decl) then
+                     return True;
+
+                  elsif Is_Potentially_Use_Visible (Decl) then
+                     Use_Visible := Use_Visible + 1;
+                     All_Overloadable :=
+                       All_Overloadable and then Is_Overloadable (Decl);
+                  end if;
+
+                  Decl := Homonym (Decl);
+               end loop;
+
+               return Use_Visible = 1
+                 or else (Use_Visible > 1 and then All_Overloadable);
+            end Mode_Name_Has_Directly_Visible_Declaration;
+
             -----------------------
             -- Set_SPARK_Context --
             -----------------------
@@ -27216,9 +27252,10 @@ package body Sem_Prag is
 
             --  Local variables
 
-            Context : Node_Id;
-            Mode    : Name_Id;
-            Stmt    : Node_Id;
+            Context    : Node_Id;
+            Mode_Expr  : Node_Id;
+            Mode_Value : Opt_Ubool;
+            Stmt       : Node_Id;
 
          --  Start of processing for Do_SPARK_Mode
 
@@ -27227,16 +27264,62 @@ package body Sem_Prag is
             Check_No_Identifiers;
             Check_At_Most_N_Arguments (1);
 
-            --  Check the legality of the mode (no argument = ON)
+            --  Check the legality of the mode (no argument = On). The
+            --  identifiers Auto, On, and Off denote modes unless a declaration
+            --  with the same defining identifier is directly visible. Also
+            --  allow a static Boolean expression and canonicalize its value to
+            --  On or Off. This keeps all subsequent SPARK_Mode processing
+            --  independent of the expression used to select the mode.
 
             if Arg_Count = 1 then
-               Check_Arg_Is_One_Of (Arg1, (Name_Auto, Name_On, Name_Off));
-               Mode := Chars (Get_Pragma_Arg (Arg1));
+               Mode_Expr := Get_Pragma_Arg (Arg1);
+
+               if Nkind (Mode_Expr) = N_Identifier
+                 and then Chars (Mode_Expr) in
+                   Name_Auto | Name_On | Name_Off
+               then
+                  --  Only diagnose the conflict on the pragma as written by
+                  --  the user in the unit being compiled. A construct that
+                  --  physically resides in another unit, or a copy analyzed in
+                  --  a different context such as an instance or an inlined
+                  --  body, is analyzed with the visibility of that context,
+                  --  which the author of the construct cannot know about. Such
+                  --  a construct has already been checked when its own unit
+                  --  was compiled.
+
+                  if In_Extended_Main_Source_Unit (N)
+                    and then not In_Instance
+                    and then not In_Inlined_Body
+                    and then Mode_Name_Has_Directly_Visible_Declaration
+                               (Mode_Expr)
+                  then
+                     Error_Pragma_Arg
+                       ("& conflicts with a directly visible declaration",
+                        Arg1);
+                  end if;
+
+                  Mode_Id := Get_SPARK_Mode_Type (Chars (Mode_Expr));
+
+               else
+                  Mode_Value := Static_Boolean (Mode_Expr);
+
+                  if No (Mode_Value) then
+                     raise Pragma_Exit;
+                  end if;
+
+                  Mode_Id := (if Is_True (Mode_Value) then On else Off);
+                  Rewrite
+                    (Mode_Expr,
+                     Make_Identifier
+                       (Sloc  => Sloc (Mode_Expr),
+                        Chars =>
+                          (if Mode_Id = On then Name_On else Name_Off)));
+               end if;
+
             else
-               Mode := Name_On;
+               Mode_Id := On;
             end if;
 
-            Mode_Id := Get_SPARK_Mode_Type (Mode);
             Context := Parent (N);
 
             --  When a SPARK_Mode pragma appears inside an instantiation whose
@@ -35154,7 +35237,17 @@ package body Sem_Prag is
 
    begin
       if Nkind (N) = N_Aspect_Specification then
-         Mode := Expression (N);
+         --  Prefer the pragma generated from the aspect, when available. Its
+         --  argument has been analyzed and a static Boolean expression has
+         --  been canonicalized to On or Off.
+
+         if Present (Aspect_Rep_Item (N))
+           and then Nkind (Aspect_Rep_Item (N)) = N_Pragma
+         then
+            return Get_SPARK_Mode_From_Annotation (Aspect_Rep_Item (N));
+         else
+            Mode := Expression (N);
+         end if;
 
       else pragma Assert (Nkind (N) = N_Pragma);
          Mode := First (Pragma_Argument_Associations (N));
@@ -35167,8 +35260,32 @@ package body Sem_Prag is
       --  Aspect or pragma SPARK_Mode specifies an explicit mode
 
       if Present (Mode) then
-         if Nkind (Mode) = N_Identifier then
+         if Nkind (Mode) = N_Identifier
+           and then Chars (Mode) in Name_Auto | Name_On | Name_Off
+         then
             return Get_SPARK_Mode_Type (Chars (Mode));
+
+         --  The annotation may be inspected before it has been analyzed and
+         --  canonicalized to On or Off. Evaluate a copy, so that the
+         --  annotation itself is left for analysis to diagnose.
+
+         elsif not Analyzed (Mode) then
+            declare
+               Copy : constant Node_Id := New_Copy_Tree (Mode);
+
+            begin
+               Set_Parent (Copy, Parent (Mode));
+
+               Ignore_Errors_Enable := Ignore_Errors_Enable + 1;
+               Preanalyze_And_Resolve (Copy, Standard_Boolean);
+               Ignore_Errors_Enable := Ignore_Errors_Enable - 1;
+
+               if Is_OK_Static_Expression (Copy) then
+                  return (if Is_True (Expr_Value (Copy)) then On else Off);
+               else
+                  return None;
+               end if;
+            end;
 
          --  In case of a malformed aspect or pragma, return the default None
 
