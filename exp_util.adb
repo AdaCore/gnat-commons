@@ -2301,6 +2301,9 @@ package body Exp_Util is
 
          --  Local variables
 
+         Saved_Ghost_Config : constant Ghost_Config_Type := Ghost_Config;
+         --  Save the Ghost-related attributes to restore on exit
+
          Typ_Decl : constant Node_Id := Declaration_Node (DIC_Typ);
 
          Expr : Node_Id;
@@ -2309,6 +2312,8 @@ package body Exp_Util is
 
       begin
          pragma Assert (Present (DIC_Expr));
+
+         Set_Ghost_Mode (DIC_Prag);
 
          --  We need to preanalyze the expression itself inside a generic to
          --  be able to capture global references present in it.
@@ -2366,6 +2371,8 @@ package body Exp_Util is
                DIC_Expr => Expr,
                Stmts    => Stmts);
          end if;
+
+         Restore_Ghost_Region (Saved_Ghost_Config);
       end Add_Own_DIC;
 
       ---------------------
