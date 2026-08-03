@@ -236,6 +236,9 @@ package body System.Memory is
    function Calloc
      (N_Elem : size_t; Elem_Size : size_t) return System.Address
    is
+      Size : size_t;
+      Res  : System.Address;
+
    begin
       --  Detect overflow in the multiplication below. As size_t is a modular
       --  type the product would otherwise wrap around silently, and a block
@@ -245,7 +248,22 @@ package body System.Memory is
          raise Storage_Error;
       end if;
 
-      return Malloc (N_Elem * Elem_Size);
+      Size := N_Elem * Elem_Size;
+      Res  := Malloc (Size);
+
+      --  Unlike malloc, calloc must return a block set to zero. Note that
+      --  Alloc has already checked that Size fits in Storage_Count, so the
+      --  conversion below cannot raise Constraint_Error, and that the bounds
+      --  of the returned capability cover the whole of it.
+
+      declare
+         Block : Storage_Array (1 .. Storage_Offset (Size))
+           with Import, Address => Res;
+      begin
+         Block := (others => 0);
+      end;
+
+      return Res;
    end Calloc;
 
    ----------
