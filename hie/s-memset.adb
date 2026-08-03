@@ -34,14 +34,19 @@ with System.Storage_Elements; use System.Storage_Elements;
 
 package body System.Memory_Set is
 
-   function Shift_Left (V : Word; Amount : Natural) return Word;
-   pragma Import (Intrinsic, Shift_Left);
-
    ------------
    -- memset --
    ------------
 
    function memset (M : Address; C : Integer; Size : size_t) return Address is
+      One_Per_Byte : constant Word := Word'Last / Word (Byte'Last);
+      --  A word holding 16#01# in each of its bytes: 16#01_01_..._01#
+      --
+      --  Read in base 256, Word'Last has 16#FF# in every digit and Byte'Last
+      --  is that same largest digit, so the quotient has 16#01# in every
+      --  digit, just as 99999999 / 9 = 11111111 in base 10. The expression
+      --  is static, so no division is performed at run time.
+
       B  : constant Byte := Byte (C mod 256);
       D  : Address := M;
       N  : size_t := Size;
@@ -51,16 +56,13 @@ package body System.Memory_Set is
       --  Try to set per word, if alignment constraints are respected
 
       if (To_Integer (D) and (Word'Alignment - 1)) = 0 then
-         CW := Word (B);
-         CW := Shift_Left (CW, 8) or CW;
-         CW := Shift_Left (CW, 16) or CW;
 
-         --  For 64 bit machine (condition is always true/false)
-         pragma Warnings (Off);
-         if Word_Unit > 4 then
-            CW := Shift_Left (CW, 32) or CW;
-         end if;
-         pragma Warnings (On);
+         --  Replicate the byte to be written in every byte of a word. The
+         --  multiplication shifts a copy of B into each byte lane, with no
+         --  carry between lanes because B fits in a byte, so this needs no
+         --  special casing on the word size.
+
+         CW := Word (B) * One_Per_Byte;
 
          while N >= Word_Unit loop
             declare
