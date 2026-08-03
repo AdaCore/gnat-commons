@@ -31,12 +31,12 @@
 
 --  This package provides the low level memory allocation and deallocation
 --  mechanisms used by GNAT. It exports __gnat_malloc and __gnat_free symbols
---  that are used by compiler generated code. It provides a signal storage pool
+--  that are used by compiler generated code. It provides a single storage pool
 --  and implements the storage management semantics required by ARM 13.11.
 
 --  This is a simplified version of this package, for use with a configurable
---  run-time library. Depending on the target, free may be
---  implemented as a no-op.
+--  run-time library. Depending on the target, deallocation may not be
+--  supported, in which case Free is a no-op.
 
 --  This unit may be used directly from an application program by providing
 --  an appropriate WITH, and the interface can be expected to remain stable.
@@ -71,8 +71,13 @@ package System.Memory is
    --  with the additional semantics as described above.
 
    procedure Free (Ptr : System.Address);
-   --  Memory deallocation is not allowed in certifiable runtimes, so this
-   --  routine raises Program_Error.
+   --  This is the low level deallocation routine. Given the address of a block
+   --  of memory returned by a previous call to Alloc, it releases that block.
+   --
+   --  Not every target provides a deallocation mechanism. On those targets
+   --  this routine is a no-op, so the memory is never returned to the heap.
+   --
+   --  Note: this is roughly equivalent to the standard C free call.
 
 private
    --  The following names are used from the generated compiler code
