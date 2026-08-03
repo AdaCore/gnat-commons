@@ -132,6 +132,14 @@ package body System.Memory is
      (N_Elem : size_t; Elem_Size : size_t) return System.Address
    is
    begin
+      --  Detect overflow in the multiplication below. As size_t is a modular
+      --  type the product would otherwise wrap around silently, and a block
+      --  smaller than the requested one would be returned to the caller.
+
+      if N_Elem /= 0 and then Elem_Size > size_t'Last / N_Elem then
+         raise Storage_Error;
+      end if;
+
       return Malloc (N_Elem * Elem_Size);
    end Calloc;
 
