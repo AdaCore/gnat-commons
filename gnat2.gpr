@@ -31,7 +31,11 @@ project Gnat2 is
       "ada_get_targ.adb",
       "indepsw-gnu.adb",
       "seinfo_tables.ads",
-      "seinfo_tables.adb");
+      "seinfo_tables.adb",
+      "b_gnatb.adb",
+      "b_gnatb.ads",
+      "b_gnat1.adb",
+      "b_gnat1.ads");
 
    for Object_Dir use Build_Dir;
 
