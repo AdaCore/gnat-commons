@@ -1395,7 +1395,7 @@ package body Sem_Aggr is
          if Number_Dimensions (Typ) = 1
            and then Is_Standard_Character_Type (Component_Type (Typ))
            and then No (Component_Associations (N))
-           and then not Is_Limited_Composite (Typ)
+           and then not Is_Limited_Type (Typ)
            and then not Is_Private_Composite (Typ)
            and then not Is_Bit_Packed_Array (Typ)
            and then Nkind (Original_Node (Parent (N))) /= N_String_Literal

@@ -10736,7 +10736,7 @@ package body Sem_Res is
 
       Set_Etype (N, Btyp);
 
-      if Is_Limited_Composite (Btyp) then
+      if Is_Limited_Type (Btyp) then
          Error_Msg_N ("concatenation not available for limited array", N);
          Explain_Limited_Type (Btyp, N);
       end if;
@@ -11971,7 +11971,7 @@ package body Sem_Res is
          Eval_String_Literal (N);
       end if;
 
-      if Is_Limited_Composite (Typ)
+      if Is_Limited_Type (Typ)
         or else Is_Private_Composite (Typ)
       then
          Error_Msg_N ("string literal not available for private array", N);

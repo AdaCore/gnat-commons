@@ -3590,7 +3590,7 @@ package body Sem_Type is
         and then Number_Dimensions (T) = 1
         and then Is_Boolean_Type (Component_Type (T))
         and then
-         ((not Is_Private_Composite (T) and then not Is_Limited_Composite (T))
+         ((not Is_Private_Composite (T) and then not Is_Limited_Type (T))
            or else In_Instance
            or else Available_Full_View_Of_Component (T))
       then
@@ -3619,7 +3619,7 @@ package body Sem_Type is
           and then Number_Dimensions (T) = 1
           and then Is_Discrete_Type (Component_Type (T))
           and then (not Is_Private_Composite (T) or else In_Instance)
-          and then (not Is_Limited_Composite (T) or else In_Instance)
+          and then (not Is_Limited_Type (T) or else In_Instance)
       then
          return True;
 
