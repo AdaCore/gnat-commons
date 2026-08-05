@@ -415,8 +415,15 @@ vxw_stat_is_new_layout (void)
 #ifdef __RTP__
       struct utsname u;
       uname (&u);
-      vxw_use_new_stat = (vxw_release_in_yy_mm_format (u.releaseversion)
-                          && strcmp (u.releaseversion, "25.09") >= 0);
+/* VxWorks Cert uses a different case: releaseVersion. All other releases use
+   releaseversion. */
+#  ifdef _GNAT_HELIX_CERT
+      const char *release_version = u.releaseVersion;
+#  else
+      const char *release_version = u.releaseversion;
+#  endif
+      vxw_use_new_stat = (vxw_release_in_yy_mm_format (release_version)
+                          && strcmp (release_version, "25.09") >= 0);
 #else
       vxw_use_new_stat = (vxw_release_in_yy_mm_format (releaseVersion)
                           && strcmp (releaseVersion, "25.09") >= 0);
