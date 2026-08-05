@@ -36,7 +36,6 @@ with Namet;          use Namet;
 with Nlists;         use Nlists;
 with Rtsfind;        use Rtsfind;
 with Sem;            use Sem;
-with Sem_Aux;        use Sem_Aux;
 with Sem_Util;       use Sem_Util;
 with Sinfo.Nodes;    use Sinfo.Nodes;
 with Sinfo.Utils;    use Sinfo.Utils;
