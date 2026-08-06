@@ -19429,7 +19429,8 @@ package body Sem_Util is
          if Is_Limited_Interface (Ent) then
             return True;
 
-         --  AI-419: limitedness is not inherited from a limited interface
+         --  Limitedness is not inherited from a limited interface. See
+         --  RM 7.5 (6.2/2): "... is not an interface".
 
          elsif Is_Limited_Record (Rtype) then
             return not Is_Interface (Rtype)
