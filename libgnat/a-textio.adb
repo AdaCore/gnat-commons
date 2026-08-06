@@ -2141,12 +2141,7 @@ is
 
       function Has_Translated_Characters return Boolean is
       begin
-         for K in Item'Range loop
-            if Item (K) = 10 then
-               return True;
-            end if;
-         end loop;
-         return False;
+         return (for some C of Item => C = Character'Pos (ASCII.LF));
       end Has_Translated_Characters;
 
       Needs_Binary_Write : constant Boolean :=
