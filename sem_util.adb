@@ -13522,9 +13522,9 @@ package body Sem_Util is
       return False;
    end Is_Parameterless_Constructor;
 
-   ------------------------------------------
-   -- Has_Nonstatic_Class_Wide_Pre_Or_Post --
-   ------------------------------------------
+   -----------------------------------------------------
+   -- Is_Prim_Of_Abst_Type_With_Nonstatic_CW_Pre_Post --
+   -----------------------------------------------------
 
    function Is_Prim_Of_Abst_Type_With_Nonstatic_CW_Pre_Post
      (Subp : Entity_Id) return Boolean
