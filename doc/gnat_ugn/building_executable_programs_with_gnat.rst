@@ -1247,6 +1247,24 @@ Alphabetical List of All Switches
   :file:`scos.adb`.
 
 
+.. index:: -fexperimental-call-graph-section  (llvm)
+
+:switch:`-fexperimental-call-graph-section`
+  Emits call-graph information in a new section of the object file. The switch
+  can only be used when the output file format is ELF.
+
+  This switch is only supported in the LLVM version of GNAT.
+
+
+.. index:: -fstack-size-section  (llvm)
+
+:switch:`-fstack-size-section`
+  Emits information on each function's stack usage in a new section of the
+  object file.
+
+  This switch is only supported in the LLVM version of GNAT.
+
+
 .. index:: -fgnat-encodings  (gcc)
 
 :switch:`-fgnat-encodings=[all|gdb|minimal]`
@@ -1274,6 +1292,16 @@ Alphabetical List of All Switches
   If the ``n`` parameter is specified, the optimization and final code
   generation at link time are executed using ``n`` parallel jobs by
   means of an installed ``make`` program.
+
+
+.. index:: -fno-builtin  (llvm)
+
+:switch:`-fno-builtin`
+  Disables the compiler's implicit builtin knowledge of functions in the LLVM
+  version of GNAT. This prevents it from detecting custom implementations of
+  common library functions like ``strlen`` and replacing them with calls to the
+  corresponding libc function. The intended use is bareboard environments where
+  libc is unavailable.
 
 
 .. index:: -fno-inline  (gcc)
@@ -1336,6 +1364,15 @@ Alphabetical List of All Switches
   for very peculiar cases of low-level programming.
 
 
+.. index:: -fpass-plugin  (llvm)
+
+:switch:`-fpass-plugin=[file]`
+  Makes the compiler load the specified LLVM pass plugin. The plugin must have
+  been built against the same version of LLVM that the compiler uses.
+
+  This switch is only supported in the LLVM version of GNAT.
+
+
 .. index:: -fstack-check  (gcc)
 
 :switch:`-fstack-check`
@@ -1358,6 +1395,15 @@ Alphabetical List of All Switches
   where it can be read by the debugger. You must use the
   :switch:`-g` switch if you plan on using the debugger.
 
+
+.. index:: -gdwarf-aranges  (llvm)
+
+:switch:`-gdwarf-aranges`
+  When generating debugging information (see :switch:`-g`), additionally emit
+  the ``.debug_aranges`` section. The Ada runtime needs this switch to be able
+  to display symbolic tracebacks; ``gprbuild`` adds it automatically.
+
+  This switch is only supported in the LLVM version of GNAT.
 
 .. index:: -gnat05  (gcc)
 
@@ -2235,6 +2281,15 @@ Alphabetical List of All Switches
   and its associated ALI file. Beware of this switch with GNAT, because it may
   cause the object file and ALI file to have different names which in turn
   may confuse the binder and the linker.
+
+
+.. index:: -menable-experimental-extensions  (llvm)
+
+:switch:`-menable-experimental-extensions`
+  Allow the use of RISC-V extensions that LLVM considers experimental, often
+  because they have not been ratified yet.
+
+  This switch is only supported in the LLVM version of GNAT.
 
 
 .. index:: -nostdinc  (gcc)
