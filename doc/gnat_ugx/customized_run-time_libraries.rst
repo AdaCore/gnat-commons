@@ -143,7 +143,7 @@ run-times do not include tasking there is no GNARL part to those
 run-time libraries.
 
 The run-time library directory tree structure reflects these logical
-partitions. For the Ravenscar-based run-times that include one or both
+partitions. For the Light-Tasking-based run-times that include one or both
 of the tasking profiles (Ravenscar and/or Jorvik), there is both a
 :file:`gnat` subdirectory and a :file:`gnarl` subdirectory, each
 containing corresponding source files. For the Light run-times, which
@@ -159,8 +159,8 @@ For each run-time, there are further subdirectories intended to hold
 files modified by you, if any. (Initially these subdirectories are
 empty.) The directory names have a "_user" suffix to reflect the intent.
 There will always be :file:`gnat_user` and :file:`ld_user`
-subdirectories. For the Ravenscar run-times there will also be a
-:file:`gnarl_user` subdirectory.
+subdirectories. For the Light-Tasking and Embedded run-times there will
+also be a :file:`gnarl_user` subdirectory.
 
 Any files found in these "user" directories automatically take precedence
 over those in the other directories when the run-time library is built.
@@ -349,7 +349,7 @@ Discovery kit.
 The STM32F429 Discovery kit is similar to the STM32F4 Discovery kit but
 contains more memory and supports a faster clock. Therefore, the new
 run-time will be created from the existing STM32F4 run-time library. We
-will also base our run-time off the Ravenscar-SFP run-time, so the new
+will also base our run-time off the Light-Tasking run-time, so the new
 run-time library will be called light-tasking-stm32f429 to reflect
 the different target.
 
@@ -557,7 +557,7 @@ Increased Heap Size
 Our target STM32F429 has more memory than the STM32F4 but we need not
 change the run-time to make it available for dynamic memory allocation.
 The "heap" will automatically get the additional memory because this is
-a Ravenscar-SFP run-time.
+a Light-Tasking run-time.
 
 See :ref:`dynamic_memory_allocation` for the details of how the
 run-times implement dynamic memory allocation and deallocation.

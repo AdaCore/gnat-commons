@@ -86,18 +86,19 @@ allowing you to choose between using an existing project file, or
 creating a new one. Let's select "Start with default project", which
 will create one for us with the default settings.
 
-Next, we need to tell GNAT Studio which platform we want to target. Select
-Menu "Edit->Project Properties...". Click on the "Build->Toolchain"
-tab and select the GNAT Pro toolchain corresponding to your target.
+Next, we need to tell GNAT Studio which platform we want to target.
+Right-click on the project name and select "Project->Edit Source File" and add
+the following lines to the source file:
 
-The second element that needs to be provided is the run-time you want
-to use. In the "Build->Toolchain" tab we just opened, just click on
-the down arrow to the right of the "Ada Runtime" field to list all
-the run-times which were automatically detected, and select the one
-you'd like to use.  Our Hello World program is simple enough that
-any run-time, including the smaller (Light) run-time, is sufficient.
+.. code-block:: ada
 
-Click on "Save" to exit the project editor.
+   for Target use "arm-eabi";
+   for Runtime ("Ada") use "light-stm32f4";
+
+Our Hello World program is simple enough that any run-time, including the
+smaller (Light) run-time, is sufficient.
+
+Click on "File->Save" to save the change.
 
 Now that this is done, we can write our program. We want that program
 to be part of our project, so let's use the project view to create
@@ -106,6 +107,9 @@ the file. The project view is a tab showing a blue folder named "Default"
 underneath. Right-click on the first one, which should not have a small
 'o' inside, and select menu "New->Ada Main Unit". Let's name our program
 "hello", so enter "Hello" in the window that GNAT Studio then pops up.
+
+The "New->Ada Main Unit" entry automatically adds ``hello.adb`` as a
+main unit to the project file.
 
 GNAT Studio has opened an editor for file "hello.adb", and provided
 an implementation skeleton. We can complete that skeleton to
@@ -118,13 +122,6 @@ contain the following program:
   begin
      Put_Line ("Hello World");
   end Hello;
-
-Once done, we also need to tell GNAT Studio to include this unit as
-one of the executables we want to build when building the project.
-Select menu "Edit->Project Properties" again, the select the
-"Sources->Main" tab, click on the "+" sign in the "Main files"
-sections and select "hello.adb". Click on "Save" to exit the
-project editor.
 
 We're now ready to build our program! The fastest way to trigger
 the build is to press the `F4` key. A window allowing some customization
@@ -202,7 +199,9 @@ You can specify the value of this scenario variable on the command line
 when invoking gprbuild, thereby controlling which script is applied. The
 default value (``ROM``) is used if no explicit argument is specified,
 while the value ``USER`` allows a project specific linker script to be
-specified in the gpr file of the project.
+specified in the gpr file of the project. The availability of loaders
+may differ between targets depending on their boot mechanisms and feature
+availability.
 
 For example, given a project file :file:`app.gpr` describing the
 application, we can invoke gprbuild and supply one or more scenario
@@ -447,7 +446,7 @@ Floating-Point Support
 ======================
 
 The bareboard run-times support floating-point arithmetic on processors that
-have a floating-point unit (FPU) and provides emulated support in software for
+have a floating-point unit (FPU) and provide emulated support in software for
 targets that lack an FPU. By default, the provided run-time libraries are
 configured to use the hardware FPU if one is present on the target.
 
@@ -499,6 +498,9 @@ script. The implementation in the package uses these bounds to ensure
 the RAM is not over-allocated. All RAM not allocated to static objects
 and stacks is allocated to the heap. As a result, manual sizing of the
 heap is generally not required when using these run-times.
+*Note: Light and Light-Tasking provide deallocation routines but only
+implement them as a no-op for compatibility. Deallocated memory is
+lost and cannot be reused in these runtimes.*
 
 
 .. index:: Bareboard debugging, Debugging (Bareboard)
