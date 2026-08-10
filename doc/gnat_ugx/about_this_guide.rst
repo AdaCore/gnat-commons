@@ -61,9 +61,6 @@ This guide contains the following chapters:
 * :ref:`VxWorks_Topics` presents information relevant to the various VxWorks
   targets for cross-compilation.
 
-* :ref:`Deos_Topics` presents information relevant to the Deos targets for
-  cross-compilation configurations.
-
 * :ref:`Bareboard_Ada_Topics` describes how to build, load, and run Ada
   programs on a target without requiring the services of an underlying kernel.
 

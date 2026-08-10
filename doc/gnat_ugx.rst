@@ -50,20 +50,19 @@ GNAT User's Guide Supplement for Cross Platforms
    :maxdepth: 3
 
    A. VxWorks Topics <gnat_ugx/vxworks_topics>
-   B. Deos Topics <gnat_ugx/deos_topics>
-   C. Bareboard Ada Topics <gnat_ugx/bareboard_topics>
-   D. Bareboard C and C++ Topics <gnat_ugx/bareboard_c_c++_topics>
-   E. Customized Bareboard Run-Time Libraries <gnat_ugx/customized_run-time_libraries>
-   F. ARM-ELF Topics and Tutorial <gnat_ugx/arm-elf_topics_and_tutorial>
-   G. ARM AARCH64-ELF Topics <gnat_ugx/aarch64-elf_topics>
-   H. LEON3/4 Topics <gnat_ugx/leon3_4_topics>
-   I. Morello-ELF Topics <gnat_ugx/morello-elf_topics>
-   J. RISC-V 32-Bit ELF Topics <gnat_ugx/riscv32-elf_topics_and_tutorials>
-   K. RISC-V 64-Bit ELF Topics <gnat_ugx/riscv64-elf_topics_and_tutorials>
-   L. x86_64 ELF Topics <gnat_ugx/x86_64-elf_topics>
-   M. Cross Linux Topics <gnat_ugx/cross_linux_topics>
-   N. PikeOS Topics <gnat_ugx/pikeos_topics>
-   O. QNX Topics <gnat_ugx/qnx_topics>
-   P. FreeRTOS Topics <gnat_ugx/freertos_topics>
-   Q. Android Topics <gnat_ugx/android_topics>
-   R. GNU Free Documentation License <share/gnu_free_documentation_license>
+   B. Bareboard Ada Topics <gnat_ugx/bareboard_topics>
+   C. Bareboard C and C++ Topics <gnat_ugx/bareboard_c_c++_topics>
+   D. Customized Bareboard Run-Time Libraries <gnat_ugx/customized_run-time_libraries>
+   E. ARM-ELF Topics and Tutorial <gnat_ugx/arm-elf_topics_and_tutorial>
+   F. ARM AARCH64-ELF Topics <gnat_ugx/aarch64-elf_topics>
+   G. LEON3/4 Topics <gnat_ugx/leon3_4_topics>
+   H. Morello-ELF Topics <gnat_ugx/morello-elf_topics>
+   I. RISC-V 32-Bit ELF Topics <gnat_ugx/riscv32-elf_topics_and_tutorials>
+   J. RISC-V 64-Bit ELF Topics <gnat_ugx/riscv64-elf_topics_and_tutorials>
+   K. x86_64 ELF Topics <gnat_ugx/x86_64-elf_topics>
+   L. Cross Linux Topics <gnat_ugx/cross_linux_topics>
+   M. PikeOS Topics <gnat_ugx/pikeos_topics>
+   N. QNX Topics <gnat_ugx/qnx_topics>
+   O. FreeRTOS Topics <gnat_ugx/freertos_topics>
+   P. Android Topics <gnat_ugx/android_topics>
+   Q. GNU Free Documentation License <share/gnu_free_documentation_license>
