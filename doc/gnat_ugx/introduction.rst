@@ -45,6 +45,25 @@ Note: gnatmake is not provided for bare-metal platforms, and is deprecated on
 cross platforms and may not be available in the future. GPRbuild should be
 used instead.
 
+.. _Notes_for_the_installation:
+
+Notes for the installation
+--------------------------
+
+Cross toolchain are highly dependent on the target system files (libraries,
+headers, etc). Those files are often embedded in a single directory called
+``sysroot``. Our compiler expects an environment variable holding its path
+(e.g ``VSB_DIR`` for VxWorks or ``ENV_PREFIX`` for Linux).
+
+GCC-based toolchains require headers to be adjusted, making them compatible.
+This pass is usually called ``fixincludes``. On Linux hosts, ``doinstall``
+script will call the tool performing that pass, so you must set up your
+environment prior to the GNAT Pro installation. On Windows hosts, this pass
+needs to be launched manually through ``<triplet>-mkheaders``.
+
+Note: ``fixincludes`` are to be regenerated for every modification within
+the target system files (e.g upgrades).
+
 
 .. _Specifying_the_Target:
 
