@@ -5670,6 +5670,8 @@ package body Sem_Attr is
             Iter_Spec : Node_Id;
             Nam       : Node_Id;
             Param_Id  : Entity_Id;
+            Loop_Id   : Entity_Id;
+            Scop      : Entity_Id;
 
          begin
             Analyze (P);
@@ -5706,6 +5708,26 @@ package body Sem_Attr is
             if Nkind (Parent (Iter_Spec)) /= N_Iteration_Scheme then
                Error_Attr ("attribute % is only allowed in loop bodies", P);
             end if;
+
+            --  A Loop_Index that applies to a given loop statement must not
+            --  appear within a body of accept statement, if this construct is
+            --  itself enclosed by the given loop statement.
+
+            Loop_Id := Entity (Identifier (Parent (Parent (Iter_Spec))));
+            pragma Assert (Ekind (Loop_Id) = E_Loop);
+
+            for Index in reverse 0 .. Scope_Stack.Last loop
+               Scop := Scope_Stack.Table (Index).Entity;
+
+               if Ekind (Scop) = E_Loop and then Scop = Loop_Id then
+                  exit;
+               elsif Ekind (Scop) in E_Block | E_Loop | E_Return_Statement then
+                  null;
+               else
+                  Error_Attr
+                    ("attribute % cannot appear in nested program unit", N);
+               end if;
+            end loop;
 
             --  Now we know the prefix represents a loop parameter, we can set
             --  its type.
