@@ -3715,6 +3715,21 @@ package Einfo is
 --       flag is set, warnings about assuming the index low bound to be one
 --       are suppressed.
 
+--    Loop_Iterator_Dimension
+--       Defined in all entities. It is only set in iterator objects created by
+--       expansion of a "for ... of ... loop" over arrays and points to the
+--       array dimension over which it is iterating.
+
+--    Loop_Iterator_Parameter
+--       Defined in all entities. It is only set in iterator objects created by
+--       expansion of a "for ... of ... loop" and points to the original loop
+--       parameter.
+
+--    Loop_Parameter_Iterator
+--       Defined in loop parameters. In a "for ... of ... loop" it is set to
+--       the object that acts as a loop iterator and can be accessed via the
+--       'Loop_Index attribute.
+
 --    Machine_Radix_10
 --       Defined in decimal types and subtypes, set if the Machine_Radix is 10,
 --       as the result of the specification of a machine radix representation

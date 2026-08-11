@@ -1032,9 +1032,67 @@ package body Exp_SPARK is
 
       if Present (Scheme)
         and then Present (Iterator_Specification (Scheme))
-        and then Is_Iterator_Over_Array (Iterator_Specification (Scheme))
+        and then Of_Present (Iterator_Specification (Scheme))
       then
-         Expand_Iterator_Loop_Over_Array (N);
+         declare
+            Spec          : constant Node_Id :=
+              Iterator_Specification (Scheme);
+            Parameter     : constant Entity_Id := Defining_Identifier (Spec);
+            Container     : constant Node_Id   := Name (Spec);
+            Container_Typ : constant Entity_Id :=
+              Base_Type (Etype (Container));
+
+            Iterator : Entity_Id;
+            Init_Op  : Name_Id;
+
+         begin
+            --  Processing for arrays
+
+            if Is_Array_Type (Container_Typ) then
+               Expand_Iterator_Loop_Over_Array (N);
+
+            --  Processing for contrainers
+
+            elsif Has_Aspect (Container_Typ, Aspect_Iterable) then
+
+               --  Create an internal entity for the iterator object. This is
+               --  not particularly elegant, but it is the least disruptive way
+               --  to handle 'Loop_Index in flow analysis without reinventing
+               --  its data structures.
+
+               Iterator := Make_Temporary (Sloc (N), 'C');
+
+               --  Now decorate the iterator entity with a minimal information
+
+               Set_Parent (Iterator, Spec);
+
+               Mutate_Ekind (Iterator, E_Variable);
+
+               Set_Is_Internal (Iterator);
+
+               --  The type of the iterator is determined by the type of the
+               --  First/Last primitive of the container.
+
+               if Reverse_Present (Spec) then
+                  Init_Op := Name_Last;
+               else
+                  Init_Op := Name_First;
+               end if;
+
+               Set_Etype
+                 (Iterator,
+                  Etype
+                    (Get_Iterable_Type_Primitive (Container_Typ, Init_Op)));
+
+               Set_Scope (Iterator, Current_Scope);
+
+               --  Finally, link the loop parameter and the iterator with each
+               --  other.
+
+               Set_Loop_Parameter_Iterator (Parameter, Iterator);
+               Set_Loop_Iterator_Parameter (Iterator, Parameter);
+            end if;
+         end;
       end if;
    end Expand_SPARK_N_Loop_Statement;
 

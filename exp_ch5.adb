@@ -5151,6 +5151,9 @@ package body Exp_Ch5 is
          Dim1 := Array_Dim;
       end if;
 
+      Set_Loop_Iterator_Parameter (Iterator, Id);
+      Set_Loop_Iterator_Dimension (Iterator, UI_From_Int (Dim1));
+
       Core_Loop :=
         Make_Loop_Statement (Sloc (N),
           Iteration_Scheme =>
@@ -5180,6 +5183,9 @@ package body Exp_Ch5 is
          end if;
 
          Iterator := Make_Temporary (Loc, 'C');
+
+         Set_Loop_Iterator_Parameter (Iterator, Id);
+         Set_Loop_Iterator_Dimension (Iterator, UI_From_Int (Dim1));
 
          --  Generate the dimension loops starting from the innermost one
 

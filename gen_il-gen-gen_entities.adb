@@ -217,6 +217,8 @@ begin -- Gen_IL.Gen.Gen_Entities
         Sm (Is_Volatile_Full_Access, Flag),
         Sm (Is_Wrapper, Flag),
         Sm (Kill_Elaboration_Checks, Flag),
+        Sm (Loop_Iterator_Dimension, Upos),
+        Sm (Loop_Iterator_Parameter, Node_Id),
         Sm (Low_Bound_Tested, Flag),
         Sm (Materialize_Entity, Flag),
         Sm (May_Inherit_Delayed_Rep_Aspects, Flag),
@@ -381,7 +383,8 @@ begin -- Gen_IL.Gen.Gen_Entities
         Sm (Discriminant_Number, Upos),
         Sm (Is_Completely_Hidden, Flag)));
 
-   Cc (E_Loop_Parameter, Allocatable_Kind);
+   Cc (E_Loop_Parameter, Allocatable_Kind,
+     (Sm (Loop_Parameter_Iterator, Node_Id)));
    --  A loop parameter created by a for loop
 
    Cc (E_Variable, Constant_Or_Variable_Kind,
