@@ -7137,7 +7137,7 @@ package body Freeze is
 
                begin
                   --  Check enabling conditions. These are straightforward
-                  --  except for the test for a limited composite type. This
+                  --  except for the test for an inherently limited type. This
                   --  eliminates the rare case of a array of limited components
                   --  where there are issues of whether or not we can go ahead
                   --  and pack the array (since we can't freely pack and unpack
@@ -7163,7 +7163,7 @@ package body Freeze is
                                    and then Esize (Ctyp) = Rsiz)
                     and then not (Rsiz mod System_Storage_Unit = 0
                                    and then Is_Composite_Type (Ctyp))
-                    and then not Is_Limited_Composite (E)
+                    and then not Is_Inherently_Limited_Type (E)
                     and then not Is_Packed (Root_Type (E))
                     and then not Has_Component_Size_Clause (Root_Type (E))
                     and then not (CodePeer_Mode or GNATprove_Mode)

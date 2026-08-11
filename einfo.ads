@@ -3077,10 +3077,13 @@ package Einfo is
 
 --    Is_Limited_Composite
 --       Defined in types and subtypes. Set for composite types that have a
---       limited component. Used to enforce the rule that operations on the
---       composite type that depend on the full view of the component do not
---       become visible until the immediate scope of the composite type itself
---       (RM 7.3.1 (5)).
+--       component with a limited partial view. Used to enforce the rule that
+--       operations on the composite type that depend on the full view of the
+--       component may not become visible until a point within the immediate
+--       scope of the composite type where the full view of the component type
+--       becomes visible (RM 7.3.1 (5)). Warning: do not use this to test for
+--       limitedness. A composite type can be limited but have
+--       Is_Limited_Composite set to False.
 
 --    Is_Limited_Interface
 --       Defined in record types and subtypes. True for interface types, if
