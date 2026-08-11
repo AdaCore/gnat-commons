@@ -269,11 +269,16 @@ When on the `Welcome` page, click on ``Create new project`` and select
 ``Simple Ada project``, and then click on ``Next``. Change `Location` and
 `Settings` appropriately and press ``Apply``.
 
-The project view is now displayed. Next, open the project properties by
-right-clicking on the project name in `Project` tab, and selecting
-`Project->Properties`. With the project properties displayed open the
-`Toolchains` tab, and make sure that the `x86_64-elf` toolchain is selected
-and the Ada run-time is `light-x86_64`. Then click on ``Save``.
+The project view is now displayed. Right-click on the project name and
+select "Project->Edit Source File" and add the following lines to the
+source file:
+
+.. code-block:: ada
+
+   for Target use "x86_64-elf";
+   for Runtime ("Ada") use "light-x86_64";
+
+Click on "File->Save" to save the change.
 
 You can now add your source code.
 

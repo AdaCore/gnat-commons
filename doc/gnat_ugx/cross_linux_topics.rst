@@ -123,10 +123,7 @@ This starts the execution of your program on the target, and then
 suspends it at the very beginning. Once this is done, GDBserver
 then waits for the debugger to connect.
 
-You can now start the debugger. In GNAT Studio, in the ``Languages`` tab of
-the project properties page, you would specify the name of the debugger (e.g.
-*powerpc64-generic-linux-gnu-gdb*). You would then be able to start this
-debugger with the command:
+You can now start the debugger with the command:
 ``Debug`` => ``Initialize`` => ``<No Main Program>``.
 Alternatively, you can run the debugger *gdb* from the command line.
 

@@ -109,10 +109,8 @@ gdbserver to it:
 
 
 Your application is now suspended, waiting for a debugger to attach to it.
-You can now start *gdb*. In GNAT Studio, in the ``Languages`` tab of
-the project properties page, specify the name of the debugger (e.g.
-*aarch64-linux-android-gdb*). Then start this debugger with the
-command: ``Debug`` => ``Initialize`` => ``<No Main Program>``.
+You can now start *gdb* with the command:
+``Debug`` => ``Initialize`` => ``<No Main Program>``.
 Alternatively, you can run the debugger from the command line.
 
 You are now ready to connect the debugger to the GDB server:
