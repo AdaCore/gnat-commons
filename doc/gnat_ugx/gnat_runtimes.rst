@@ -331,7 +331,8 @@ a Last Chance Handler procedure instead takes only a single in-mode parameter
 of type Ada.Exceptions.Exception_Occurrence.
 
 See :ref:`Exceptions_and_the_Certifiable_Profiles` for details on providing an
-application-specific Last Chance Handler.
+application-specific Last Chance Handler and :ref:`Exceptions_and_Light-Tasking`
+for details about the behavior of tasks when the Last Chance Handler is called.
 
 .. index:: Foreign Threads
 
@@ -402,6 +403,28 @@ However the ``No_Tasking`` restriction is lifted.
 
 Please note that the Light-Tasking run-time does not support
 :ref:`Foreign_Threads`.
+
+.. index:: Exceptions and Light-Tasking
+
+.. _Exceptions_and_Light-Tasking:
+
+Exceptions and Light-Tasking
+----------------------------
+
+In runtimes without exception propagation the runtime expects the Last Chance Handler
+to terminate the application. It therefore does not provide a defined behavior for
+tasks after an exception has been raised.
+
+If the Last Chance Handler does not terminate the application for whatever reason
+other tasks may continue executing. If the task that the exception was raised in held
+a lock at the time of the exception it may not release this lock. Other tasks which
+are waiting on that lock may stay blocked indefinitely in that case.
+
+This behavior is not consistent across platforms. Whether a locked resource will stay
+locked after an exception and whether other tasks will stay blocked or continue
+executing depends on multiple factors including the locking implementation used,
+the behavior of the underlying operating system and if the runtime is running on a
+single or multi core system.
 
 .. _Specifying_a_Run_Time:
 
