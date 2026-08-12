@@ -327,7 +327,8 @@ begin -- Gen_IL.Gen.Gen_Entities
    Cc (E_Component, Record_Field_Kind,
        --  Components (other than discriminants) of a record declaration,
        --  private declarations of protected objects.
-       (Sm (Discriminant_Checking_Func, Node_Id),
+       (Sm (Is_Component_Of_Private_Type, Flag),
+        Sm (Discriminant_Checking_Func, Node_Id),
         Sm (DT_Entry_Count, Uint,
             Pre => "Is_Tag (N)"),
         Sm (DT_Offset_To_Top_Func, Node_Id,
@@ -462,6 +463,7 @@ begin -- Gen_IL.Gen.Gen_Entities
         Sm (Contract, Node_Id),
         Sm (Current_Use_Clause, Node_Id),
         Sm (Derived_Type_Link, Node_Id),
+        Sm (Parent_Type_Is_Private, Flag),
         Sm (Destructor, Node_Id),
         Sm (Direct_Primitive_Operations, Elist_Id),
         Sm (Predicates_Ignored, Flag),
@@ -511,7 +513,6 @@ begin -- Gen_IL.Gen.Gen_Entities
         Sm (Is_Fixed_Lower_Bound_Index_Subtype, Flag),
         Sm (Is_Generic_Actual_Type, Flag),
         Sm (Is_Implicit_Full_View, Flag),
-        Sm (Is_Limited_Composite, Flag),
         Sm (Is_Mutably_Tagged_Type, Flag, Base_Type_Only),
         Sm (Is_Non_Static_Subtype, Flag),
         Sm (Is_Private_Composite, Flag),
@@ -726,7 +727,8 @@ begin -- Gen_IL.Gen.Gen_Entities
         Sm (SSO_Set_Low_By_Default, Flag, Base_Type_Only)));
 
    Ab (Array_Kind, Aggregate_Kind,
-       (Sm (Component_Size, Uint, Impl_Base_Type_Only),
+       (Sm (Has_Components_Of_Private_Type, Flag, Impl_Base_Type_Only),
+        Sm (Component_Size, Uint, Impl_Base_Type_Only),
         Sm (Component_Type, Node_Id, Impl_Base_Type_Only),
         Sm (Default_Aspect_Component_Value, Node_Id, Base_Type_Only),
         Sm (First_Index, Node_Id),

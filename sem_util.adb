@@ -15403,6 +15403,7 @@ package body Sem_Util is
             elsif Nkind (Decl) in N_Full_Type_Declaration
                                 | N_Private_Extension_Declaration
                                 | N_Private_Type_Declaration
+                                | N_Subtype_Declaration
             then
                Match := Defining_Identifier (Decl);
             end if;
@@ -19389,13 +19390,133 @@ package body Sem_Util is
       return Enclosing_Dynamic_Scope (E) = Standard_Standard;
    end Is_Library_Level_Entity;
 
+   Limited_Controlled_Entity : Entity_Id := Empty;
+   --  Used to keep track of the Entity_Id of
+   --  Ada.Finalization.Limited_Controlled which is treated specially by
+   --  Is_Limited_Type. It would be possible to call Is_RTE from
+   --  Is_Limited_Type instead but it would result in a significant slowdown of
+   --  the compiler.
+
    ---------------------
    -- Is_Limited_Type --
    ---------------------
 
    function Is_Limited_Type (Ent : Entity_Id) return Boolean is
+
+      function Makes_Ent_Limited
+        (Comp_Type : Entity_Id; Partial : Boolean) return Boolean;
+      --  Comp_Type is the type of a component of Ent or of the parent type of
+      --  Ent. Partial is True iff Comp_Type is only partially visible from the
+      --  declaration of Ent. Returns True iff Ent is limited as a consequence
+      --  of having Comp_Type as a component type or parent type.
+
       Btype : Entity_Id;
       Rtype : Entity_Id;
+
+      -----------------------
+      -- Makes_Ent_Limited --
+      -----------------------
+
+      function Makes_Ent_Limited
+        (Comp_Type : Entity_Id; Partial : Boolean) return Boolean
+      is
+         B : constant Entity_Id := Base_Type (Comp_Type);
+         T : constant Entity_Id := (if Is_Itype (B) then Comp_Type else B);
+      begin
+         if Is_Limited_Type (T) then
+            return True;
+         end if;
+
+         if Partial and then not Is_Incomplete_Or_Private_Type (T) then
+            declare
+               CPV : constant Entity_Id :=
+                 Incomplete_Or_Partial_View (T, Partial_Only => True);
+            begin
+               --  ??? It feels like "Present (CPV)" should always be True if
+               --  you look at the callers' arguments but
+               --  Incomplete_Or_Partial_View is sometimes unable to find the
+               --  partial view in edge cases. We just return False in these
+               --  cases.
+
+               if Present (CPV) and then Is_Limited_Type (CPV) then
+                  --  The partial view is limited so we need to check the rules
+                  --  of RM 7.3.1 (3/3).
+
+                  --  This is the "immediately" in "If later immediately within
+                  --  the declarative region in which the composite type is
+                  --  declared".
+                  --
+                  --  For example:
+                  --
+                  --     package P is
+                  --        package Q is
+                  --           type T1 is limited private;
+                  --
+                  --        private
+                  --           type T1 is (AA, BB, CC);
+                  --        end Q;
+                  --
+                  --        type T2 is record
+                  --           C : Q.T1;
+                  --        end record;
+                  --     end P;
+                  --
+                  --     package body P is
+                  --        package body Q is
+                  --           --  T1 becomes nonlimited here but T2 does not
+                  --        end Q;
+                  --     end P;
+                  --
+                  --  This is tested by ACATS B45207D.
+
+                  if not Scope_Within_Or_Same (Scope (Btype), Scope (CPV)) then
+                     return True;
+                  end if;
+
+                  --  This corresponds to "Any additional predefined operators
+                  --  are implicitly declared at that place". This means that
+                  --  a type re-becomes limited at the end of the declarative
+                  --  region where it became unlimited.
+                  --
+                  --  For example:
+                  --
+                  --     package P
+                  --       with Elaborate_Body
+                  --     is
+                  --        type T1 is limited private;
+                  --
+                  --        package Q is
+                  --           type T2 is record
+                  --              C : T1;
+                  --           end record;
+                  --        end Q;
+                  --     private
+                  --        type T1 is (AA, BB, CC);
+                  --     end P;
+                  --
+                  --     package body P is
+                  --        package body Q is
+                  --           --  T2 becomes nonlimited here
+                  --        end Q;
+                  --
+                  --        --  T2 re-becomes limited here
+                  --     end P;
+                  --
+                  --  This is not tested in the ACATS but was confirmed by
+                  --  language experts.
+
+                  if not Scope_Within_Or_Same (Current_Scope, Scope (Btype))
+                  then
+                     return True;
+                  end if;
+               end if;
+            end;
+         end if;
+
+         return False;
+      end Makes_Ent_Limited;
+
+   --  Start of processing for Is_Limited_Type
 
    begin
       if not Is_Type (Ent) then
@@ -19405,9 +19526,7 @@ package body Sem_Util is
       Btype := Base_Type (Ent);
       Rtype := Root_Type (Btype);
 
-      if Ekind (Btype) = E_Limited_Private_Type
-        or else Is_Limited_Composite (Btype)
-      then
+      if Ekind (Btype) = E_Limited_Private_Type then
          return True;
 
       elsif Is_Concurrent_Type (Btype) then
@@ -19441,12 +19560,19 @@ package body Sem_Util is
          elsif Is_Class_Wide_Type (Btype) then
             return Is_Limited_Type (Rtype);
 
+         elsif Present (Limited_Controlled_Entity)
+           and then Btype = Limited_Controlled_Entity
+         then
+            return True;
+
          else
             declare
                C : Entity_Id := First_Component (Btype);
             begin
                while Present (C) loop
-                  if Is_Limited_Type (Etype (C)) then
+                  if Makes_Ent_Limited
+                       (Etype (C), Is_Component_Of_Private_Type (C))
+                  then
                      return True;
                   end if;
 
@@ -19458,7 +19584,20 @@ package body Sem_Util is
          end if;
 
       elsif Is_Array_Type (Btype) then
-         return Is_Limited_Type (Component_Type (Btype));
+         if Makes_Ent_Limited
+              (Component_Type (Btype), Has_Components_Of_Private_Type (Btype))
+         then
+            return True;
+         end if;
+
+         if Is_Derived_Type (Btype)
+           and then
+             Makes_Ent_Limited (Etype (Btype), Parent_Type_Is_Private (Btype))
+         then
+            return True;
+         end if;
+
+         return False;
 
       else
          return False;
@@ -28557,6 +28696,15 @@ package body Sem_Util is
          return False;
       end if;
    end References_Generic_Formal_Type;
+
+   ---------------------------------
+   -- Register_Limited_Controlled --
+   ---------------------------------
+
+   procedure Register_Limited_Controlled (E : Entity_Id) is
+   begin
+      Limited_Controlled_Entity := E;
+   end Register_Limited_Controlled;
 
    -------------------------------
    -- Remove_Entity_And_Homonym --

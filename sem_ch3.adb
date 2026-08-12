@@ -2238,12 +2238,13 @@ package body Sem_Ch3 is
          elsif Scope (P) = Scope (Current_Scope) then
             null;
 
-         elsif Is_Limited_Type (P) then
-            Set_Is_Limited_Composite (Current_Scope);
-
          else
             Set_Is_Private_Composite (Current_Scope);
          end if;
+      end if;
+
+      if Is_Private_Type (T) then
+         Set_Is_Component_Of_Private_Type (Id);
       end if;
 
       if P /= Any_Type
@@ -2266,7 +2267,6 @@ package body Sem_Ch3 is
 
             Explain_Limited_Type (T, N);
             Set_Etype (Id, Any_Type);
-            Set_Is_Limited_Composite (Current_Scope, False);
 
          elsif not Is_Derived_Type (Current_Scope)
            and then not Is_Limited_Record (Current_Scope)
@@ -2276,7 +2276,6 @@ package body Sem_Ch3 is
               ("nonlimited tagged type cannot have limited components", N);
             Explain_Limited_Type (T, N);
             Set_Etype (Id, Any_Type);
-            Set_Is_Limited_Composite (Current_Scope, False);
          end if;
       end if;
 
@@ -6751,6 +6750,8 @@ package body Sem_Ch3 is
       --  Common attributes for both cases
 
       Set_Component_Type (Etype (T), Element_Type);
+      Set_Has_Components_Of_Private_Type
+        (Etype (T), Is_Private_Type (Element_Type));
 
       if Aliased_Present (Component_Definition (Def)) then
          Set_Has_Aliased_Components (Etype (T));
@@ -6802,9 +6803,6 @@ package body Sem_Ch3 is
          elsif Scope (Priv) = Current_Scope then
             null;
 
-         elsif Is_Limited_Type (Priv) then
-            Set_Is_Limited_Composite (Etype (T));
-            Set_Is_Limited_Composite (T);
          else
             Set_Is_Private_Composite (Etype (T));
             Set_Is_Private_Composite (T);
@@ -10084,8 +10082,6 @@ package body Sem_Ch3 is
 
       Set_Has_Specified_Layout
         (Derived_Type, Has_Specified_Layout     (Parent_Type));
-      Set_Is_Limited_Composite
-        (Derived_Type, Is_Limited_Composite     (Parent_Type));
       Set_Is_Private_Composite
         (Derived_Type, Is_Private_Composite     (Parent_Type));
 
@@ -10605,6 +10601,7 @@ package body Sem_Ch3 is
          when Incomplete_Or_Private_Kind =>
             Build_Derived_Private_Type
               (N, Parent_Type, Derived_Type, Is_Completion, Derive_Subps);
+            Set_Parent_Type_Is_Private (Derived_Type);
 
             --  For discriminated types, the derivation includes deriving
             --  primitive operations. For others it is done below.
@@ -14476,7 +14473,6 @@ package body Sem_Ch3 is
       Set_Depends_On_Private (Def_Id, Is_Incompletely_Defined (Def_Id));
 
       Set_Is_Private_Composite (Def_Id, Is_Private_Composite (T));
-      Set_Is_Limited_Composite (Def_Id, Is_Limited_Composite (T));
 
       --  A subtype does not inherit the Packed_Array_Impl_Type of is parent.
       --  We need to initialize the attribute because if Def_Id is previously
@@ -15788,6 +15784,8 @@ package body Sem_Ch3 is
    begin
       Set_Component_Alignment        (T1, Component_Alignment        (T2));
       Set_Component_Type             (T1, Component_Type             (T2));
+      Set_Has_Components_Of_Private_Type
+        (T1, Has_Components_Of_Private_Type (T2));
       Set_Component_Size             (T1, Component_Size             (T2));
       Set_Has_Non_Standard_Rep       (T1, Has_Non_Standard_Rep       (T2));
       Propagate_Concurrent_Flags     (T1,                             T2);
@@ -15821,7 +15819,6 @@ package body Sem_Ch3 is
       Set_Depends_On_Private      (T1, Is_Incompletely_Defined (T2));
       Inherit_Rep_Item_Chain      (T1,                          T2);
       Set_Convention              (T1, Convention              (T2));
-      Set_Is_Limited_Composite    (T1, Is_Limited_Composite    (T2));
       Set_Is_Private_Composite    (T1, Is_Private_Composite    (T2));
    end Copy_Array_Subtype_Attributes;
 
@@ -21858,7 +21855,7 @@ package body Sem_Ch3 is
          --  normal programs are not supposed to use.
 
          elsif Is_RTE (Etype (Full_T), RE_Root_Controlled) then
-            Set_Is_Limited_Composite (Full_T);
+            Register_Limited_Controlled (Full_T);
          else
             Error_Msg_N
               ("completion of limited tagged type must be limited", Full_T);

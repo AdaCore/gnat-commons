@@ -3262,6 +3262,10 @@ package Sem_Util is
    --  Returns True if the expression Expr contains any references to a generic
    --  type. This can only happen within a generic template.
 
+   procedure Register_Limited_Controlled (E : Entity_Id);
+   --  Register the Entity_Id for Ada.Finalization.Limited_Controlled. This is
+   --  used for the limitedness exception to the rule we make for this type.
+
    procedure Remove_Entity_And_Homonym (Id : Entity_Id);
    --  Remove arbitrary entity Id from both the homonym and scope chains. Use
    --  Remove_Overloaded_Entity for overloadable entities. Note: the removal

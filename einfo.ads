@@ -716,6 +716,10 @@ package Einfo is
 --       Set to Empty if no record representation clause was present, or if
 --       there was no specification for this component.
 
+--    Is_Component_Of_Private_Type
+--       Defined in record components. True for a component C iff the type of
+--       C is only partially visible at the point of the declaration of C.
+
 --    Component_Size [implementation base type only]
 --       Defined in array types. It contains the component size value for
 --       the array. A value of No_Uint means that the value is not yet set.
@@ -729,6 +733,11 @@ package Einfo is
 
 --    Component_Type [implementation base type only]
 --       Defined in array types and string types. References component type.
+
+--    Has_Components_Of_Private_Type [implementation base type only]
+--       Defined in array types. True for an array type A iff the component
+--       type of A is only partially visible at the point of the declaration of
+--       A.
 
 --    Continue_Mark
 --       Defined in loop entities. It points to the loop's statement after
@@ -898,6 +907,11 @@ package Einfo is
 --    Depends_On_Private
 --       Defined in all type entities. Set if the type is private or if it
 --       depends on a private type.
+
+--    Parent_Type_Is_Private
+--       Defined in all type entities. True for a type T iff T is a derived
+--       type and the parent type of T is only partially visible at the point
+--       of the declaration of T.
 
 --    Derived_Type_Link
 --       Defined in all type and subtype entities. Set in a base type if
@@ -3075,16 +3089,6 @@ package Einfo is
 --       discriminant values that have exaggerated sizes and emit warnings
 --       about them.
 
---    Is_Limited_Composite
---       Defined in types and subtypes. Set for composite types that have a
---       component with a limited partial view. Used to enforce the rule that
---       operations on the composite type that depend on the full view of the
---       component may not become visible until a point within the immediate
---       scope of the composite type where the full view of the component type
---       becomes visible (RM 7.3.1 (5)). Warning: do not use this to test for
---       limitedness. A composite type can be limited but have
---       Is_Limited_Composite set to False.
-
 --    Is_Limited_Interface
 --       Defined in record types and subtypes. True for interface types, if
 --       interface is declared limited, task, protected, or synchronized, or
@@ -3294,8 +3298,7 @@ package Einfo is
 --       Defined in composite types that have a private component. Used to
 --       enforce the rule that operations on the composite type that depend
 --       on the full view of the component, do not become visible until the
---       immediate scope of the composite type itself (7.3.1 (5)). Both this
---       flag and Is_Limited_Composite are needed.
+--       immediate scope of the composite type itself (7.3.1 (5)).
 
 --    Is_Private_Descendant
 --       Defined in entities that can represent library units (packages,
@@ -5062,7 +5065,6 @@ package Einfo is
    --    Is_Known_Non_Null
    --    Is_Known_Null
    --    Is_Known_Valid
-   --    Is_Limited_Composite
    --    Is_Limited_Record
    --    Is_Link_Once
    --    Is_Loop_Parameter
