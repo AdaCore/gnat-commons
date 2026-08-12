@@ -104,8 +104,31 @@ toolchain (``0x300000000``) with an offset compatible with GNAT Pro sanitizers
 
 Moreover, GNAT Pro sanitizers depend on ``libstdc++.so.6``. While QNX toolchain
 library may be compatible, it's recommended to link using ``-lstdc++``, and
-execut against GNAT Pro version, located in the same directory as the
+execute against GNAT Pro version, located in the same directory as the
 sanitizer libraries.
+
+Known limitation
+----------------
+
+All sanitizers:
+
+* Static linking of the sanitizers is not supported.
+
+AddressSanitizer (ASAN):
+
+* Address space layout randomization (ASLR) must be disabled; launch binaries with
+  ``on -ad <program>``.
+
+LeakSanitizer (LSAN):
+
+* Address space layout randomization (ASLR) must be disabled; launch binaries with
+  ``on -ad <program>``.
+* Under the light-tasking runtime, leaks inside tasks are unlikely to
+  be reported: tasks never terminate, so LSAN effectively ignores them.
+* Thread registers are not analyzed, so false leaks may be
+  reported when exiting threaded programs if a non-released
+  memory area remains designated solely by a thread register.
+
 
 Known Issues
 ============
