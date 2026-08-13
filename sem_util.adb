@@ -6503,7 +6503,6 @@ package body Sem_Util is
          Initial_Prefix := Defining_Identifier (Prefix);
       end if;
 
-      pragma Assert (Is_Attribute_Name (Att_Name));
       return New_External_Name
                (Related_Id => Chars (Initial_Prefix),
                 Suffix =>

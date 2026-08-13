@@ -194,12 +194,12 @@ package body Ch6 is
       function Contains_Import_Aspect (Aspects : List_Id) return Boolean;
       --  Return True if Aspects contains an Import aspect.
 
-      procedure Rewrite_Entity_If_Direct_Attribute_Def
+      procedure Rewrite_Unit_Name_If_Direct_Attribute_Definition
         (Name : Node_Id; Spec : Node_Id);
-      --  In case of direct attribute definitions this procedure rewrites the
-      --  defining unit name of the specification node with a new entity. It is
-      --  essential to maintain the information that the original node comes
-      --  from a direct attribute definition.
+      --  In the case of direct attribute definitions, this procedure rewrites
+      --  the Defining_Unit_Name (an attribute name) of the specification to be
+      --  a reference to a new entity. This is needed to maintain the knowledge
+      --  that the original node comes from a direct attribute definition.
 
       ----------------------------
       -- Contains_Import_Aspect --
@@ -219,19 +219,17 @@ package body Ch6 is
          return False;
       end Contains_Import_Aspect;
 
-      --------------------------------------------
-      -- Rewrite_Entity_If_Direct_Attribute_Def --
-      --------------------------------------------
+      ------------------------------------------------------
+      -- Rewrite_Unit_Name_If_Direct_Attribute_Definition --
+      ------------------------------------------------------
 
-      procedure Rewrite_Entity_If_Direct_Attribute_Def
+      procedure Rewrite_Unit_Name_If_Direct_Attribute_Definition
         (Name : Node_Id; Spec : Node_Id)
       is
          New_Entity, Copy_Spec : Node_Id;
       begin
-         if Nkind (Name) = N_Attribute_Reference
-           and then Is_Direct_Attribute_Definition_Name (Attribute_Name (Name))
-         then
-            --  Note that, this workaround is needed to retain the info that
+         if Nkind (Name) = N_Attribute_Reference then
+            --  Note that this workaround is needed to retain the info that
             --  the current subprogram comes from a direct attribute
             --  definition. Otherwise, we would need to add an entity flag like
             --  Is_Direct_Attribute_Definition ???
@@ -247,7 +245,7 @@ package body Ch6 is
             Set_Defining_Unit_Name (Copy_Spec, New_Entity);
             Rewrite (Spec, Copy_Spec);
          end if;
-      end Rewrite_Entity_If_Direct_Attribute_Def;
+      end Rewrite_Unit_Name_If_Direct_Attribute_Definition;
 
       --  Local variables
 
@@ -616,7 +614,7 @@ package body Ch6 is
             Scan; -- past RENAMES
             Set_Name (Rename_Node, P_Name);
             Set_Specification (Rename_Node, Specification_Node);
-            Rewrite_Entity_If_Direct_Attribute_Def
+            Rewrite_Unit_Name_If_Direct_Attribute_Definition
               (Name_Node, Specification_Node);
             P_Aspect_Specifications (Rename_Node, Semicolon => True);
             TF_Semicolon;
@@ -646,7 +644,7 @@ package body Ch6 is
                Absdec_Node :=
                  New_Node (N_Abstract_Subprogram_Declaration, Token_Ptr);
                Set_Specification (Absdec_Node, Specification_Node);
-               Rewrite_Entity_If_Direct_Attribute_Def
+               Rewrite_Unit_Name_If_Direct_Attribute_Definition
                  (Name_Node, Specification_Node);
 
                Pop_Scope_Stack; -- discard unneeded entry
@@ -746,7 +744,7 @@ package body Ch6 is
             Stub_Node :=
               New_Node (N_Subprogram_Body_Stub, Sloc (Specification_Node));
             Set_Specification (Stub_Node, Specification_Node);
-            Rewrite_Entity_If_Direct_Attribute_Def
+            Rewrite_Unit_Name_If_Direct_Attribute_Definition
               (Name_Node, Specification_Node);
 
             if Is_Non_Empty_List (Aspects) then
@@ -1000,7 +998,7 @@ package body Ch6 is
                   Parse_Decls_Begin_End (Body_Node);
                end if;
 
-               Rewrite_Entity_If_Direct_Attribute_Def
+               Rewrite_Unit_Name_If_Direct_Attribute_Definition
                  (Name_Node, Specification_Node);
 
                return Body_Node;
@@ -1015,7 +1013,7 @@ package body Ch6 is
          Set_Specification (Decl_Node, Specification_Node);
          Aspects := Get_Aspect_Specifications (Semicolon => False);
 
-         Rewrite_Entity_If_Direct_Attribute_Def
+         Rewrite_Unit_Name_If_Direct_Attribute_Definition
            (Name_Node, Specification_Node);
 
          --  Aspects may be present on a subprogram body. The source parsed
