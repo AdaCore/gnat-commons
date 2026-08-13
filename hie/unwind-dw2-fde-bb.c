@@ -141,6 +141,9 @@ get_cie_encoding (const struct dwarf_cie *cie)
 	return DW_EH_PE_absptr;
       aug++;
     }
+  /* This return prevents Wreturn error on Gnatcov instrumentation where the
+     entry condition of the above while loop is replaced by a function call. */
+  return DW_EH_PE_absptr;
 }
 
 static inline int
