@@ -11051,13 +11051,14 @@ package body Sem_Ch4 is
                  --  open scope or we are within an instance, where visibility
                  --  is known to be correct, or else if this is an operation
                  --  declared in the private part that overrides a visible
-                 --  inherited operation.
+                 --  inherited operation. Constructors are never primitives.
 
                  or else (Is_Hidden (Prim_Op)
                            and then not Is_Immediately_Visible (Obj_Type)
                            and then not In_Instance
                            and then
-                             not Is_Callable_Private_Overriding (Prim_Op))
+                             not Is_Callable_Private_Overriding (Prim_Op)
+                           and then not Is_Constructor (Prim_Op))
                then
                   goto Continue;
                end if;

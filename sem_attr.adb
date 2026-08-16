@@ -388,7 +388,8 @@ package body Sem_Attr is
       procedure Check_Hidden_Abstract_Constructor_Call (Ctor_Call : Node_Id);
       --  If Ctor_Call is a call to a hidden constructor then search in the
       --  homonym chain for the counterpart abstract entity to report it as
-      --  non-callable (if found).
+      --  non-callable (if found). It reports by setting the type of Ctor_Call
+      --  to Any_Type.
 
       procedure Check_Integer_Type;
       --  Verify that prefix of attribute N is an integer type
@@ -5757,13 +5758,16 @@ package body Sem_Attr is
          --  Default parameterless constructor call
 
          if No (Exprs) then
-            if not Needs_Construction (P_Base_Type)
-              or else not Has_Available_Parameterless_Constructor (P_Base_Type)
+            Check_Hidden_Abstract_Constructor_Call (N);
+
+            if Etype (N) /= Any_Type
+              and then
+                (not Needs_Construction (P_Base_Type)
+                  or else not Has_Available_Parameterless_Constructor
+                                (P_Base_Type))
             then
                Error_Msg_NE
                  ("no parameterless constructor for&", N, Entity (P));
-            else
-               Check_Hidden_Abstract_Constructor_Call (N);
             end if;
 
          --  Constructor call with params

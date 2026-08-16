@@ -143,7 +143,8 @@ package body Sem_Ch6 is
       Conforms                 : out Boolean;
       Err_Loc                  : Node_Id := Empty;
       Get_Inst                 : Boolean := False;
-      Skip_Controlling_Formals : Boolean := False);
+      Skip_Controlling_Formals : Boolean := False;
+      Skip_Constructor_Self    : Boolean := False);
    --  Given two entities, this procedure checks that the profiles associated
    --  with these entities meet the conformance criterion given by the third
    --  parameter. If they conform, Conforms is set True and control returns
@@ -154,7 +155,10 @@ package body Sem_Ch6 is
    --  error messages are placed on the appropriate part of the construct
    --  denoted by New_Id. If Get_Inst is true, then this is a mode conformance
    --  against a formal access-to-subprogram type so Get_Instance_Of must
-   --  be called.
+   --  be called. Skip_Constructor_Self skips the first formal (Self) when both
+   --  entities are constructors -- a constructor's Self is not a controlling
+   --  formal (constructors are not primitives), so Skip_Controlling_Formals
+   --  does not cover it.
 
    procedure Check_Formal_Subprogram_Conformance
      (New_Id   : Entity_Id;
@@ -5482,10 +5486,22 @@ package body Sem_Ch6 is
       --  Start of processing for Analyze_Direct_Attribute_Definition
 
       begin
-         --  This node has been rewritten by the parser subprogram
-         --  Rewrite_Entity_If_Direct_Attribute_Def (par-ch6.adb)
+         --  This node has been rewritten by the parser; see subprogram
+         --  Rewrite_Unit_Name_If_Direct_Attribute_Definition (par-ch6.adb)
 
          pragma Assert (N /= Att_N);
+
+         --  Avoid cascaded errors for constructors since they cannot be
+         --  generic. Its declaration has been previously rejected by
+         --  Sem_Ch12.Analyze_Generic_Subprogram_Declaration.
+
+         if Nkind (Parent (N)) = N_Subprogram_Body
+           and then Present (Corresponding_Spec (Parent (N)))
+           and then Is_Generic_Subprogram (Corresponding_Spec (Parent (N)))
+           and then Att_Name = Name_Constructor
+         then
+            return;
+         end if;
 
          Error_Msg_Name_1 := Att_Name;
 
@@ -5930,7 +5946,8 @@ package body Sem_Ch6 is
       Conforms                 : out Boolean;
       Err_Loc                  : Node_Id := Empty;
       Get_Inst                 : Boolean := False;
-      Skip_Controlling_Formals : Boolean := False)
+      Skip_Controlling_Formals : Boolean := False;
+      Skip_Constructor_Self    : Boolean := False)
    is
       procedure Conformance_Error (Msg : String; N : Node_Id := New_Id);
       --  Sets Conforms to False. If Errmsg is False, then that's all it does.
@@ -6308,9 +6325,15 @@ package body Sem_Ch6 is
       Old_Formal := First_Formal (Old_Id);
       New_Formal := First_Formal (New_Id);
       while Present (Old_Formal) and then Present (New_Formal) loop
-         if Is_Controlling_Formal (Old_Formal)
-           and then Is_Controlling_Formal (New_Formal)
-           and then Skip_Controlling_Formals
+         if (Skip_Controlling_Formals
+              and then Is_Controlling_Formal (Old_Formal)
+              and then Is_Controlling_Formal (New_Formal))
+           or else
+             (Skip_Constructor_Self
+               and then Is_Constructor (Old_Id)
+               and then Is_Constructor (New_Id)
+               and then Old_Formal = First_Formal (Old_Id)
+               and then New_Formal = First_Formal (New_Id))
          then
             --  The controlling formals will have different types when
             --  comparing an interface operation with its match, but both
@@ -11806,10 +11829,23 @@ package body Sem_Ch6 is
    -- Mode_Conformant --
    ---------------------
 
-   function Mode_Conformant (New_Id, Old_Id : Entity_Id) return Boolean is
+   function Mode_Conformant
+     (New_Id                      : Entity_Id;
+      Old_Id                      : Entity_Id;
+      Matching_Formal_Constructor : Boolean := False) return Boolean
+   is
       Result : Boolean;
    begin
-      Check_Conformance (New_Id, Old_Id, Mode_Conformant, False, Result);
+      if Matching_Formal_Constructor then
+         Check_Conformance
+           (New_Id, Old_Id, Mode_Conformant, False, Result,
+            Get_Inst              => True,
+            Skip_Constructor_Self => True);
+      else
+         Check_Conformance
+           (New_Id, Old_Id, Mode_Conformant, False, Result);
+      end if;
+
       return Result;
    end Mode_Conformant;
 

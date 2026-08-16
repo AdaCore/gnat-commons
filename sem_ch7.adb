@@ -1442,9 +1442,23 @@ package body Sem_Ch7 is
          Vis_E      : Entity_Id          := First_Entity (Pkg_Id);
 
       begin
+         --  For generic units this check was performed when their declaration
+         --  was analyzed, so there is nothing to check in an instance.
+
+         if In_Instance then
+            return;
+         end if;
+
          while Present (Vis_E) and then Vis_E /= First_Priv loop
             if Is_Constructor (Vis_E)
               and then Is_Abstract_Subprogram (Vis_E)
+
+              --  A generic formal abstract constructor removes a constructor
+              --  requirement from the formal type; it is not completed in the
+              --  private part (the actual type supplies the constructors at
+              --  instantiation), so it is skipped in this completion check.
+
+              and then not Is_Formal_Subprogram (Vis_E)
             then
                declare
                   Hom   : Entity_Id := Get_Name_Entity_Id (Chars (Vis_E));

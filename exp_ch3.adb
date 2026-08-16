@@ -1806,7 +1806,28 @@ package body Exp_Ch3 is
         or else Is_Limited_Type (Typ)
         or else not Is_Tagged_Type (Typ)
         or else not Needs_Construction (Typ)
-        or else Has_Copy_Constructor (Typ, Allow_Removed => True)
+        or else (Has_Copy_Constructor (Typ, Allow_Removed => True)
+
+        --  A user-defined constructor declared in the private part of a
+        --  package does not suppress the implicit copy constructor promised
+        --  by the visible view of the type.
+
+        --     package Example is
+        --        type BT is tagged record ...
+        --        procedure BT'Constructor (Self : in out BT);
+        --
+        --        type Ext is new BT with private;
+        --        --  Parameterless constructor generated
+        --     private
+        --        type Ext is new BT with null record;
+        --        --  Adding a constructor in the private part does not
+        --        --  retract the implicit parameterless constructor the
+        --        --  visible view promises.
+        --        procedure Ext'Constructor (Self : in out Ext; V : Integer);
+        --     end Example;
+
+                  and then Declares_Constructor_In_Same_View
+                             (Typ, Allow_Removed => True))
       then
          return;
       end if;
@@ -2008,10 +2029,15 @@ package body Exp_Ch3 is
       if not Comes_From_Source (N)
         or else not Needs_Construction (Typ)
         or else Has_Parameterless_Constructor (Typ, Allow_Removed => True)
-        or else Has_Explicit_Constructor (Typ)
+
+        --  A user-defined constructor declared in the private part of a
+        --  package does not suppress the implicit parameterless constructor
+        --  promised by the visible view of the type.
+
+        or else Declares_Constructor_In_Same_View (Typ)
         or else (Is_Derived_Type (Typ)
-                 and then not Has_Parameterless_Constructor
-                                (Parent_Subtype (Typ)))
+                   and then not Has_Parameterless_Constructor
+                                  (Parent_Subtype (Typ)))
       then
          return;
       end if;
@@ -7813,6 +7839,11 @@ package body Exp_Ch3 is
 
       if Comes_From_Source (N)
         and then Needs_Construction (Typ)
+
+      --  An imported object is initialized externally, so it is not built by
+      --  a constructor (RM B.1(24) suppresses its default initialization).
+
+        and then not Is_Imported (Def_Id)
 
       --  Don't expand copy constructor for objects initialized with aggregates
 

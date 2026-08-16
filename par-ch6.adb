@@ -53,6 +53,13 @@ package body Ch6 is
    --  taking into account the possibility of an occurrence of an expression
    --  function where the IS has been forgotten.
 
+   procedure Rewrite_Unit_Name_If_Direct_Attribute_Definition
+     (Name : Node_Id; Spec : Node_Id);
+   --  In the case of direct attribute definitions, this procedure rewrites
+   --  the Defining_Unit_Name (an attribute name) of the specification to be
+   --  a reference to a new entity. This is needed to maintain the knowledge
+   --  that the original node comes from a direct attribute definition.
+
    ----------------------------------------
    -- Check_Junk_Semicolon_Before_Return --
    ----------------------------------------
@@ -121,6 +128,36 @@ package body Ch6 is
          No_Constraint;
       end if;
    end No_Constraint_Maybe_Expr_Func;
+
+   ------------------------------------------------------
+   -- Rewrite_Unit_Name_If_Direct_Attribute_Definition --
+   ------------------------------------------------------
+
+   procedure Rewrite_Unit_Name_If_Direct_Attribute_Definition
+     (Name : Node_Id; Spec : Node_Id)
+   is
+      Copy_Spec  : Node_Id;
+      New_Entity : Entity_Id;
+
+   begin
+      if Nkind (Name) = N_Attribute_Reference then
+         --  Note that this workaround is needed to retain the info that
+         --  the current subprogram comes from a direct attribute
+         --  definition. Otherwise, we would need to add an entity flag like
+         --  Is_Direct_Attribute_Definition ???
+
+         Copy_Spec := New_Copy (Spec);
+
+         New_Entity := Make_Defining_Identifier (Sloc (Name),
+           Direct_Attribute_Definition_Name
+             (Prefix (Name), Attribute_Name (Name)));
+         Set_Comes_From_Source (New_Entity);
+         Set_Parent (New_Entity, Copy_Spec);
+
+         Set_Defining_Unit_Name (Copy_Spec, New_Entity);
+         Rewrite (Spec, Copy_Spec);
+      end if;
+   end Rewrite_Unit_Name_If_Direct_Attribute_Definition;
 
    -----------------------------------------------------
    -- 6.1  Subprogram (Also 6.3, 8.5.4, 10.1.3, 12.3) --
@@ -194,13 +231,6 @@ package body Ch6 is
       function Contains_Import_Aspect (Aspects : List_Id) return Boolean;
       --  Return True if Aspects contains an Import aspect.
 
-      procedure Rewrite_Unit_Name_If_Direct_Attribute_Definition
-        (Name : Node_Id; Spec : Node_Id);
-      --  In the case of direct attribute definitions, this procedure rewrites
-      --  the Defining_Unit_Name (an attribute name) of the specification to be
-      --  a reference to a new entity. This is needed to maintain the knowledge
-      --  that the original node comes from a direct attribute definition.
-
       ----------------------------
       -- Contains_Import_Aspect --
       ----------------------------
@@ -218,34 +248,6 @@ package body Ch6 is
 
          return False;
       end Contains_Import_Aspect;
-
-      ------------------------------------------------------
-      -- Rewrite_Unit_Name_If_Direct_Attribute_Definition --
-      ------------------------------------------------------
-
-      procedure Rewrite_Unit_Name_If_Direct_Attribute_Definition
-        (Name : Node_Id; Spec : Node_Id)
-      is
-         New_Entity, Copy_Spec : Node_Id;
-      begin
-         if Nkind (Name) = N_Attribute_Reference then
-            --  Note that this workaround is needed to retain the info that
-            --  the current subprogram comes from a direct attribute
-            --  definition. Otherwise, we would need to add an entity flag like
-            --  Is_Direct_Attribute_Definition ???
-
-            Copy_Spec := New_Copy (Spec);
-
-            New_Entity := Make_Defining_Identifier (Sloc (Name),
-              Direct_Attribute_Definition_Name
-                (Prefix (Name), Attribute_Name (Name)));
-            Set_Comes_From_Source (New_Entity);
-            Set_Parent (New_Entity, Copy_Spec);
-
-            Set_Defining_Unit_Name (Copy_Spec, New_Entity);
-            Rewrite (Spec, Copy_Spec);
-         end if;
-      end Rewrite_Unit_Name_If_Direct_Attribute_Definition;
 
       --  Local variables
 
@@ -415,6 +417,15 @@ package body Ch6 is
                Inst_Node := New_Node (N_Function_Instantiation, Fproc_Sloc);
             else
                Inst_Node := New_Node (N_Procedure_Instantiation, Fproc_Sloc);
+            end if;
+
+            --  A constructor cannot be an instantiation
+
+            if Nkind (Name_Node) = N_Attribute_Reference
+              and then Attribute_Name (Name_Node) = Name_Constructor
+            then
+               Error_Msg_N
+                 ("instantiation not allowed for constructors", Name_Node);
             end if;
 
             Set_Defining_Unit_Name (Inst_Node, Name_Node);
@@ -1107,16 +1118,27 @@ package body Ch6 is
    --  Error recovery: can raise Error_Resync
 
    function P_Subprogram_Specification return Node_Id is
-      Specification_Node : Node_Id;
+      Name_Node          : Node_Id;
       Result_Not_Null    : Boolean;
       Result_Node        : Node_Id;
+      Specification_Node : Node_Id;
 
    begin
       if Token = Tok_Function then
          Specification_Node := New_Node (N_Function_Specification, Token_Ptr);
          Scan; -- past FUNCTION
          Ignore (Tok_Body);
-         Set_Defining_Unit_Name (Specification_Node, P_Defining_Designator);
+         Name_Node := P_Defining_Designator;
+
+         --  Deal with direct attribute definition in generic formal
+
+         if Token = Tok_Apostrophe then
+            Error_Msg_GNAT_Extension
+              ("direct attribute definition", Token_Ptr);
+            Name_Node := P_Attribute_Designators (Name_Node);
+         end if;
+
+         Set_Defining_Unit_Name (Specification_Node, Name_Node);
          Set_Parameter_Specifications
            (Specification_Node, P_Parameter_Profile);
          Check_Junk_Semicolon_Before_Return;
@@ -1138,16 +1160,29 @@ package body Ch6 is
 
          Set_Null_Exclusion_Present (Specification_Node, Result_Not_Null);
          Set_Result_Definition (Specification_Node, Result_Node);
+         Rewrite_Unit_Name_If_Direct_Attribute_Definition
+           (Name_Node, Specification_Node);
          return Specification_Node;
 
       elsif Token = Tok_Procedure then
          Specification_Node := New_Node (N_Procedure_Specification, Token_Ptr);
          Scan; -- past PROCEDURE
          Ignore (Tok_Body);
-         Set_Defining_Unit_Name
-           (Specification_Node, P_Defining_Program_Unit_Name);
+         Name_Node := P_Defining_Program_Unit_Name;
+
+         --  Deal with direct attribute definition in a generic formal
+
+         if Token = Tok_Apostrophe then
+            Error_Msg_GNAT_Extension
+              ("direct attribute definition", Token_Ptr);
+            Name_Node := P_Attribute_Designators (Name_Node);
+         end if;
+
+         Set_Defining_Unit_Name (Specification_Node, Name_Node);
          Set_Parameter_Specifications
            (Specification_Node, P_Parameter_Profile);
+         Rewrite_Unit_Name_If_Direct_Attribute_Definition
+           (Name_Node, Specification_Node);
          return Specification_Node;
 
       else

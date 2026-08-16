@@ -849,15 +849,20 @@ package body Sem_Ch12 is
       Analyzed_Formal : Node_Id) return List_Id;
 
    function Instantiate_Type
-     (Formal          : Node_Id;
-      Actual          : Node_Id;
-      Analyzed_Formal : Node_Id;
-      Actual_Decls    : List_Id) return List_Id;
+     (Formal            : Node_Id;
+      Actual            : Node_Id;
+      Analyzed_Formal   : Node_Id;
+      Actual_Decls      : List_Id;
+      Ctor_Check_Params : Elist_Id) return List_Id;
    --  Actual_Decls is the list of renamings being built; this is used for
    --  formal derived types, to determine whether the parent type is another
    --  formal derived type in the same generic unit.
    --  Note that the call site appends the result of this function onto
    --  the same list it is passing to Actual_Decls.
+   --  Ctor_Check_Params collects, through Append_Constructor_Check_Params,
+   --  the parameters to check the constructor requirements, since they must
+   --  be checked after all the formal types have been mapped to their actuals;
+   --  see Check_Constructor_Requirements.
 
    function Instantiate_Formal_Subprogram
      (Formal           : Node_Id;
@@ -1164,6 +1169,8 @@ package body Sem_Ch12 is
          Box_Actual,
          --  Used for explicit "name => <>" and "others => <>" in formal
          --  packages.
+         Constructor_Requirement,
+         --  Used for a generic formal constructor
          Name_Exp,
          --  Name or expression or ....
          --  Used for an explicit_generic_actual_parameter, and also for the
@@ -1190,6 +1197,7 @@ package body Sem_Ch12 is
                | None_Use_Clause
                | Box_Subp_Default
                | Box_Actual
+               | Constructor_Requirement
                | Null_Default
                | Dummy_Assoc
             =>
@@ -1286,6 +1294,9 @@ package body Sem_Ch12 is
          --  are included.
       end record;
 
+      function Is_Formal_Constructor (Decl : Node_Id) return Boolean;
+      --  True if Decl is a generic formal constructor
+
       function Match_Assocs
         (N       : Node_Id;
          Formals : List_Id;
@@ -1310,12 +1321,15 @@ package body Sem_Ch12 is
       Parent_Installed  : Boolean;
       Result_Renamings  : List_Id;
       Default_Actuals   : List_Id;
-      Actuals_To_Freeze : Elist_Id);
+      Actuals_To_Freeze : Elist_Id;
+      Ctor_Check_Params : Elist_Id);
    --  Called by Analyze_Associations for each association. Parent_Installed
    --  is True if the parent has been installed during the instantiation. The
    --  renamings are appended onto Result_Renamings. The defaulted actuals are
-   --  appended onto Default_Actuals, and actuals that require freezing are
-   --  appended onto Actuals_To_Freeze.
+   --  appended onto Default_Actuals, actuals that require freezing are
+   --  appended onto Actuals_To_Freeze, and the parameters needed to defer
+   --  calls to Check_Constructor_Requirements are appended to the list
+   --  Ctor_Check_Params.
 
    procedure Analyze_Structural_Associations
      (N     : Node_Id;
@@ -1332,6 +1346,33 @@ package body Sem_Ch12 is
    --  operators. However, do not warn if the formal is private, because there
    --  can be no arithmetic operators in the generic so there no danger of
    --  confusion.
+
+   ------------------------
+   -- Check_Constructors --
+   ------------------------
+
+   package Check_Constructors is
+
+      type Constructor_Check_Params is record
+         A_Gen_T : Entity_Id;   -- Analyzed generic formal type
+         Act_T   : Entity_Id;   -- Actual type
+         Actual  : Node_Id;     -- Actual parameter
+         U_Gen_T : Entity_Id;   -- Unanalyzed generic formal type
+      end record;
+      --  Arguments of one deferred call to Check_Constructor_Requirements
+
+      procedure Append_Constructor_Check_Params
+        (Params : Constructor_Check_Params;
+         List   : Elist_Id);
+      --  Append the arguments of one deferred check to List
+
+      procedure Next_Constructor_Check_Params
+        (Elmt   : in out Elmt_Id;
+         Params : out Constructor_Check_Params);
+      --  Read the arguments of one deferred check and advance Elmt past
+      --  them.
+
+   end Check_Constructors;
 
    ------------------
    -- Associations --
@@ -1375,18 +1416,19 @@ package body Sem_Ch12 is
         (Src_Assoc : in out Node_Id;
          Assoc     : in out Assoc_Rec);
       --  Called by Match_Assocs to match one positional parameter association.
-      --  If the current formal (in Assoc) is not a use clause, then there is a
-      --  match, and we set Assoc.Actual and move Src_Assoc to the next one.
+      --  If the current formal (in Assoc) is neither a use clause nor a formal
+      --  constructor, then there is a match, and we set Assoc.Actual and move
+      --  Src_Assoc to the next one.
 
       procedure Match_Named
         (Src_Assoc : Node_Id;
          Assoc     : in out Assoc_Rec;
          Found     : in out Boolean);
       --  Called by Match_Assocs to match one named parameter association.
-      --  If the current formal (in Assoc) is not a use clause, and the
-      --  selector name matches the formal name, then there is a match,
-      --  and we set Assoc.Actual. We also set the Selector_Name to denote
-      --  the matched formal, and set Found to True.
+      --  If the current formal (in Assoc) is neither a use clause nor a formal
+      --  constructor, and the selector name matches the formal name, then
+      --  there is a match, and we set Assoc.Actual. We also set the
+      --  Selector_Name to denote the matched formal, and set Found to True.
 
       procedure Inference_Msg
         (Gen_Unit      : Entity_Id;
@@ -1664,6 +1706,17 @@ package body Sem_Ch12 is
          end return;
       end Default;
 
+      ---------------------------
+      -- Is_Formal_Constructor --
+      ---------------------------
+
+      function Is_Formal_Constructor (Decl : Node_Id) return Boolean is
+      begin
+         return Nkind (Original_Node (Decl)) in
+                  N_Formal_Subprogram_Declaration
+           and then Is_Constructor (Defining_Unit_Name (Specification (Decl)));
+      end Is_Formal_Constructor;
+
       ----------------------
       -- Match_Positional --
       ----------------------
@@ -1672,7 +1725,8 @@ package body Sem_Ch12 is
         (Src_Assoc : in out Node_Id; Assoc : in out Assoc_Rec) is
       begin
          if Nkind (Assoc.Un_Formal) not in
-           N_Use_Package_Clause | N_Use_Type_Clause
+             N_Use_Package_Clause | N_Use_Type_Clause
+           and then not Is_Formal_Constructor (Assoc.An_Formal)
          then
             pragma Assert (No (Assoc.Explicit_Assoc));
             pragma Assert (Assoc.Actual.Kind = None);
@@ -1706,6 +1760,7 @@ package body Sem_Ch12 is
       begin
          if Nkind (Assoc.Un_Formal) not in
              N_Use_Package_Clause | N_Use_Type_Clause
+           and then not Is_Formal_Constructor (Assoc.An_Formal)
            and then Chars (Selector_Name (Src_Assoc)) =
              Chars (Defining_Entity (Assoc.Un_Formal))
          then
@@ -1975,11 +2030,26 @@ package body Sem_Ch12 is
                begin
                   if Assoc.Actual.Kind = None then
                      pragma Assert (No (Assoc.Explicit_Assoc));
-                     if Result.Others_Present then
+
+                     --  A generic formal constructor is a requirement on the
+                     --  association for the type of the constructor's first
+                     --  formal. The formal constructor is validated against
+                     --  the actual type at instantiation (see subprogram
+                     --  Validate_Private_Type_Instance). Matching never binds
+                     --  an actual to the formal constructor itself, so we
+                     --  always reach this point with no actual.
+
+                     if Is_Formal_Constructor (Assoc.An_Formal) then
+                        Assoc.Actual := (Kind => Constructor_Requirement);
+                        Assoc.Actual_Origin := From_Default;
+
+                     elsif Result.Others_Present then
                         Assoc.Actual := (Kind => Box_Actual);
                         Assoc.Actual_Origin := From_Others_Box;
+
                      else
                         Assoc.Actual := Default (Assoc.Un_Formal);
+
                         if Assoc.Actual.Kind /= None then
                            Assoc.Actual_Origin := From_Default;
                         end if;
@@ -2360,6 +2430,66 @@ package body Sem_Ch12 is
       end Infer_Actuals;
    end Associations;
 
+   ------------------------
+   -- Check_Constructors --
+   ------------------------
+
+   package body Check_Constructors is
+
+      -------------------------------------
+      -- Append_Constructor_Check_Params --
+      -------------------------------------
+
+      procedure Append_Constructor_Check_Params
+        (Params : Constructor_Check_Params;
+         List   : Elist_Id)
+      is
+      begin
+         Append_Elmt (Params.A_Gen_T, List);
+         Append_Elmt (Params.Act_T,   List);
+         Append_Elmt (Params.Actual,  List);
+         Append_Elmt (Params.U_Gen_T, List);
+      end Append_Constructor_Check_Params;
+
+      -----------------------------------
+      -- Next_Constructor_Check_Params --
+      -----------------------------------
+
+      procedure Next_Constructor_Check_Params
+        (Elmt   : in out Elmt_Id;
+         Params : out Constructor_Check_Params)
+      is
+      begin
+         Params.A_Gen_T := Node (Elmt);
+         Next_Elmt (Elmt);
+         Params.Act_T := Node (Elmt);
+         Next_Elmt (Elmt);
+         Params.Actual := Node (Elmt);
+         Next_Elmt (Elmt);
+         Params.U_Gen_T := Node (Elmt);
+         Next_Elmt (Elmt);
+
+         --  The group reads (entity, entity, non-entity, entity), so a read
+         --  that slipped by any number of elements lands a node of the wrong
+         --  class in at least one slot and is caught here, rather than
+         --  producing a check on mismatched arguments.
+
+         pragma Assert (Nkind (Params.A_Gen_T) in N_Entity);
+         pragma Assert (Is_Type (Params.A_Gen_T));
+         pragma Assert (Nkind (Params.Act_T) in N_Entity);
+         pragma Assert (Is_Type (Params.Act_T));
+         pragma Assert (Nkind (Params.Actual) not in N_Entity);
+
+         --  U_Gen_T is the defining identifier of the UNANALYZED formal, so it
+         --  is an entity node but has no Ekind yet; only its node class can be
+         --  asserted.
+
+         pragma Assert (Nkind (Params.U_Gen_T) in N_Entity);
+      end Next_Constructor_Check_Params;
+
+   end Check_Constructors;
+   use Check_Constructors;
+
    ---------------------------
    -- Abandon_Instantiation --
    ---------------------------
@@ -2389,15 +2519,178 @@ package body Sem_Ch12 is
       F_Copy           : List_Id;
       Parent_Installed : Boolean) return List_Id
    is
+      procedure Check_Constructor_Requirements
+        (A_Gen_T : Entity_Id;
+         Act_T   : Entity_Id;
+         Actual  : Node_Id;
+         U_Gen_T : Entity_Id);
+      --  Check that the actual type Act_T provides the constructors required
+      --  by the generic formal type A_Gen_T. U_Gen_T is the unanalyzed formal,
+      --  named in the error messages, and Actual is the node they are placed
+      --  on.
+
+      ------------------------------------
+      -- Check_Constructor_Requirements --
+      ------------------------------------
+
+      --  Check generic formal constructors:
+      --  * A tagged type, when not provided with any specific indication,
+      --    is defined to have a parameterless and a copy constructor.
+      --  * When an explicit constructor is added to the list of generic
+      --    formal constructors, no parameterless constructor is required
+      --    by the generic formal.
+      --  * The requirement for the actual type to have parameterless or
+      --    by-copy constructors can be removed by declaring the formal
+      --    constructors as abstract.
+
+      procedure Check_Constructor_Requirements
+        (A_Gen_T : Entity_Id;
+         Act_T   : Entity_Id;
+         Actual  : Node_Id;
+         U_Gen_T : Entity_Id)
+      is
+      begin
+         if Is_Tagged_Type (Act_T)
+           and then (Needs_Construction (Act_T)
+                       or else Needs_Construction (A_Gen_T))
+         then
+            declare
+               --  The actual type has a copy constructor in two cases:
+               --    1) When the actual type declared a copy constructor,
+               --       and at instantiation the copy constructor is neither
+               --       abstract nor hidden.
+               --    2) When the actual type has an implicit copy constructor;
+               --       that is, when it declared no copy constructor and the
+               --       type is not limited.
+
+               Actual_Has_Copy_Ctor : constant Boolean :=
+                 Has_Available_Copy_Constructor (Act_T)
+                   or else
+                     (not Has_Copy_Constructor (Act_T, Allow_Removed => True)
+                       and then not Is_Limited_Type (Act_T));
+
+               Formal_Has_Copy_Ctor_Removed : constant Boolean :=
+                 Needs_Construction (A_Gen_T)
+                   and then Has_Copy_Constructor (A_Gen_T,
+                              Allow_Removed => True)
+                   and then not Has_Copy_Constructor (A_Gen_T);
+
+               --  The analyzed generic formal requires a parameterless
+               --  constructor in the following cases:
+               --
+               --    1) When the generic formal type has a parameterless
+               --       constructor.
+               --
+               --    2) When the generic formal type is not a by-constructor
+               --       type and the actual type is a by-constructor type.
+               --       This case corresponds with the following example:
+               --
+               --         generic
+               --           type T is tagged private;
+               --           --  If the actual type is a by-constructor type
+               --           --  it must have at least a parameterless and a
+               --           --  by-copy constructor.
+
+               Formal_Requires_Parameterless_Ctor : constant Boolean :=
+                 Has_Available_Parameterless_Constructor (A_Gen_T)
+                   or else (not Needs_Construction (A_Gen_T)
+                             and then Needs_Construction (Act_T));
+
+            begin
+               if Formal_Requires_Parameterless_Ctor
+                 and then not Has_Available_Parameterless_Constructor (Act_T)
+               then
+                  Error_Msg_NE
+                    ("actual for & must provide a parameterless constructor",
+                     Actual, U_Gen_T);
+
+               --  A limited formal type has no assignment or copy, so a
+               --  by-copy constructor is never required for it (whatever the
+               --  actual type is).
+
+               elsif not Is_Limited_Type (A_Gen_T)
+                 and then not Formal_Has_Copy_Ctor_Removed
+                 and then not Actual_Has_Copy_Ctor
+               then
+                  Error_Msg_NE
+                    ("actual for & must provide a by-copy constructor",
+                     Actual, U_Gen_T);
+
+               --  Each explicit parametric formal constructor (neither
+               --  parameterless nor by-copy) must be matched by a
+               --  mode-conformant constructor of the actual type, ignoring
+               --  the controlling Self parameter (whose type differs between
+               --  the formal and the actual). As for a non-matching formal
+               --  subprogram, one error is reported per unmatched formal
+               --  constructor and the instantiation is not abandoned.
+
+               else
+                  declare
+                     A_Abstract : Elist_Id;
+                     A_Callable : Elist_Id;
+                     A_Elmt     : Elmt_Id;
+                     F_Abstract : Elist_Id;
+                     F_Callable : Elist_Id;
+                     F_Elmt     : Elmt_Id;
+                     Matched    : Boolean;
+
+                  begin
+                     Collect_Constructors (A_Gen_T, F_Callable, F_Abstract);
+                     Collect_Constructors (Act_T, A_Callable, A_Abstract);
+
+                     F_Elmt := First_Elmt (F_Callable);
+                     while Present (F_Elmt) loop
+                        if not Is_Parameterless_Constructor (Node (F_Elmt))
+                          and then not Is_Copy_Constructor (Node (F_Elmt))
+                        then
+                           Matched := False;
+
+                           A_Elmt := First_Elmt (A_Callable);
+                           while Present (A_Elmt) loop
+                              if Mode_Conformant
+                                   (Node (F_Elmt), Node (A_Elmt),
+                                    Matching_Formal_Constructor => True)
+                              then
+                                 Matched := True;
+                                 exit;
+                              end if;
+
+                              Next_Elmt (A_Elmt);
+                           end loop;
+
+                           if not Matched then
+                              Error_Msg_NE
+                                ("actual for & must provide a matching "
+                                 & "constructor", Actual, U_Gen_T);
+                           end if;
+                        end if;
+
+                        Next_Elmt (F_Elmt);
+                     end loop;
+                  end;
+               end if;
+            end;
+         end if;
+      end Check_Constructor_Requirements;
+
+      --  Local declarations
+
       use Associations;
 
       Actuals_To_Freeze : constant Elist_Id := New_Elmt_List;
+
+      Ctor_Check_Params : constant Elist_Id := New_Elmt_List;
+      --  Parameters of the constructor requirement checks deferred until
+      --  every formal type is mapped; see Constructor_Check_Params.
+
       Default_Actuals   : constant List_Id  := New_List;
       Result_Renamings  : constant List_Id  := New_List;
       --  To be returned. Includes "renamings" broadly interpreted
       --  (e.g. subtypes are used for types).
 
       Match : constant Match_Rec := Match_Assocs (N, Formals, F_Copy);
+
+   --  Start of processing for Analyze_Associations
 
    begin
       if Nkind (N) in N_Generic_Instantiation and then Is_Structural (N) then
@@ -2438,10 +2731,49 @@ package body Sem_Ch12 is
                   Parent_Installed,
                   Result_Renamings,
                   Default_Actuals,
-                  Actuals_To_Freeze);
+                  Actuals_To_Freeze,
+                  Ctor_Check_Params);
             end if;
          end;
       end loop;
+
+      --  Perform deferred checks of constructors. They cannot be checked
+      --  earlier on the actual/formal type associations themselves, because
+      --  a formal constructor may have parameters of formal types declared
+      --  before or after the type of its first formal. For example:
+      --
+      --    case 1) U declared BEFORE T
+      --       generic
+      --          type U is private;
+      --          type T is tagged private;
+      --          with procedure T'Constructor (Self : in out T; Q : U);
+      --       package G_U_First is ...
+
+      --    case 2): U declared AFTER T
+      --       generic
+      --          type T is tagged private;
+      --          type U is private;
+      --          with procedure T'Constructor (Self : in out T; Q : U);
+      --       package G_U_Last is ...
+
+      declare
+         Elmt   : Elmt_Id := First_Elmt (Ctor_Check_Params);
+         Params : Constructor_Check_Params;
+
+      begin
+         --  Each deferred call adds four parameters
+         pragma Assert (List_Length (Ctor_Check_Params) mod 4 = 0);
+
+         while Present (Elmt) loop
+            Next_Constructor_Check_Params (Elmt, Params);
+
+            Check_Constructor_Requirements
+              (A_Gen_T => Params.A_Gen_T,
+               Act_T   => Params.Act_T,
+               Actual  => Params.Actual,
+               U_Gen_T => Params.U_Gen_T);
+         end loop;
+      end;
 
       --  An instantiation freezes all generic actuals, except for incomplete
       --  types and subprograms that are not fully defined at the point of
@@ -2512,7 +2844,8 @@ package body Sem_Ch12 is
       Parent_Installed  : Boolean;
       Result_Renamings  : List_Id;
       Default_Actuals   : List_Id;
-      Actuals_To_Freeze : Elist_Id)
+      Actuals_To_Freeze : Elist_Id;
+      Ctor_Check_Params : Elist_Id)
    is
       use Associations;
 
@@ -2649,7 +2982,7 @@ package body Sem_Ch12 is
                   Append_List
                    (Instantiate_Type
                       (Assoc.Un_Formal, Match, Assoc.An_Formal,
-                       Result_Renamings),
+                       Result_Renamings, Ctor_Check_Params),
                     Result_Renamings);
                   Append_Elmt (Entity (Match), Actuals_To_Freeze);
 
@@ -2661,10 +2994,8 @@ package body Sem_Ch12 is
                   Match := Assoc.Actual.Name_Exp;
                   Append_List
                     (Instantiate_Type
-                      (Assoc.Un_Formal,
-                       Match,
-                       Assoc.An_Formal,
-                       Result_Renamings),
+                      (Assoc.Un_Formal, Match, Assoc.An_Formal,
+                       Result_Renamings, Ctor_Check_Params),
                     Result_Renamings);
                   Append_Elmt (Entity (Match), Actuals_To_Freeze);
                end if;
@@ -2687,7 +3018,7 @@ package body Sem_Ch12 is
                Append_List
                  (Instantiate_Type
                     (Assoc.Un_Formal, Match, Assoc.An_Formal,
-                     Result_Renamings),
+                     Result_Renamings, Ctor_Check_Params),
                   Result_Renamings);
 
                --  An instantiation is a freeze point for the actuals,
@@ -2754,11 +3085,19 @@ package body Sem_Ch12 is
             end if;
 
          when N_Formal_Subprogram_Declaration =>
+
+            --  A generic formal constructor generates no renaming; it
+            --  is a restriction on the constructors of the actual type
+            --  that will be checked by Validate_Private_Type_Instance.
+
+            if Assoc.Actual.Kind = Constructor_Requirement then
+               null;
+
             --  If there is no corresponding actual, this may be case
             --  of partial parameterization, or else the formal has a
             --  default or a box.
 
-            if Assoc.Actual.Kind = Box_Actual then
+            elsif Assoc.Actual.Kind = Box_Actual then
                Process_Box_Actual (Assoc.Un_Formal);
 
             else
@@ -4134,6 +4473,23 @@ package body Sem_Ch12 is
          end;
       end if;
 
+      --  A formal constructor is not a formal subprogram matched by an actual
+      --  subprogram: it states a requirement on the constructors of the actual
+      --  type, and the association for that type carries no actual for it. A
+      --  default has nothing to default to, so reject one here rather than
+      --  leave it to instantiation, where the association has no renaming for
+      --  the default-preservation code to take the specification of.
+
+      if Is_Constructor (Nam)
+        and then (Box_Present (N)
+                    or else Present (Def)
+                    or else Present (Expr)
+                    or else Has_Null_Default (N))
+      then
+         Error_Msg_N ("a formal constructor cannot have a default", Spec);
+         goto Leave;
+      end if;
+
       --  Default name is resolved at the point of instantiation
 
       if Box_Present (N) then
@@ -4712,6 +5068,16 @@ package body Sem_Ch12 is
       if Nkind (Id) = N_Defining_Operator_Symbol then
          Error_Msg_N
            ("operator symbol not allowed for generic subprogram", Id);
+      end if;
+
+      --  A constructor cannot be a generic subprogram
+
+      if Is_Direct_Attribute_Subp_Spec (Spec)
+        and then Attribute_Name (Defining_Unit_Name (Original_Node (Spec)))
+                   = Name_Constructor
+      then
+         Error_Msg_N
+           ("constructor name not allowed for generic subprogram", Id);
       end if;
 
       Start_Generic;
@@ -6442,6 +6808,15 @@ package body Sem_Ch12 is
 
                when Null_Default =>
                   Append (Buf, 'N');
+
+               --  A formal constructor takes no actual: it states a
+               --  requirement on the constructors of the actual type,
+               --  and the association for that type already names it.
+               --  So it contributes nothing to the structural name, and
+               --  nothing to the depth.
+
+               when Constructor_Requirement =>
+                  null;
 
                when others =>
                   Structural_Instantiation_Error (N);
@@ -9534,6 +9909,16 @@ package body Sem_Ch12 is
       --  a child unit.
       --  Consider removing this subprogram now that ASIS no longer uses it.
 
+      procedure Preserve_Original_Direct_Attribute_Definition;
+      --  Preserve in the copy of N the Original_Node of a subprogram spec
+      --  that comes from a direct attribute definition. Required to identify
+      --  it during the analysis of the generic unit, and also to diagnose
+      --  errors reporting the original attribute name, since the Original_Node
+      --  has the original attribute reference in its defining name (see
+      --  Rewrite_Unit_Name_If_Direct_Attribute_Definition). Needed also in
+      --  instantiations to recognize constructors; otherwise a constructor
+      --  declared in a generic package does not exist in its instances.
+
       ----------------------
       -- Copy_Descendants --
       ----------------------
@@ -9639,6 +10024,21 @@ package body Sem_Ch12 is
                             and then In_Defining_Unit_Name (Parent (Nam))));
       end In_Defining_Unit_Name;
 
+      ---------------------------------------------------
+      -- Preserve_Original_Direct_Attribute_Definition --
+      ---------------------------------------------------
+
+      procedure Preserve_Original_Direct_Attribute_Definition is
+      begin
+         if Nkind (N) in N_Subprogram_Specification
+           and then Is_Rewrite_Substitution (N)
+           and then Nkind (Defining_Unit_Name (Original_Node (N))) =
+                      N_Attribute_Reference
+         then
+            Set_Original_Node (New_N, Original_Node (N));
+         end if;
+      end Preserve_Original_Direct_Attribute_Definition;
+
    --  Start of processing for Copy_Generic_Node
 
    begin
@@ -9647,6 +10047,8 @@ package body Sem_Ch12 is
       end if;
 
       New_N := New_Copy (N);
+
+      Preserve_Original_Direct_Attribute_Definition;
 
       --  If we are instantiating, we want to adjust the sloc based on the
       --  current S_Adjustment. However, if this is the root node of a subunit,
@@ -12269,7 +12671,21 @@ package body Sem_Ch12 is
                return Defining_Identifier (N);
 
             when N_Formal_Subprogram_Declaration =>
-               return Defining_Unit_Name (Specification (N));
+
+               --  A generic formal constructor states a requirement on the
+               --  constructors of the actual type rather than naming a formal
+               --  that an actual is supplied for, so no renaming is created
+               --  for it in the instance (see Analyze_One_Association) and
+               --  there is no entity in the actual package to link it to.
+               --  Report it as unmatched, like the entities below: the
+               --  callers then leave the actual package's entity list alone
+               --  and simply move on to the next formal.
+
+               if Is_Constructor (Defining_Unit_Name (Specification (N))) then
+                  return Empty;
+               else
+                  return Defining_Unit_Name (Specification (N));
+               end if;
 
             when N_Formal_Package_Declaration =>
                return Defining_Identifier (Original_Node (N));
@@ -12459,6 +12875,8 @@ package body Sem_Ch12 is
             Formal_Node      : Node_Id;
             Formal_Ent       : Entity_Id;
 
+            use Associations;
+
          begin
             if Present (Formals) then
                Formal_Node := First_Non_Pragma (Formals);
@@ -12473,6 +12891,30 @@ package body Sem_Ch12 is
               and then Actual_Ent /= First_Private_Entity (Actual_Pack)
             loop
                if Present (Formal_Node) then
+
+                  --  A formal constructor has no entity in the actual, so
+                  --  there is nothing here to match or to make visible: step
+                  --  over it without consuming an actual entity.
+
+                  if Is_Formal_Constructor (Formal_Node) then
+
+                     --  The local package created for the formal package
+                     --  repeats the constructor only when the formal package
+                     --  is box-defaulted, in which case its formal part is
+                     --  copied verbatim. With an explicit actual part the
+                     --  constructor contributes no declaration to it, and
+                     --  Actual_Of_Formal must stay where it is.
+
+                     if Present (Actual_Of_Formal)
+                       and then Is_Formal_Constructor (Actual_Of_Formal)
+                     then
+                        Next_Non_Pragma (Actual_Of_Formal);
+                     end if;
+
+                     Next_Non_Pragma (Formal_Node);
+                     goto Continue;
+                  end if;
+
                   Formal_Ent := Get_Formal_Entity (Formal_Node);
 
                   if Present (Formal_Ent) then
@@ -12551,6 +12993,8 @@ package body Sem_Ch12 is
 
                   Next_Entity (Actual_Ent);
                end if;
+
+               <<Continue>>
             end loop;
 
             --  Inherited subprograms generated by formal derived types are
@@ -14429,10 +14873,11 @@ package body Sem_Ch12 is
    ----------------------
 
    function Instantiate_Type
-     (Formal          : Node_Id;
-      Actual          : Node_Id;
-      Analyzed_Formal : Node_Id;
-      Actual_Decls    : List_Id) return List_Id
+     (Formal            : Node_Id;
+      Actual            : Node_Id;
+      Analyzed_Formal   : Node_Id;
+      Actual_Decls      : List_Id;
+      Ctor_Check_Params : Elist_Id) return List_Id
    is
       A_Gen_T    : constant Entity_Id :=
                      Defining_Identifier (Analyzed_Formal);
@@ -15581,6 +16026,15 @@ package body Sem_Ch12 is
                end if;
             end if;
          end;
+
+         --  Defer the check: a formal declared after this one may appear in
+         --  a formal constructor's profile, and is not yet mapped.
+
+         Append_Constructor_Check_Params
+           ((A_Gen_T => A_Gen_T,
+             Act_T   => Act_T,
+             Actual  => Actual,
+             U_Gen_T => Gen_T), Ctor_Check_Params);
       end Validate_Derived_Type_Instance;
 
       ----------------------------------------
@@ -15675,6 +16129,15 @@ package body Sem_Ch12 is
               ("actual for & must be a tagged type", Actual, Gen_T);
          end if;
 
+         --  Defer the check: a formal declared after this one may appear in
+         --  a formal constructor's profile, and is not yet mapped.
+
+         Append_Constructor_Check_Params
+           ((A_Gen_T => A_Gen_T,
+             Act_T   => Act_T,
+             Actual  => Actual,
+             U_Gen_T => Gen_T), Ctor_Check_Params);
+
          Validate_Discriminated_Formal_Type;
       end Validate_Incomplete_Type_Instance;
 
@@ -15754,6 +16217,15 @@ package body Sem_Ch12 is
               ("actual for & must be a 'First_'Controlling_'Parameter tagged "
                & "type", Actual, Gen_T);
          end if;
+
+         --  Defer the check: a formal declared after this one may appear in
+         --  a formal constructor's profile, and is not yet mapped.
+
+         Append_Constructor_Check_Params
+           ((A_Gen_T => A_Gen_T,
+             Act_T   => Act_T,
+             Actual  => Actual,
+             U_Gen_T => Gen_T), Ctor_Check_Params);
 
          Validate_Discriminated_Formal_Type;
          Ancestor := Gen_T;

@@ -258,9 +258,20 @@ package Sem_Ch6 is
    --  where they apply to the anonymous designated type. On return the flag
    --  Set_Needs_No_Actuals is set appropriately in Fun.
 
-   function Mode_Conformant (New_Id, Old_Id : Entity_Id) return Boolean;
+   function Mode_Conformant
+     (New_Id                      : Entity_Id;
+      Old_Id                      : Entity_Id;
+      Matching_Formal_Constructor : Boolean := False) return Boolean;
    --  Determine whether two callable entities (subprograms, entries,
-   --  literals) are mode conformant (RM 6.3.1(15))
+   --  literals) are mode conformant (RM 6.3.1(15)).
+   --  Matching_Formal_Constructor is True when Old_Id is a generic formal
+   --  constructor being matched against a constructor of the actual type.
+   --  That situation requires two adjustments: their first formals (Self) have
+   --  different types and are not controlling formals (because constructors
+   --  are not primitives), so Self is skipped and only the remaining formals
+   --  are compared; and the match takes place during an instantiation, where
+   --  the profile of Old_Id may denote generic formal types, so each formal
+   --  is mapped to its actual before being compared.
 
    procedure New_Overloaded_Entity
      (S            : Entity_Id;

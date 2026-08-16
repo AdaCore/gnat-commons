@@ -5565,6 +5565,11 @@ package body Sem_Util is
       Boundary  : constant Entity_Id := First_Private_Entity (Typ_Scope);
       Cursor    : Entity_Id;
 
+      function Is_Available_Constructor (E : Entity_Id) return Boolean is
+        (not Is_Hidden (E) or else Is_Implicit_Constructor (E));
+      --  Available constructors are nonabstract constructors, and implicit
+      --  parameterless and copy constructors built by the expander.
+
    begin
       Callable_Ctors := New_Elmt_List;
       Abstract_Ctors := New_Elmt_List;
@@ -5576,7 +5581,7 @@ package body Sem_Util is
       while Present (Cursor) and then Cursor /= Boundary loop
          if Is_Constructor (Cursor)
            and then Etype (First_Formal (Cursor)) = B_Typ
-           and then not Is_Hidden (Cursor)
+           and then Is_Available_Constructor (Cursor)
          then
             if Is_Abstract_Subprogram (Cursor) then
                Append_Elmt (Cursor, Abstract_Ctors);
@@ -5595,7 +5600,7 @@ package body Sem_Util is
       while Present (Cursor) loop
          if Is_Constructor (Cursor)
            and then Etype (First_Formal (Cursor)) = B_Typ
-           and then not Is_Hidden (Cursor)
+           and then Is_Available_Constructor (Cursor)
          then
             Append_Elmt (Cursor, Callable_Ctors);
          end if;
@@ -7133,6 +7138,35 @@ package body Sem_Util is
    begin
       return Is_Class_Wide_Type (Typ) or else Needs_Finalization (Typ);
    end CW_Or_Needs_Finalization;
+
+   ---------------------------------------
+   -- Declares_Constructor_In_Same_View --
+   ---------------------------------------
+
+   function Declares_Constructor_In_Same_View
+     (Typ : Entity_Id; Allow_Removed : Boolean := False) return Boolean
+   is
+      B_Typ : constant Entity_Id := Base_Type (Typ);
+      --  The partial and full views are distinct entities, each its own
+      --  base type. The entity arriving here depends on the view the caller
+      --  held.
+
+      function User_Defined_Constructor_In_Same_View
+        (E : Entity_Id) return Boolean
+      is (Comes_From_Source (E)
+            and then not (Has_Private_Declaration (B_Typ)
+                           and then Declared_In_Private_Part (E)));
+      --  A constructor declared in a package private part for a type whose
+      --  partial view is visible must not remove any implicit constructors
+      --  that the partial view promises.
+
+      function Find_User_Defined_Constructor
+        is new Find_Matching_Constructor
+                 (User_Defined_Constructor_In_Same_View);
+
+   begin
+      return Present (Find_User_Defined_Constructor (B_Typ, Allow_Removed));
+   end Declares_Constructor_In_Same_View;
 
    ---------------------
    -- Defining_Entity --
@@ -11898,6 +11932,88 @@ package body Sem_Util is
       end if;
    end Has_Assertion_Level_Argument;
 
+   ------------------------------------
+   -- Has_Available_Copy_Constructor --
+   ------------------------------------
+
+   function Has_Available_Copy_Constructor (Typ : Entity_Id) return Boolean is
+      function Is_Visible_Copy_Constructor (E : Entity_Id) return Boolean is
+        (Is_Copy_Constructor (E) and then not Is_Hidden (E));
+
+      function Find_Visible_Copy_Constructor
+        is new Find_Matching_Constructor (Is_Visible_Copy_Constructor);
+   begin
+      return Present (Find_Visible_Copy_Constructor
+                        (Typ           => Base_Type (Typ),
+                         Allow_Removed => False));
+   end Has_Available_Copy_Constructor;
+
+   ---------------------------------------------
+   -- Has_Available_Parameterless_Constructor --
+   ---------------------------------------------
+
+   function Has_Available_Parameterless_Constructor
+     (Typ : Entity_Id) return Boolean
+   is
+      function Is_Visible_Parameterless_Constructor
+        (E : Entity_Id) return Boolean
+      is (Is_Parameterless_Constructor (E) and then not Is_Hidden (E));
+
+      function Is_Removed_Parameterless_Constructor
+        (E : Entity_Id) return Boolean
+      is (Is_Parameterless_Constructor (E)
+            and then Is_Abstract_Subprogram (E));
+
+      function Find_Visible_Parameterless_Constructor
+        is new Find_Matching_Constructor
+                 (Is_Visible_Parameterless_Constructor);
+
+      function Find_Removed_Parameterless_Constructor
+        is new Find_Matching_Constructor
+                 (Is_Removed_Parameterless_Constructor);
+
+      --  Local variables
+
+      B_Typ : constant Entity_Id := Base_Type (Typ);
+
+   --  Start of processing for Has_Available_Parameterless_Constructor
+
+   begin
+      if Present (Find_Visible_Parameterless_Constructor
+                    (Typ           => B_Typ,
+                     Allow_Removed => False))
+      then
+         return True;
+
+      --  Typ has an explicit constructor but no parameterless one, so no
+      --  implicit parameterless constructor will be provided for it.
+
+      elsif Declares_Constructor_In_Same_View
+              (Typ           => B_Typ,
+               Allow_Removed => False)
+      then
+         return False;
+
+      --  Typ has a parameterless constructor removed from the public view
+
+      elsif Present (Find_Removed_Parameterless_Constructor
+                       (Typ           => B_Typ,
+                        Allow_Removed => True))
+      then
+         return False;
+
+      --  Typ declares no constructor; however, if it is a derived type and
+      --  its parent type has a parameterless constructor, then Typ will have
+      --  an implicit parameterless constructor.
+
+      elsif Is_Derived_Type (B_Typ) then
+         return Has_Available_Parameterless_Constructor (Etype (B_Typ));
+
+      else
+         return False;
+      end if;
+   end Has_Available_Parameterless_Constructor;
+
    ------------------------------
    -- Has_Compatible_Alignment --
    ------------------------------
@@ -13299,37 +13415,6 @@ package body Sem_Util is
       return
         Is_Ignored (N) and then not GNATprove_Mode and then not CodePeer_Mode;
    end Is_Ignored_In_Codegen;
-
-   ---------------------------------------------
-   -- Has_Available_Parameterless_Constructor --
-   ---------------------------------------------
-
-   function Has_Available_Parameterless_Constructor
-     (Typ : Entity_Id) return Boolean
-   is
-      B_Typ : constant Entity_Id := Base_Type (Typ);
-
-   begin
-      if Has_Parameterless_Constructor (B_Typ) then
-         return True;
-
-      --  Typ has an explicit constructor but no parameterless one, so no
-      --  implicit parameterless constructor is provided for it.
-
-      elsif Has_Explicit_Constructor (B_Typ) then
-         return False;
-
-      --  Typ declares no constructor; however, if it is a derived type and
-      --  its parent type has a parameterless constructor, then Typ will have
-      --  an implicit parameteless constructor.
-
-      elsif Is_Derived_Type (B_Typ) then
-         return Has_Available_Parameterless_Constructor (Etype (B_Typ));
-
-      else
-         return False;
-      end if;
-   end Has_Available_Parameterless_Constructor;
 
    ---------------------------------
    -- Side_Effect_Free_Statements --
@@ -19024,6 +19109,13 @@ package body Sem_Util is
 
       return Nkind (Spec_Decl) in N_Generic_Declaration;
    end Is_Generic_Declaration_Or_Body;
+
+   -----------------------------
+   -- Is_Implicit_Constructor --
+   -----------------------------
+
+   function Is_Implicit_Constructor (Id : Entity_Id) return Boolean is
+     (Is_Constructor (Id) and then not Comes_From_Source (Id));
 
    -------------------------------
    -- Is_Implicitly_Dispatching --

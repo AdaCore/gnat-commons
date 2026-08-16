@@ -698,6 +698,14 @@ package Sem_Util is
    --  as Needs_Finalization except with pragma Restrictions (No_Finalization),
    --  in which case we know that class-wide objects do not need finalization.
 
+   function Declares_Constructor_In_Same_View
+     (Typ : Entity_Id; Allow_Removed : Boolean := False) return Boolean;
+   --  Return True if Typ has some user-defined constructor declared in the
+   --  same (public or private) view of its scope as Typ. Used to know whether
+   --  the implicit parameterless and copy constructors are suppressed (since
+   --  declaring a constructor does suppress them, but only from the view
+   --  where the declaration is visible).
+
    function Defining_Entity (N : Node_Id) return Entity_Id;
    --  Given a declaration N, returns the associated defining entity. If the
    --  declaration has a specification, the entity is obtained from the
@@ -1414,6 +1422,18 @@ package Sem_Util is
    --  Returns true if the first argument of a pragma or an aspect is using
    --  an Assertion_Level association.
 
+   function Has_Available_Copy_Constructor (Typ : Entity_Id) return Boolean;
+   --  Return True if Typ has a callable copy constructor; that is, it is
+   --  neither abstract nor hidden. Unlike Has_Copy_Constructor, it excludes
+   --  a copy constructor removed from the public view (declared abstract).
+
+   function Has_Available_Parameterless_Constructor
+     (Typ : Entity_Id) return Boolean;
+   --  Determine whether Typ has, or will have, a parameterless constructor.
+   --  Unlike Has_Parameterless_Constructor, with derived types this predicate
+   --  is reliable under -gnatc mode (no expansion). It excludes a parameter-
+   --  less constructor removed from the public view (declared abstract).
+
    function Has_Compatible_Alignment
      (Obj         : Entity_Id;
       Expr        : Node_Id;
@@ -1555,12 +1575,6 @@ package Sem_Util is
    function Has_Non_Null_Statements (L : List_Id) return Boolean;
    --  Return True if L has non-null statements
 
-   function Has_Available_Parameterless_Constructor
-     (Typ : Entity_Id) return Boolean;
-   --  Determine whether Typ has, or will have, a parameterless constructor.
-   --  Unlike Has_Parameterless_Constructor, with derived types this predicate
-   --  is reliable under -gnatc mode (no expansion).
-
    function Side_Effect_Free_Statements (L : List_Id) return Boolean;
    --  Return True if L has no statements with side effects
 
@@ -1592,6 +1606,10 @@ package Sem_Util is
    function Is_Function_With_Side_Effects (Subp : Entity_Id) return Boolean;
    --  Return True if Subp is a function with side effects, ie. it has a
    --  (direct or inherited) pragma Side_Effects with static value True.
+
+   function Is_Implicit_Constructor (Id : Entity_Id) return Boolean;
+   --  Return True for the parameterless and copy constructors built by the
+   --  expander.
 
    function Is_Newly_Constructed
      (Exp : Node_Id; Context_Requires_NC : Boolean) return Boolean;

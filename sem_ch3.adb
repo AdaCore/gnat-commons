@@ -2298,6 +2298,19 @@ package body Sem_Ch3 is
       --
       --  Context denotes the owner of the declarative list.
 
+      procedure Check_By_Constructor_Object (Obj_Decl : Node_Id);
+      --  Check that an object declaration of a by-constructor type has its
+      --  required constructor: a parameterless constructor when the object
+      --  has no initialization expression, and a callable copy constructor
+      --  when it is initialized by copy from another object of the type.
+      --
+      --  This check cannot be performed when the object is frozen because
+      --  it must be checked on objects declared in generic units, which are
+      --  not frozen; it is checked at the end of the declarative list rather
+      --  than when the object declaration is analyzed because an imported
+      --  object is initialized externally and thus requires no constructor
+      --  (and flag Is_Imported is set at this stage for aspects and pragmas).
+
       procedure Check_Entry_Contracts;
       --  Perform a preanalysis of the pre- and postconditions of an entry
       --  declaration. This must be done before full resolution and creation
@@ -2458,6 +2471,65 @@ package body Sem_Ch3 is
             Next (Decl);
          end loop;
       end Build_Assertion_Bodies;
+
+      ---------------------------------
+      -- Check_By_Constructor_Object --
+      ---------------------------------
+
+      procedure Check_By_Constructor_Object (Obj_Decl : Node_Id) is
+         E       : constant Node_Id   := Expression (Obj_Decl);
+         Id      : constant Entity_Id := Defining_Identifier (Obj_Decl);
+         Obj_Typ : Entity_Id;
+
+      begin
+         --  Cases where no check is required: internal declaration, erroneous
+         --  declaration, imported object (initialized externally, and hence
+         --  requires no constructor), and non-by-constructor type.
+
+         if not Comes_From_Source (Obj_Decl)
+           or else Ekind (Id) not in E_Variable | E_Constant
+           or else No (Etype (Id))
+           or else Etype (Id) = Any_Type
+           or else Error_Posted (Id)
+           or else Is_Imported (Id)
+         then
+            return;
+         end if;
+
+         Obj_Typ := Base_Type (Etype (Id));
+
+         if not Needs_Construction (Obj_Typ) then
+            return;
+         end if;
+
+         --  For objects without explicit initialization, check whether
+         --  the type has a (nonabstract) parameterless constructor.
+
+         if No (E) then
+            if Ekind (Id) = E_Variable
+              and then not Has_Available_Parameterless_Constructor (Obj_Typ)
+            then
+               Error_Msg_NE
+                 ("no parameterless constructor for&", Id, Etype (Id));
+            end if;
+
+         --  Reject initialization of a by-constructor type from another
+         --  object when the copy constructor has been removed. Discard
+         --  aggregates since they are not a copy of another object.
+
+         elsif Base_Type (Etype (E)) = Obj_Typ
+           and then Nkind (E) not in N_Aggregate
+                                   | N_Delta_Aggregate
+                                   | N_Extension_Aggregate
+           and then not
+             (Nkind (Original_Node (E)) = N_Attribute_Reference
+               and then Attribute_Name (Original_Node (E)) = Name_Make)
+           and then not Has_Available_Copy_Constructor (Obj_Typ)
+           and then Has_Copy_Constructor (Obj_Typ, Allow_Removed => True)
+         then
+            Error_Msg_NE ("no by-copy constructor for&", Id, Etype (Id));
+         end if;
+      end Check_By_Constructor_Object;
 
       ---------------------------
       -- Check_Entry_Contracts --
@@ -2900,6 +2972,21 @@ package body Sem_Ch3 is
          --  list.
 
          Analyze_Contracts (L);
+
+         --  Check objects of by-constructor types declared in this list
+
+         declare
+            Obj_Decl : Node_Id := First (L);
+
+         begin
+            while Present (Obj_Decl) loop
+               if Nkind (Obj_Decl) = N_Object_Declaration then
+                  Check_By_Constructor_Object (Obj_Decl);
+               end if;
+
+               Next (Obj_Decl);
+            end loop;
+         end;
 
          if Nkind (Context) = N_Package_Body then
 
@@ -5422,25 +5509,6 @@ package body Sem_Ch3 is
          Set_Declared_In_Private_Part (Id, In_Private_Part (Scope (Id)));
       end if;
 
-      --  For by-constructor type objects without explicit initialization,
-      --  check if the parameterless constructor will be available.
-
-      declare
-         Obj_Typ : constant Entity_Id := Base_Type (Etype (Id));
-
-      begin
-         if Comes_From_Source (N)
-           and then No (E)
-           and then Ekind (Id) = E_Variable
-           and then not Is_Imported (Id)
-           and then Needs_Construction (Obj_Typ)
-           and then not Has_Available_Parameterless_Constructor (Obj_Typ)
-         then
-            Error_Msg_NE
-              ("no parameterless constructor for&", Id, Etype (Id));
-         end if;
-      end;
-
    <<Leave>>
       --  Initialize the refined state of a variable here because this is a
       --  common destination for legal and illegal object declarations.
@@ -5601,6 +5669,11 @@ package body Sem_Ch3 is
       end if;
 
       Build_Derived_Record_Type (N, Parent_Type, T);
+
+      --  Propagate information about constructor dependence from the parent
+
+      Set_Needs_Construction
+        (Base_Type (T), Needs_Construction (Parent_Type));
 
       --  A private extension inherits the Default_Initial_Condition pragma
       --  coming from any parent type within the derivation chain.
@@ -22469,11 +22542,13 @@ package body Sem_Ch3 is
          Set_Has_First_Controlling_Parameter_Aspect (Full_T);
       end if;
 
-      --  Propagate the constructor flag to the full view
+      --  Propagate the constructor flag to the full view. The full view may
+      --  be a derived type that already got the flag from its own parent,
+      --  while the partial view may be a private type that does not have
+      --  constructors.
 
-      if Is_Record_Type (Full_T) then
-         Set_Needs_Construction
-           (Base_Type (Full_T), Needs_Construction (Priv_T));
+      if Is_Record_Type (Full_T) and then Needs_Construction (Priv_T) then
+         Set_Needs_Construction (Base_Type (Full_T));
       end if;
 
       --  Propagate predicates to full type, and predicate function if already

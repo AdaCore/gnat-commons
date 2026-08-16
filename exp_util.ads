@@ -812,7 +812,8 @@ package Exp_Util is
    --  Determine whether Typ has a constructor with only one formal parameter.
    --  If Allow_Removed is true, then also abstract constructors are considered
    --  valid during the search. This predicate relies on the code expansion to
-   --  identify implicit parameterless expanded constructors.
+   --  identify implicit parameterless expanded constructors. See also function
+   --  Has_Available_Parameterless_Constructor (in sem_util.ads).
 
    function Has_Tag_Of_Type (Exp : Node_Id) return Boolean;
    --  Return True if expression Exp of a tagged type is known to statically
