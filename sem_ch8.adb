@@ -4097,6 +4097,9 @@ package body Sem_Ch8 is
             Error_Msg_NE
               ("no visible subprogram matches the specification for&",
                 Spec, New_S);
+            Error_Msg_Sloc := Sloc (New_S);
+            Error_Msg_N ("\expected signature#", Spec);
+
          end if;
 
          if Present (Candidate_Renaming) then
