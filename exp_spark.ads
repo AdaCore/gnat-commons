@@ -39,4 +39,9 @@ package Exp_SPARK is
    --  N must denote an N_Expanded_Name or N_Identifier. If N is a reference to
    --  a renaming, replace N with the renamed object.
 
+   function Implicit_Object (N : Node_Id) return Entity_Id;
+   --  Retrieve the internal entity created for node N that can be used in the
+   --  backend to represent an implicit object, e.g. a result of a call to
+   --  function with side effects.
+
 end Exp_SPARK;

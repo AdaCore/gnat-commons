@@ -35,6 +35,7 @@ with Exp_Ch5;        use Exp_Ch5;
 with Exp_Dbug;       use Exp_Dbug;
 with Exp_Util;       use Exp_Util;
 with Ghost;          use Ghost;
+with GNAT.HTable;
 with Namet;          use Namet;
 with Nlists;         use Nlists;
 with Nmake;          use Nmake;
@@ -63,6 +64,11 @@ package body Exp_SPARK is
    -----------------------
    -- Local Subprograms --
    -----------------------
+
+   procedure Create_Implicit_Object (N : Node_Id);
+   --  Create entity of a variable that can be used by the flow analysis to
+   --  represent an implicit object related to N, e.g. an object that captures
+   --  the result of a call to function with side effects.
 
    procedure Expand_SPARK_N_Aggregate (N : Node_Id);
    --  Perform specific expansion of container aggregates, to ensure suitable
@@ -98,6 +104,10 @@ package body Exp_SPARK is
    procedure Expand_SPARK_Delta_Or_Update (Typ : Entity_Id; Aggr : Node_Id);
    --  Common expansion for attribute Update and delta aggregates
 
+   procedure Expand_SPARK_Implicit_Side_Effect (N : Node_Id);
+   --  If N is a call to function with side-effects, create an implicit
+   --  variable to represent the call result.
+
    procedure SPARK_Freeze_Type (N : Node_Id);
    --  Do a minimal type freezing required by GNATprove. It is a subset of what
    --  is done for GNAT in Exp_Ch3.Freeze_Type. Those two routines should be
@@ -111,6 +121,47 @@ package body Exp_SPARK is
    --  intentionally not generated in the GNATprove mode.
    --
    --  We build the DIC and Type_Invariant procedure bodies here as well.
+
+   Implicit_Object_Max : constant := 511;
+
+   subtype Implicit_Object_Index is Nat range 0 .. Implicit_Object_Max - 1;
+
+   function Hash (Key : Node_Id) return Implicit_Object_Index;
+   --  Obtain the hash value of node Key
+
+   package Implict_Objects is new GNAT.HTable.Simple_HTable
+     (Header_Num => Implicit_Object_Index,
+      Element    => Entity_Id,
+      No_Element => Empty,
+      Key        => Node_Id,
+      Hash       => Hash,
+      Equal      => "=");
+
+   ----------------------------
+   -- Create_Implicit_Object --
+   ----------------------------
+
+   procedure Create_Implicit_Object (N : Node_Id) is
+      E : constant Entity_Id := Make_Temporary (Sloc (N), 'C');
+   begin
+      --  Provide a minimal decoration to the newly created entity, just enough
+      --  so that the utility routines will work with it.
+
+      Set_Parent (E, N);
+      Mutate_Ekind (E, E_Variable);
+      Set_Is_Internal (E);
+      Set_Etype (E, Etype (N));
+      Set_Scope (E, Current_Scope);
+
+      Implict_Objects.Set (N, E);
+   end Create_Implicit_Object;
+
+   ---------------------
+   -- Implicit_Object --
+   ---------------------
+
+   function Implicit_Object (N : Node_Id) return Entity_Id renames
+     Implict_Objects.Get;
 
    ------------------
    -- Expand_SPARK --
@@ -150,10 +201,29 @@ package body Exp_SPARK is
          when N_Aggregate =>
             Expand_SPARK_N_Aggregate (N);
 
+         when N_Case_Statement =>
+            Expand_SPARK_Implicit_Side_Effect (Expression (N));
+
+         when N_Exit_Statement =>
+            Expand_SPARK_Implicit_Side_Effect (Condition (N));
+
          when N_Expanded_Name
             | N_Identifier
          =>
             Expand_SPARK_Potential_Renaming (N);
+
+         when N_If_Statement =>
+            Expand_SPARK_Implicit_Side_Effect (Condition (N));
+
+            declare
+               Elsif_Part : Node_Id;
+            begin
+               Elsif_Part := First (Elsif_Parts (N));
+               while Present (Elsif_Part) loop
+                  Expand_SPARK_Implicit_Side_Effect (Condition (Elsif_Part));
+                  Next (Elsif_Part);
+               end loop;
+            end;
 
          --  Loop iterations over arrays need to be expanded, to avoid getting
          --  two names referring to the same object in memory (the array and
@@ -194,6 +264,8 @@ package body Exp_SPARK is
          --  In SPARK mode, no other constructs require expansion
 
          when N_Continue_Statement =>
+            Expand_SPARK_Implicit_Side_Effect (Condition (N));
+
             Expand_SPARK_N_Continue_Statement (N);
 
          when others =>
@@ -442,6 +514,19 @@ package body Exp_SPARK is
          end loop;
       end if;
    end Expand_SPARK_Delta_Or_Update;
+
+   ---------------------------------------
+   -- Expand_SPARK_Implicit_Side_Effect --
+   ---------------------------------------
+
+   procedure Expand_SPARK_Implicit_Side_Effect (N : Node_Id) is
+   begin
+      if Nkind (N) = N_Function_Call
+        and then Is_Function_With_Side_Effects (Get_Called_Entity (N))
+      then
+         Create_Implicit_Object (N);
+      end if;
+   end Expand_SPARK_Implicit_Side_Effect;
 
    ---------------------------------------
    -- Expand_SPARK_N_Continue_Statement --
@@ -1154,6 +1239,15 @@ package body Exp_SPARK is
          end if;
       end if;
    end Expand_SPARK_Potential_Renaming;
+
+   ----------
+   -- Hash --
+   ----------
+
+   function Hash (Key : Node_Id) return Implicit_Object_Index is
+   begin
+      return Implicit_Object_Index (Key mod Implicit_Object_Max);
+   end Hash;
 
    -----------------------
    -- SPARK_Freeze_Type --
