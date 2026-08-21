@@ -473,7 +473,8 @@ package body Exp_Pakd is
       if Is_Entity_Name (Aexp)
         or else
            (Nkind (Aexp) = N_Indexed_Component
-             and then Is_Entity_Name (Prefix (Aexp)))
+             and then (Is_Entity_Name (Prefix (Aexp)) or else Nkind (Prefix
+               (Aexp)) = N_Explicit_Dereference))
         or else Nkind (Aexp) in N_Explicit_Dereference | N_Function_Call
       then
          Set_Analyzed (Aexp);
