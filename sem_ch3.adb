@@ -13430,6 +13430,23 @@ package body Sem_Ch3 is
                Set_Is_Immediately_Visible (D);
                Set_Homonym (D, Prev_D);
 
+               --  When the discriminant entity was created for a different
+               --  type entity, its Scope may not match T (such as when T is
+               --  a new full view via New_Copy). Change the discriminant's
+               --  scope to T, so Find_Direct_Name can locate T in the scope
+               --  stack and correctly resolve references to this discriminant
+               --  rather than homonyms declared in outer scopes (such as a
+               --  function with the same name declared in an enclosing scope).
+               --
+               --  Note that this issue only seems to arise for untagged cases,
+               --  due to different processing for untagged vs. tagged types
+               --  (see Build_Derived_Private_Type, and Copy_And_Build, which
+               --  is another place this scope mismatch might be addressed???).
+
+               if Scope (D) /= T then
+                  Set_Scope (D, T);
+               end if;
+
                --  Handle the case where there is an untagged partial view and
                --  the full view is tagged: must disallow discriminants with
                --  defaults, unless compiling for Ada 2012, which allows a
