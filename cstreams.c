@@ -37,6 +37,14 @@
 #define _FILE_OFFSET_BITS 64
 /* the define above will make off_t a 64bit type on GNU/Linux */
 
+/* Needed for the GNAT_STRUCT_STAT (struct stat64) use in __gnat_is_fifo below,
+    whose type is only declared with the large-file namespace on.  A feature macro
+    must precede all system headers, so it is set file-wide; that is safe because
+    it is additive (only exposes the *64 names) and inert where they are unused.  */
+#ifndef _LARGEFILE64_SOURCE
+#define _LARGEFILE64_SOURCE 1
+#endif
+
 /* Tell Cygwin's <stdio.h> to expose fileno_unlocked() */
 #if defined(__CYGWIN__) && !defined(__CYGWIN32__) && !defined(_GNU_SOURCE)
 #define _GNU_SOURCE
@@ -304,10 +312,14 @@ __gnat_is_fifo (const char* path)
 /* Posix defines S_ISFIFO as a macro. If the macro doesn't exist, we return
    false. */
 #ifdef S_ISFIFO
-  struct stat buf;
-  const int status = stat(path, &buf);
-  if (status == 0)
-    return S_ISFIFO(buf.st_mode);
+  GNAT_STRUCT_STAT buf;
+  /* Call __gnat_stat instead of a bare stat() so the runtime's struct
+     stat handling is inherited, including the VxWorks 25.09+ layout
+     normalisation in adaint.c. Only st_mode is read, which lives in
+     the head of the struct that wasn't affected by the layout change,
+     but routing through the wrapper avoids the out-of-bounds write.  */
+  if (__gnat_stat ((char *) path, &buf) == 0)
+    return S_ISFIFO (buf.st_mode);
 #endif
 
   /* S_ISFIFO is not available, or stat got an error (probably
