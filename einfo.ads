@@ -2498,6 +2498,10 @@ package Einfo is
 --       carry the keyword aliased, and on record components that have the
 --       keyword. For Ada 2012, also applies to formal parameters.
 
+--    Is_Always_Limited
+--       Defined in array and record entities. Used by Sem_Util.Is_Limited_Type
+--       for memoization.
+
 --    Is_Array_Type (synthesized)
 --       Applies to all entities, true for array types and subtypes
 
@@ -3134,6 +3138,10 @@ package Einfo is
 --    Is_Mutably_Tagged_Type [base type only]
 --       Defined in all types and subtypes. Set to indicate that the type is a
 --       "mutably tagged" class-wide type where 'Size'Class has been specified.
+
+--    Is_Never_Limited
+--       Defined in array and record entities. Used by Sem_Util.Is_Limited_Type
+--       for memoization.
 
 --    Is_Non_Static_Subtype
 --       Defined in all type and subtype entities. It is set in some (but not

@@ -19401,29 +19401,40 @@ package body Sem_Util is
    ---------------------
 
    function Is_Limited_Type (Ent : Entity_Id) return Boolean is
+      type Result is (Never, No, Yes, Always);
 
-      function Makes_Ent_Limited
-        (Comp_Type : Entity_Id; Partial : Boolean) return Boolean;
-      --  Comp_Type is the type of a component of Ent or of the parent type of
-      --  Ent. Partial is True iff Comp_Type is only partially visible from the
-      --  declaration of Ent. Returns True iff Ent is limited as a consequence
-      --  of having Comp_Type as a component type or parent type.
+      function Component_Makes_Type_Limited
+        (Btype, Comp_Type : Entity_Id; Partial : Boolean) return Result;
+      --  Btype is a record or array type. Comp_Type is the type of a component
+      --  of Btype or of the parent type of Btype. Partial is True iff
+      --  Comp_Type is only partially visible from the declaration of Btype.
+      --  Returns the contribution of Comp_Type to the limitedness of Btype.
 
-      Btype : Entity_Id;
-      Rtype : Entity_Id;
+      function Evaluate_Type_Limitedness (T : Entity_Id) return Result;
+      --  Returns Never if T isn't limited and we're certain that it'll never
+      --  become limited. Returns No if T isn't limited but might become so at
+      --  some later point. Likewise but reversed for Yes and Always.
+      --
+      --  It turns out that Is_Limited_Type is a relatively hot function in
+      --  terms of the performance profile of the compiler. For this reason,
+      --  Evaluate_Type_Limitedness makes an effort to memoize its result when
+      --  it can be done correctly. This unfortunately makes the function more
+      --  complicated than it otherwise could be and is the reason for the
+      --  No/Never and Yes/Always distinctions.
 
-      -----------------------
-      -- Makes_Ent_Limited --
-      -----------------------
+      ----------------------------------
+      -- Component_Makes_Type_Limited --
+      ----------------------------------
 
-      function Makes_Ent_Limited
-        (Comp_Type : Entity_Id; Partial : Boolean) return Boolean
+      function Component_Makes_Type_Limited
+        (Btype, Comp_Type : Entity_Id; Partial : Boolean) return Result
       is
          B : constant Entity_Id := Base_Type (Comp_Type);
          T : constant Entity_Id := (if Is_Itype (B) then Comp_Type else B);
+         R : constant Result := Evaluate_Type_Limitedness (T);
       begin
-         if Is_Limited_Type (T) then
-            return True;
+         if R in Yes | Always then
+            return R;
          end if;
 
          if Partial and then not Is_Incomplete_Or_Private_Type (T) then
@@ -19469,7 +19480,7 @@ package body Sem_Util is
                   --  This is tested by ACATS B45207D.
 
                   if not Scope_Within_Or_Same (Scope (Btype), Scope (CPV)) then
-                     return True;
+                     return Yes;
                   end if;
 
                   --  This corresponds to "Any additional predefined operators
@@ -19506,101 +19517,218 @@ package body Sem_Util is
 
                   if not Scope_Within_Or_Same (Current_Scope, Scope (Btype))
                   then
-                     return True;
+                     return Yes;
                   end if;
                end if;
             end;
          end if;
 
-         return False;
-      end Makes_Ent_Limited;
+         return R;
+      end Component_Makes_Type_Limited;
+
+      -------------------------------
+      -- Evaluate_Type_Limitedness --
+      -------------------------------
+
+      function Evaluate_Type_Limitedness (T : Entity_Id) return Result is
+         Btype : Entity_Id;
+         Rtype : Entity_Id;
+
+         Private_Declaration_Present : Boolean;
+
+         Res : Result;
+      begin
+         if not Is_Type (T) then
+            return Never;
+         end if;
+
+         Btype := Base_Type (T);
+
+         --  If the type has a private declaration we must be more conservative
+         --  with memoization because a partial/full view swap might change the
+         --  result in a later call. We check both Btype and T to handle cases
+         --  of generated implicit base types.
+
+         Private_Declaration_Present :=
+           Has_Private_Declaration (Btype) or else Has_Private_Declaration (T);
+
+         if Ekind (Btype) = E_Limited_Private_Type then
+            return Yes;
+
+         elsif Is_Concurrent_Type (Btype) then
+            return Always;
+
+         elsif Is_Limited_Record (T) then
+            return Always;
+
+         --  Otherwise we will look around to see if there is some other reason
+         --  for it to be limited, except that if an error was posted on the
+         --  entity, then just assume it is nonlimited, because it can cause
+         --  trouble to recurse into a murky entity resulting from other
+         --  errors.
+
+         elsif Error_Posted (T) then
+            return No;
+
+         --  A nonlimited partial declaration can never be completed by a
+         --  limited full type declaration so we return Never here. But not
+         --  if there's an underlying full view because we might then be in a
+         --  more complicated case where a synthetic partial view is the
+         --  completion of another partial view. For example with:
+         --
+         --     package P is
+         --        package Q is
+         --           type T1 is private;
+         --        private
+         --           type T1 is (AA, BB, CC);
+         --        end Q;
+         --
+         --        type T2 is limited private;
+         --     private
+         --        type T2 is new Q.T1;
+         --     end P;
+         --
+         --  We generate a limited private type entity for the partial
+         --  declaration of T2 and both a nonlimited private type entity and an
+         --  enumerated type entity for the full declaration of T2. If the type
+         --  we're visiting is the private type entity from the full
+         --  declaration, we must not return Never.
+         --
+         --  We include private extensions in the following branch. One might
+         --  think that we would need to inspect the components of extensions
+         --  but that's actually not the case thanks to RM 7.5 (2/2).
+
+         elsif Is_Private_Type (Btype)
+           and then No (Underlying_Full_View (Btype))
+         then
+            return Never;
+         end if;
+
+         --  The only remaining cases that are not straightforward are the
+         --  record type case and the array type case. We deal with the simpler
+         --  cases first.
+
+         if not (Is_Record_Type (Btype) or else Is_Array_Type (Btype)) then
+            if Private_Declaration_Present then
+               return No;
+            else
+               return Never;
+            end if;
+         end if;
+
+         if Is_Never_Limited (Btype) then
+            return Never;
+         end if;
+
+         if Is_Always_Limited (Btype) then
+            return Always;
+         end if;
+
+         if Is_Record_Type (Btype) then
+            Rtype := Root_Type (Btype);
+
+            if Is_Limited_Interface (T) then
+               Res := Always;
+
+            --  Limitedness is not inherited from a limited interface. See
+            --  RM 7.5 (6.2/2): "... is not an interface".
+
+            elsif Is_Limited_Record (Rtype) then
+               if not Is_Interface (Rtype)
+                 or else Is_Protected_Interface (Rtype)
+                 or else Is_Synchronized_Interface (Rtype)
+                 or else Is_Task_Interface (Rtype)
+               then
+                  Res := Always;
+               else
+                  Res := No;
+               end if;
+
+            elsif Is_Class_Wide_Type (Btype) then
+               Res := Evaluate_Type_Limitedness (Rtype);
+
+            elsif Present (Limited_Controlled_Entity)
+              and then Btype = Limited_Controlled_Entity
+            then
+               Res := Yes;
+
+            else
+               Res := Never;
+               declare
+                  C : Entity_Id := First_Component (Btype);
+               begin
+                  while Present (C) loop
+                     Res :=
+                       Result'Max
+                         (Res,
+                          Component_Makes_Type_Limited
+                            (Btype,
+                             Etype (C),
+                             Is_Component_Of_Private_Type (C)));
+
+                     if Res = Always then
+                        exit;
+                     end if;
+
+                     Next_Component (C);
+                  end loop;
+               end;
+            end if;
+
+         else
+            pragma Assert (Is_Array_Type (Btype));
+
+            Res :=
+              Component_Makes_Type_Limited
+                (Btype,
+                 Component_Type (Btype),
+                 Has_Components_Of_Private_Type (Btype));
+
+            if Res /= Always and then Is_Derived_Type (Btype) then
+               Res :=
+                 Result'Max
+                   (Res,
+                    Component_Makes_Type_Limited
+                      (Btype, Etype (Btype), Parent_Type_Is_Private (Btype)));
+            end if;
+         end if;
+
+         --  If there's a private declaration, don't return Never, because the
+         --  partial view might be limited. ??? Why don't we go look at the
+         --  partial view and find out? Because at the time of writing
+         --  Incomplete_Or_Partial_View is slow and somewhat unreliable. And
+         --  this would be exacerbated by the need to look at both T and Btype
+         --  to handle cases of implicit base types.
+
+         if Private_Declaration_Present then
+            Res := Result'Max (Res, No);
+         end if;
+
+         --  It happens that Is_Limited_Type is called very early in a type
+         --  entity's lifetime, sometimes even before components are analyzed.
+         --  To handle this, we avoid memoizing the result when the type has
+         --  not been frozen yet.
+
+         if Is_Frozen (Btype) then
+            case Res is
+               when Never  =>
+                  Set_Is_Never_Limited (Btype);
+
+               when Always =>
+                  Set_Is_Always_Limited (Btype);
+
+               when others =>
+                  null;
+            end case;
+         end if;
+
+         return Res;
+      end Evaluate_Type_Limitedness;
 
    --  Start of processing for Is_Limited_Type
 
    begin
-      if not Is_Type (Ent) then
-         return False;
-      end if;
-
-      Btype := Base_Type (Ent);
-      Rtype := Root_Type (Btype);
-
-      if Ekind (Btype) = E_Limited_Private_Type then
-         return True;
-
-      elsif Is_Concurrent_Type (Btype) then
-         return True;
-
-      elsif Is_Limited_Record (Ent) then
-         return True;
-
-      --  Otherwise we will look around to see if there is some other reason
-      --  for it to be limited, except that if an error was posted on the
-      --  entity, then just assume it is non-limited, because it can cause
-      --  trouble to recurse into a murky entity resulting from other errors.
-
-      elsif Error_Posted (Ent) then
-         return False;
-
-      elsif Is_Record_Type (Btype) then
-
-         if Is_Limited_Interface (Ent) then
-            return True;
-
-         --  Limitedness is not inherited from a limited interface. See
-         --  RM 7.5 (6.2/2): "... is not an interface".
-
-         elsif Is_Limited_Record (Rtype) then
-            return not Is_Interface (Rtype)
-              or else Is_Protected_Interface (Rtype)
-              or else Is_Synchronized_Interface (Rtype)
-              or else Is_Task_Interface (Rtype);
-
-         elsif Is_Class_Wide_Type (Btype) then
-            return Is_Limited_Type (Rtype);
-
-         elsif Present (Limited_Controlled_Entity)
-           and then Btype = Limited_Controlled_Entity
-         then
-            return True;
-
-         else
-            declare
-               C : Entity_Id := First_Component (Btype);
-            begin
-               while Present (C) loop
-                  if Makes_Ent_Limited
-                       (Etype (C), Is_Component_Of_Private_Type (C))
-                  then
-                     return True;
-                  end if;
-
-                  Next_Component (C);
-               end loop;
-            end;
-
-            return False;
-         end if;
-
-      elsif Is_Array_Type (Btype) then
-         if Makes_Ent_Limited
-              (Component_Type (Btype), Has_Components_Of_Private_Type (Btype))
-         then
-            return True;
-         end if;
-
-         if Is_Derived_Type (Btype)
-           and then
-             Makes_Ent_Limited (Etype (Btype), Parent_Type_Is_Private (Btype))
-         then
-            return True;
-         end if;
-
-         return False;
-
-      else
-         return False;
-      end if;
+      return Evaluate_Type_Limitedness (Ent) in Yes | Always;
    end Is_Limited_Type;
 
    -------------------------------
