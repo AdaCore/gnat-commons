@@ -275,7 +275,7 @@ package body Endh is
 
                if Token = Tok_Apostrophe then
                   Error_Msg_GNAT_Extension
-                    ("direct attribute definition", Token_Ptr);
+                    (Feature_Direct_Attribute_Definition, Token_Ptr);
 
                   End_Labl := P_Attribute_Designators (End_Labl);
                end if;

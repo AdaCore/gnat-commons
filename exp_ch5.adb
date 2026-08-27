@@ -41,6 +41,7 @@ with Exp_Pakd;       use Exp_Pakd;
 with Exp_Tss;        use Exp_Tss;
 with Exp_Util;       use Exp_Util;
 with Inline;         use Inline;
+with Language_Features; use Language_Features;
 with Mutably_Tagged; use Mutably_Tagged;
 with Namet;          use Namet;
 with Nlists;         use Nlists;
@@ -4084,7 +4085,7 @@ package body Exp_Ch5 is
    --  Start of processing for Expand_N_Case_Statement
 
    begin
-      if Core_Extensions_Allowed
+      if Is_Enabled (Feature_General_Case_Statement)
         and then not Is_Discrete_Type (Etype (Expr))
       then
          Rewrite (N, Expand_General_Case_Statement);

@@ -36,6 +36,7 @@ with Eval_Fat;       use Eval_Fat;
 with Exp_Intr;       use Exp_Intr;
 with Exp_Util;       use Exp_Util;
 with Freeze;         use Freeze;
+with Language_Features; use Language_Features;
 with Lib;            use Lib;
 with Namet;          use Namet;
 with Nmake;          use Nmake;
@@ -2920,7 +2921,7 @@ package body Sem_Eval is
       --  language extension.
 
       if Checking_Potentially_Static_Expression
-        and then not Core_Extensions_Allowed
+        and then not Is_Enabled (Feature_Static_Intrinsic)
       then
          return;
       end if;

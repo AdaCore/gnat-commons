@@ -42,6 +42,7 @@ with Exp_Disp;       use Exp_Disp;
 with Exp_Tss;        use Exp_Tss;
 with Freeze;         use Freeze;
 with Itypes;         use Itypes;
+with Language_Features; use Language_Features;
 with Lib;            use Lib;
 with Mutably_Tagged; use Mutably_Tagged;
 with Namet;          use Namet;
@@ -7846,7 +7847,7 @@ package body Exp_Aggr is
 
             else
                --  a deep delta aggregate choice
-               pragma Assert (Core_Extensions_Allowed);
+               pragma Assert (Is_Enabled (Feature_Deep_Delta_Aggregate));
 
                declare
                   --  recursively get name for prefix

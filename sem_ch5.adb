@@ -37,6 +37,7 @@ with Exp_Tss;        use Exp_Tss;
 with Exp_Util;       use Exp_Util;
 with Freeze;         use Freeze;
 with Ghost;          use Ghost;
+with Language_Features; use Language_Features;
 with Lib;            use Lib;
 with Lib.Xref;       use Lib.Xref;
 with Mutably_Tagged; use Mutably_Tagged;
@@ -1599,7 +1600,9 @@ package body Sem_Ch5 is
       --  out non-discretes may resolve the ambiguity.
       --  But GNAT extensions allow casing on non-discretes.
 
-      elsif All_Extensions_Allowed and then Is_Overloaded (Exp) then
+      elsif Is_Enabled (Feature_General_Case_Statement)
+        and then Is_Overloaded (Exp)
+      then
 
          --  It would be nice if we could generate all the right error
          --  messages by calling "Resolve (Exp, Any_Type);" in the
@@ -1617,7 +1620,7 @@ package body Sem_Ch5 is
       --  Check for a GNAT-extension "general" case statement (i.e., one where
       --  the type of the selecting expression is not discrete).
 
-      elsif All_Extensions_Allowed
+      elsif Is_Enabled (Feature_General_Case_Statement)
          and then not Is_Discrete_Type (Etype (Exp))
       then
          Resolve (Exp, Etype (Exp));
@@ -1664,7 +1667,7 @@ package body Sem_Ch5 is
            ("(Ada 83) case expression cannot be of a generic type", Exp);
          return;
 
-      elsif not All_Extensions_Allowed
+      elsif not Is_Enabled (Feature_General_Case_Statement)
         and then not Is_Discrete_Type (Exp_Type)
       then
          Error_Msg_N
@@ -1787,7 +1790,7 @@ package body Sem_Ch5 is
       end Make_Stmt;
 
       Continue_Is_Available : constant Boolean :=
-        Ada_Version = Ada_With_All_Extensions;
+        Is_Enabled (Feature_Continue_Statement);
 
       Maybe_Procedure_Call : constant Boolean :=
         No (Name (N)) and then No (Condition (N));
@@ -1853,10 +1856,7 @@ package body Sem_Ch5 is
       elsif Continue_Is_Available then
          Set_Call_Or_Target_Loop (N, Analyze_Loop_Flow_Statement (N));
       else
-         Error_Msg_GNAT_Extension
-           (Extension         => "continue",
-            Loc               => Sloc (N),
-            Is_Core_Extension => False);
+         Error_Msg_GNAT_Extension (Feature_Continue_Statement, Sloc (N));
       end if;
    end Analyze_Continue_Statement;
 

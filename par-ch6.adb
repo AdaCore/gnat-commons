@@ -391,7 +391,8 @@ package body Ch6 is
       --  Deal with direct attribute definition in subprogram specification
 
       if Token = Tok_Apostrophe then
-         Error_Msg_GNAT_Extension ("direct attribute definition", Token_Ptr);
+         Error_Msg_GNAT_Extension
+           (Feature_Direct_Attribute_Definition, Token_Ptr);
 
          Name_Node := P_Attribute_Designators (Name_Node);
       end if;
@@ -1134,7 +1135,7 @@ package body Ch6 is
 
          if Token = Tok_Apostrophe then
             Error_Msg_GNAT_Extension
-              ("direct attribute definition", Token_Ptr);
+              (Feature_Direct_Attribute_Definition, Token_Ptr);
             Name_Node := P_Attribute_Designators (Name_Node);
          end if;
 
@@ -1174,7 +1175,7 @@ package body Ch6 is
 
          if Token = Tok_Apostrophe then
             Error_Msg_GNAT_Extension
-              ("direct attribute definition", Token_Ptr);
+              (Feature_Direct_Attribute_Definition, Token_Ptr);
             Name_Node := P_Attribute_Designators (Name_Node);
          end if;
 
@@ -2078,7 +2079,7 @@ package body Ch6 is
             --  at a Return_when_statement
 
             if Token = Tok_When and then not Missing_Semicolon_On_When then
-               Error_Msg_GNAT_Extension ("return when statement", Token_Ptr);
+               Error_Msg_GNAT_Extension (Feature_Return_When, Token_Ptr);
                Mutate_Nkind (Ret_Node, N_Return_When_Statement);
 
                Scan; -- past WHEN
@@ -2087,7 +2088,7 @@ package body Ch6 is
             --  Allow IF instead of WHEN, giving error message
 
             elsif Token = Tok_If then
-               Error_Msg_GNAT_Extension ("return when statement", Token_Ptr);
+               Error_Msg_GNAT_Extension (Feature_Return_When, Token_Ptr);
                Mutate_Nkind (Ret_Node, N_Return_When_Statement);
 
                T_When;

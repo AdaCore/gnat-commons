@@ -42,6 +42,7 @@ with Exp_Util;         use Exp_Util;
 with Expander;         use Expander;
 with Freeze;           use Freeze;
 with Ghost;            use Ghost;
+with Language_Features; use Language_Features;
 with Lib;              use Lib;
 with Lib.Xref;         use Lib.Xref;
 with Mutably_Tagged;   use Mutably_Tagged;
@@ -3262,17 +3263,16 @@ package body Sem_Ch13 is
 
          if not Is_Expression_Function (E)
            and then
-             not (All_Extensions_Allowed and then Is_Imported_Intrinsic)
+             not (Is_Enabled (Feature_Static_Intrinsic)
+                    and then Is_Imported_Intrinsic)
          then
-            if All_Extensions_Allowed then
+            if Is_Enabled (Feature_Static_Intrinsic) then
                Error_Msg_N
                  ("aspect % requires intrinsic or expression function",
                   Aspect);
 
             elsif Is_Imported_Intrinsic then
-               Error_Msg_GNAT_Extension
-                 ("aspect % on intrinsic function", Loc,
-                  Is_Core_Extension => True);
+               Error_Msg_GNAT_Extension (Feature_Static_Intrinsic, Loc);
 
             else
                Error_Msg_N
@@ -3661,11 +3661,11 @@ package body Sem_Ch13 is
                end if;
 
                if (No (Expr) or else Entity (Expr) = Standard_True)
-                 and then not Core_Extensions_Allowed
+                 and then
+                   not Is_Enabled (Feature_First_Controlling_Parameter)
                then
                   Error_Msg_GNAT_Extension
-                    ("'First_'Controlling_'Parameter", Sloc (Aspect),
-                     Is_Core_Extension => True);
+                    (Feature_First_Controlling_Parameter, Sloc (Aspect));
 
                elsif not (Is_Type (E)
                          and then
@@ -4875,10 +4875,7 @@ package body Sem_Ch13 is
          begin
             --  Error checking
 
-            if not All_Extensions_Allowed then
-               Error_Msg_Name_1 := Nam;
-               Error_Msg_GNAT_Extension ("aspect %", Loc);
-            end if;
+            Error_Msg_GNAT_Extension (Feature_Initialize_Aspect, Loc);
 
             --  Initialize aspect can only apply to a constructor body or
             --  to the implicit constructors, which are represented by
@@ -5359,9 +5356,9 @@ package body Sem_Ch13 is
               (E, Expr, Class_Present => Class_Present (Aspect));
 
          when Aspect_Designated_Storage_Model =>
-            if not All_Extensions_Allowed then
-               Error_Msg_Name_1 := Nam;
-               Error_Msg_GNAT_Extension ("aspect %", Loc);
+            if not Is_Enabled (Feature_Designated_Storage_Model) then
+               Error_Msg_GNAT_Extension
+                 (Feature_Designated_Storage_Model, Loc);
 
             elsif not Is_Type (E)
               or else Ekind (E) /= E_Access_Type
@@ -5372,9 +5369,8 @@ package body Sem_Ch13 is
             end if;
 
          when Aspect_Storage_Model_Type =>
-            if not All_Extensions_Allowed then
-               Error_Msg_Name_1 := Nam;
-               Error_Msg_GNAT_Extension ("aspect %", Loc);
+            if not Is_Enabled (Feature_Storage_Model_Type) then
+               Error_Msg_GNAT_Extension (Feature_Storage_Model_Type, Loc);
 
             elsif not Is_Type (E)
               or else not Is_Immutably_Limited_Type (E)
@@ -5385,10 +5381,8 @@ package body Sem_Ch13 is
             end if;
 
          when Aspect_Finalizable =>
-            if not Core_Extensions_Allowed then
-               Error_Msg_Name_1 := Nam;
-               Error_Msg_GNAT_Extension
-                 ("aspect %", Loc, Is_Core_Extension => True);
+            if not Is_Enabled (Feature_Finalizable) then
+               Error_Msg_GNAT_Extension (Feature_Finalizable, Loc);
                goto Done_One_Aspect;
 
             elsif not Is_Type (E) then
@@ -5686,9 +5680,8 @@ package body Sem_Ch13 is
          begin
             --  Error checking
 
-            if not All_Extensions_Allowed then
-               Error_Msg_Name_1 := Nam;
-               Error_Msg_GNAT_Extension ("aspect %", Loc);
+            if not Is_Enabled (Feature_Super_Aspect) then
+               Error_Msg_GNAT_Extension (Feature_Super_Aspect, Loc);
                goto Done_One_Aspect;
             end if;
 
@@ -5802,7 +5795,7 @@ package body Sem_Ch13 is
 
          when Aspect_External_Initialization =>
             Error_Msg_GNAT_Extension
-              ("External_Initialization aspect", Sloc (Aspect));
+              (Feature_External_Initialization, Sloc (Aspect));
 
             --  The External_Initialization aspect specifications that
             --  are attached to object declarations were already
@@ -8023,7 +8016,7 @@ package body Sem_Ch13 is
 
                   if Ekind (Etyp) = E_Class_Wide_Type then
                      Error_Msg_GNAT_Extension
-                       ("attribute size class", Sloc (N));
+                       (Feature_Mutably_Tagged, Sloc (N));
 
                      --  Check for various restrictions applied to mutably
                      --  tagged types.

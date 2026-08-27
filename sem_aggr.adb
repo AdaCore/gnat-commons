@@ -35,6 +35,7 @@ with Exp_Tss;        use Exp_Tss;
 with Exp_Util;       use Exp_Util;
 with Freeze;         use Freeze;
 with Itypes;         use Itypes;
+with Language_Features; use Language_Features;
 with Lib;            use Lib;
 with Lib.Xref;       use Lib.Xref;
 with Mutably_Tagged; use Mutably_Tagged;
@@ -4527,7 +4528,7 @@ package body Sem_Aggr is
             Choice := First (Choice_List (Assoc));
             while Present (Choice) loop
                if Is_Deep_Choice (Choice, Typ) then
-                  pragma Assert (Core_Extensions_Allowed);
+                  pragma Assert (Is_Enabled (Feature_Deep_Delta_Aggregate));
                   Deep_Choice_Seen := True;
 
                   --  a deep delta aggregate
@@ -4803,8 +4804,7 @@ package body Sem_Aggr is
             Deep_Choice := Nkind (Choice) /= N_Identifier;
             if Deep_Choice then
                Error_Msg_GNAT_Extension
-                 ("deep delta aggregate", Sloc (Choice),
-                  Is_Core_Extension => True);
+                 (Feature_Deep_Delta_Aggregate, Sloc (Choice));
             end if;
 
             Comp_Type := Get_Component_Type

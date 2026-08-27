@@ -45,6 +45,7 @@ with Freeze;         use Freeze;
 with Ghost;          use Ghost;
 with Gnatvsn;        use Gnatvsn;
 with Itypes;         use Itypes;
+with Language_Features; use Language_Features;
 with Lib;            use Lib;
 with Lib.Xref;       use Lib.Xref;
 with Mutably_Tagged; use Mutably_Tagged;
@@ -4285,7 +4286,7 @@ package body Sem_Attr is
 
             elsif (Is_Generic_Type (P_Type)
                     or else Is_Generic_Actual_Type (P_Type))
-              and then All_Extensions_Allowed
+              and then Is_Enabled (Feature_Constrained_Generic)
             then
                return;
             end if;
@@ -5746,9 +5747,8 @@ package body Sem_Attr is
          Expr : Entity_Id;
 
       begin
-         if not All_Extensions_Allowed then
-            Error_Msg_Name_1 := Aname;
-            Error_Msg_GNAT_Extension ("attribute %", Loc);
+         if not Is_Enabled (Feature_Constructor_Make) then
+            Error_Msg_GNAT_Extension (Feature_Constructor_Make, Loc);
             return;
          end if;
 
@@ -7443,8 +7443,7 @@ package body Sem_Attr is
       -----------
 
       when Attribute_Super =>
-         Error_Msg_Name_1 := Aname;
-         Error_Msg_GNAT_Extension ("attribute %", Sloc (N));
+         Error_Msg_GNAT_Extension (Feature_Super_Attribute, Sloc (N));
 
          Check_E0;
          Check_Dereference;
@@ -7981,10 +7980,8 @@ package body Sem_Attr is
          Set_Etype (N, Standard_Boolean);
          Set_Is_Static_Expression (N, True);
 
-         if not Core_Extensions_Allowed then
-            Error_Msg_GNAT_Extension
-              ("'Unsigned_'Base_'Range", Sloc (N),
-               Is_Core_Extension => True);
+         if not Is_Enabled (Feature_Unsigned_Base_Range) then
+            Error_Msg_GNAT_Extension (Feature_Unsigned_Base_Range, Sloc (N));
          end if;
 
       ------------
@@ -9550,7 +9547,7 @@ package body Sem_Attr is
 
       --  Handle 'Make constructor calls
 
-      elsif All_Extensions_Allowed
+      elsif Is_Enabled (Feature_Constructor_Make)
         and then Id = Attribute_Make
       then
          P_Type := P_Entity;

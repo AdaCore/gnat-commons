@@ -29,6 +29,7 @@ with Einfo.Utils;    use Einfo.Utils;
 with Elists;         use Elists;
 with Errid;          use Errid;
 with Errout;         use Errout;
+with Language_Features; use Language_Features;
 with Namet;          use Namet;
 with Nlists;         use Nlists;
 with Nmake;          use Nmake;
@@ -3591,7 +3592,9 @@ package body Sem_Case is
 
             --  Hold on, maybe it isn't a complete mess after all.
 
-            if All_Extensions_Allowed and then Subtyp /= Any_Type then
+            if Is_Enabled (Feature_General_Case_Statement)
+              and then Subtyp /= Any_Type
+            then
                Check_Composite_Case_Selector;
                Check_Case_Pattern_Choices;
             end if;
@@ -3877,7 +3880,7 @@ package body Sem_Case is
    function Is_Case_Choice_Pattern (Expr : Node_Id) return Boolean is
       E : Node_Id := Expr;
    begin
-      if not All_Extensions_Allowed then
+      if not Is_Enabled (Feature_General_Case_Statement) then
          return False;
       end if;
 

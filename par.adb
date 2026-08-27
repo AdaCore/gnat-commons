@@ -30,6 +30,7 @@ with Debug;          use Debug;
 with Elists;         use Elists;
 with Errid;          use Errid;
 with Errout;         use Errout;
+with Language_Features; use Language_Features;
 with Lib;            use Lib;
 with Namet;          use Namet;
 with Namet.Sp;       use Namet.Sp;

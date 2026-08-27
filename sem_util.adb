@@ -37,6 +37,7 @@ with Fname;          use Fname;
 with Freeze;         use Freeze;
 with Ghost;          use Ghost;
 with Itypes;         use Itypes;
+with Language_Features; use Language_Features;
 with Lib;            use Lib;
 with Lib.Xref;       use Lib.Xref;
 with Mutably_Tagged; use Mutably_Tagged;
@@ -24584,7 +24585,7 @@ package body Sem_Util is
           (Is_Controlling_Formal (First_Formal (E))
             or else Is_Class_Wide_Type (Etype (First_Formal (E)))
             or else Is_Anonymous_Access_Type (Etype (First_Formal (E)))
-            or else (Core_Extensions_Allowed
+            or else (Is_Enabled (Feature_Prefixed_View)
                        and then Is_Record_Type (Etype (First_Formal (E)))))
       then
          Formal := Next_Formal (First_Formal (E));

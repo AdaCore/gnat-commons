@@ -41,6 +41,7 @@ with Freeze;         use Freeze;
 with Ghost;          use Ghost;
 with Inline;         use Inline;
 with Itypes;         use Itypes;
+with Language_Features; use Language_Features;
 with Lib;            use Lib;
 with Mutably_Tagged; use Mutably_Tagged;
 with Nlists;         use Nlists;
@@ -12063,9 +12064,9 @@ package body Exp_Util is
       pragma Assert (Is_Controlled (Typ));
 
       --  The aspect Finalizable may change the name of the primitives when
-      --  present, but it's a GNAT extension.
+      --  present, but it is not part of standard Ada.
 
-      if Core_Extensions_Allowed then
+      if Is_Enabled (Feature_Finalizable) then
          declare
             Rep : constant Node_Id :=
               Get_Rep_Item (Typ, Name_Finalizable, Check_Parents => True);

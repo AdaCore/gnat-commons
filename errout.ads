@@ -31,6 +31,7 @@
 with Err_Vars;
 with Erroutc;
 with Errid;    use Errid;
+with Language_Features; use Language_Features;
 with Namet;    use Namet;
 with Osint;    use Osint;
 with Table;
@@ -1049,17 +1050,15 @@ package Errout is
    --  Analogous to Error_Msg_Ada_2012_Feature, for Ada 2022
 
    procedure Error_Msg_GNAT_Extension
-     (Extension         : String;
-      Loc               : Source_Ptr;
-      Is_Core_Extension : Boolean := False);
-   --  To be called as part of checking a GNAT language extension (either a
-   --  core extension or not, as indicated by the Is_Core_Extension parameter).
-   --  If switch -gnatX0 or pragma Extension_Allowed (All) is in effect, then
-   --  either kind of extension is allowed; if switch -gnatX or pragma
-   --  Extensions_Allowed (On) is in effect, then only core extensions are
-   --  allowed. Otherwise, no extensions are allowed. A disallowed construct
-   --  is flagged as an error. Loc indicates the source location of the
-   --  extension construct.
+     (Feature : Feature_Id;
+      Loc     : Source_Ptr);
+   --  To be called when a construct that is not part of standard Ada is
+   --  recognized. If Feature is available in the unit being compiled, as
+   --  described by the registry in Language_Features, this has no effect.
+   --  Otherwise the construct is flagged as an error naming the language
+   --  mode that would enable it: a GNAT extension level in a regular Ada
+   --  unit, a Flare version in a Flare unit. Loc indicates the source
+   --  location of the construct.
 
    procedure dmsg (Id : Error_Msg_Id) renames Erroutc.dmsg;
    --  Debugging routine to dump an error message

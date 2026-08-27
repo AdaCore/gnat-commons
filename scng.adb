@@ -27,6 +27,7 @@ with Atree;    use Atree;
 with Csets;    use Csets;
 with Errout;   use Errout;
 with Hostparm; use Hostparm;
+with Language_Features; use Language_Features;
 with Lib;      use Lib;
 with Namet;    use Namet;
 with Opt;      use Opt;
@@ -42,7 +43,7 @@ pragma Warnings (Off);
 --  This package is used also by gnatcoll
 with System.Case_Util;
 with System.CRC32;
-with System.UTF_32;  use System.UTF_32;
+with System.UTF_32; use System.UTF_32;
 with System.WCh_Con; use System.WCh_Con;
 pragma Warnings (On);
 
@@ -1538,7 +1539,7 @@ package body Scng is
          --  of interpolated string literals when core extensions are allowed.
 
          when '{' =>
-            if Core_Extensions_Allowed then
+            if Is_Enabled (Feature_String_Interpolation) then
                Scan_Ptr := Scan_Ptr + 1;
                Token := Tok_Left_Curly_Bracket;
 
@@ -1973,7 +1974,7 @@ package body Scng is
          --  of interpolated string literals when core extensions are allowed.
 
          when '}' =>
-            if Core_Extensions_Allowed then
+            if Is_Enabled (Feature_String_Interpolation) then
                Token := Tok_Right_Curly_Bracket;
 
             else
@@ -2136,15 +2137,14 @@ package body Scng is
             if Source (Scan_Ptr) = 'f'
               and then Source (Scan_Ptr + 1) = '"'
             then
-               if Core_Extensions_Allowed then
+               if Is_Enabled (Feature_String_Interpolation) then
                   Scan_Ptr := Scan_Ptr + 1;
                   Accumulate_Checksum (Source (Scan_Ptr));
                   Token := Tok_Left_Interpolated_String;
                   return;
                else
                   Error_Msg_GNAT_Extension
-                    ("interpolated string", Scan_Ptr,
-                     Is_Core_Extension => True);
+                    (Feature_String_Interpolation, Scan_Ptr);
                end if;
             end if;
 
@@ -2161,7 +2161,7 @@ package body Scng is
             if Source (Scan_Ptr) = 'F'
               and then Source (Scan_Ptr + 1) = '"'
             then
-               if Core_Extensions_Allowed then
+               if Is_Enabled (Feature_String_Interpolation) then
                   Error_Msg_S
                     ("delimiter of interpolated string must be in lowercase");
                   Scan_Ptr := Scan_Ptr + 1;
@@ -2169,8 +2169,7 @@ package body Scng is
                   return;
                else
                   Error_Msg_GNAT_Extension
-                    ("interpolated string", Scan_Ptr,
-                     Is_Core_Extension => True);
+                    (Feature_String_Interpolation, Scan_Ptr);
                end if;
             end if;
 

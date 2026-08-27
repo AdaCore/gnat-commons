@@ -45,6 +45,7 @@ with Fmap;
 with Freeze;         use Freeze;
 with Ghost;          use Ghost;
 with Itypes;         use Itypes;
+with Language_Features; use Language_Features;
 with Layout;         use Layout;
 with Lib;            use Lib;
 with Lib.Writ;
@@ -3950,7 +3951,7 @@ package body Sem_Ch3 is
          Remove (Specification);
 
          Error_Msg_GNAT_Extension
-           ("External_Initialization aspect", Sloc (Specification));
+           (Feature_External_Initialization, Sloc (Specification));
 
          if Present (E) then
             Error_Msg_N

@@ -258,14 +258,16 @@ package body Lib is
       U       : Unit_Number_Type)
    is
    begin
-      --  The features of Flare 0.1 map onto the existing GNAT language
-      --  extensions, so activation enables all extensions. Pedantic mode
-      --  (pragma Flare) is recorded, but the restriction of pedantic units
-      --  to the Flare subset of Ada is not yet enforced, so both modes
-      --  behave additively for now.
+      --  Flare is based on the Ada 2022 language subset supported by GNAT,
+      --  so that is the Ada mode a Flare unit is compiled in. The Flare
+      --  features themselves are enabled by Flare_Version below, through the
+      --  registry in Language_Features; the GNAT extension switches are not
+      --  involved, which is what makes the extensions that are not Flare
+      --  features rejected in a Flare unit.
 
-      Ada_Version        := Ada_With_All_Extensions;
-      Ada_Version_Pragma := Prag;
+      Ada_Version          := Ada_2022;
+      Ada_Version_Explicit := Ada_2022;
+      Ada_Version_Pragma   := Prag;
 
       --  The version-less pragmas resolve to the most recent version known
       --  to the compiler.

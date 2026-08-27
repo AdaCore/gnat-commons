@@ -276,6 +276,7 @@ json_utils.adb
 json_utils.ads
 krunch.adb
 krunch.ads
+language_features.ads
 layout.adb
 layout.ads
 lib-list.adb

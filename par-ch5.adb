@@ -248,8 +248,7 @@ package body Ch5 is
                   Decl_Loc := Sloc (Decl);
 
                   Error_Msg_GNAT_Extension
-                    ("declarations mixed with statements", Sloc (Decl),
-                     Is_Core_Extension => True);
+                    (Feature_Local_Declarations, Sloc (Decl));
 
                end if;
 
@@ -257,7 +256,7 @@ package body Ch5 is
                --  it's part of the allowed subset of declarations. Only check
                --  that if core extensions are allowed.
 
-               if Core_Extensions_Allowed then
+               if Is_Enabled (Feature_Local_Declarations) then
                   while Present (Decl) loop
                      if not (Nkind (Decl) in
                         N_Object_Declaration | N_Object_Renaming_Declaration |
@@ -768,7 +767,7 @@ package body Ch5 is
                         null;
                      elsif Token_Name = Name_Finally then
                         Error_Msg_GNAT_Extension
-                          ("the finally construct", Token_Ptr);
+                          (Feature_Finally_Statement, Token_Ptr);
                         Token := Tok_Finally;
                         exit;
 
@@ -2062,7 +2061,7 @@ package body Ch5 is
       Append_Elmt (Goto_Node, Goto_List);
 
       if Token = Tok_When then
-         Error_Msg_GNAT_Extension ("goto when statement", Token_Ptr);
+         Error_Msg_GNAT_Extension (Feature_Goto_When, Token_Ptr);
 
          Scan; -- past WHEN
          Mutate_Nkind (Goto_Node, N_Goto_When_Statement);

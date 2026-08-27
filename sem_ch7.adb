@@ -42,6 +42,7 @@ with Exp_Dist;       use Exp_Dist;
 with Exp_Dbug;       use Exp_Dbug;
 with Freeze;         use Freeze;
 with Ghost;          use Ghost;
+with Language_Features; use Language_Features;
 with Lib;            use Lib;
 with Lib.Xref;       use Lib.Xref;
 with Namet;          use Namet;
@@ -1982,7 +1983,7 @@ package body Sem_Ch7 is
       --  An abstract constructor declared in the visible part requires a
       --  matching concrete constructor in the private part.
 
-      if Core_Extensions_Allowed then
+      if Is_Enabled (Feature_Constructors) then
          Inspect_Abstract_Constructors_Completion (Id);
          Inspect_Components_Needing_Construction (Id);
       end if;

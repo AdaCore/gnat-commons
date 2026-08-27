@@ -38,6 +38,7 @@ with Fname.UF;       use Fname.UF;
 with Freeze;         use Freeze;
 with Ghost;          use Ghost;
 with Itypes;         use Itypes;
+with Language_Features; use Language_Features;
 with Lib;            use Lib;
 with Lib.Load;       use Lib.Load;
 with Lib.Xref;       use Lib.Xref;
@@ -2219,8 +2220,7 @@ package body Sem_Ch12 is
                Assoc.Actual_Origin := From_Inference;
 
                Error_Msg_GNAT_Extension
-                 ("type inference of generic parameters",
-                  Sloc (From_Actual));
+                 (Feature_Type_Inference, Sloc (From_Actual));
 
                if Debug_Flag_Underscore_II then
                   Inference_Msg

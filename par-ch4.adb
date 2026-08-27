@@ -540,8 +540,7 @@ package body Ch4 is
             elsif Token = Tok_At then
                Attr_Name := Name_At;
 
-               Error_Msg_GNAT_Extension
-                 ("attribute At", Token_Ptr, Is_Core_Extension => False);
+               Error_Msg_GNAT_Extension (Feature_At_Attribute, Token_Ptr);
 
             elsif Apostrophe_Should_Be_Semicolon then
                Expr_Form := EF_Name;
@@ -619,7 +618,7 @@ package body Ch4 is
                         --  'Make is a special attribute that takes a variable
                         --  amount of parameters.
 
-                        elsif All_Extensions_Allowed
+                        elsif Is_Enabled (Feature_Constructor_Make)
                           and then Attr_Name = Name_Make
                         then
                            Scan;
@@ -1929,7 +1928,7 @@ package body Ch4 is
             if Token = Tok_Identifier then
                Id := P_Defining_Identifier;
                if Token = Tok_Greater then
-                  if Core_Extensions_Allowed then
+                  if Is_Enabled (Feature_Case_Pattern_Box) then
                      Set_Box_Present (Assoc_Node);
                      Set_Binding_Chars (Assoc_Node, Chars (Id));
                      Box_Present := True;
@@ -1937,7 +1936,7 @@ package body Ch4 is
                      Scan; -- past ">"
                   else
                      Error_Msg_GNAT_Extension
-                       ("identifier within box", Token_Ptr);
+                       (Feature_Case_Pattern_Box, Token_Ptr);
                      Box_Present := True;
                      --  Avoid cascading errors by ignoring the identifier
                   end if;
@@ -1967,9 +1966,9 @@ package body Ch4 is
             if Token = Tok_Identifier then
                Id := P_Defining_Identifier;
 
-               if not Core_Extensions_Allowed then
+               if not Is_Enabled (Feature_Case_Pattern_Is) then
                   Error_Msg_GNAT_Extension
-                    ("IS following component association", Token_Ptr);
+                    (Feature_Case_Pattern_Is, Token_Ptr);
                elsif Box_With_Identifier_Present then
                   Error_Msg
                     ("Both identifier-in-box and trailing identifier"
@@ -2684,7 +2683,7 @@ package body Ch4 is
         and then Prev_Token = Tok_Right_Paren
         and then Serious_Errors_Detected = 0
         and then Inside_Delta_Aggregate
-        and then Core_Extensions_Allowed
+        and then Is_Enabled (Feature_Deep_Delta_Aggregate)
       then
          if Token = Tok_Dot then
             Node2 := New_Node (N_Selected_Component, Token_Ptr);
@@ -3649,7 +3648,7 @@ package body Ch4 is
 
       --  Check for 'Make
 
-      if All_Extensions_Allowed
+      if Is_Enabled (Feature_Constructor_Make)
         and then Token = Tok_Identifier
       then
          Save_Scan_State (Scan_State);

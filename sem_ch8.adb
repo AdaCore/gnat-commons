@@ -35,6 +35,7 @@ with Exp_Util;       use Exp_Util;
 with Freeze;         use Freeze;
 with Ghost;          use Ghost;
 with Impunit;        use Impunit;
+with Language_Features; use Language_Features;
 with Lib;            use Lib;
 with Lib.Load;       use Lib.Load;
 with Lib.Xref;       use Lib.Xref;
@@ -4331,7 +4332,7 @@ package body Sem_Ch8 is
          --  by inserting an extra with clause since redundant clauses don't
          --  really matter.
 
-         if All_Extensions_Allowed
+         if Is_Enabled (Feature_Implicit_With)
            and then Is_In_Context_Clause (Clause)
            and then Nkind (Pack) in N_Expanded_Name
                                   | N_Identifier
@@ -8389,7 +8390,7 @@ package body Sem_Ch8 is
 
          if Is_Type (P_Type)
            and then (Has_Components (P_Type)
-                      or else (Core_Extensions_Allowed
+                      or else (Is_Enabled (Feature_Prefixed_View)
                                 and then not Is_Concurrent_Type (P_Type)))
            and then not Is_Overloadable (P_Name)
            and then not Is_Type (P_Name)
@@ -8660,7 +8661,7 @@ package body Sem_Ch8 is
                        ("prefixed call is only allowed for objects of a "
                         & "tagged type unless -gnatX is used", N);
 
-                     if not Core_Extensions_Allowed
+                     if not Is_Enabled (Feature_Prefixed_View)
                        and then
                          Try_Object_Operation (N, Allow_Extensions => True)
                      then

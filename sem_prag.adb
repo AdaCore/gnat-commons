@@ -48,6 +48,7 @@ with Freeze;         use Freeze;
 with Ghost;          use Ghost;
 with GNAT_CUDA;      use GNAT_CUDA;
 with Gnatvsn;        use Gnatvsn;
+with Language_Features; use Language_Features;
 with Lib;            use Lib;
 with Lib.Writ;       use Lib.Writ;
 with Lib.Xref;       use Lib.Xref;
@@ -17589,8 +17590,8 @@ package body Sem_Prag is
          when Pragma_Default_Dispatching_Calls =>
             GNAT_Pragma;
 
-            Error_Msg_Name_1 := Pname;
-            Error_Msg_GNAT_Extension ("pragma %", Sloc (N));
+            Error_Msg_GNAT_Extension
+              (Feature_Default_Dispatching_Calls, Sloc (N));
 
             Check_Valid_Configuration_Pragma;
             Check_Arg_Count (1);
@@ -19687,7 +19688,7 @@ package body Sem_Prag is
                Analyze_And_Resolve (Expr, Standard_Boolean);
             end if;
 
-            if not Core_Extensions_Allowed then
+            if not Is_Enabled (Feature_First_Controlling_Parameter) then
                if No (Expr)
                  or else
                    (Present (Expr)
@@ -19695,8 +19696,7 @@ package body Sem_Prag is
                       and then Entity (Expr) = Standard_True)
                then
                   Error_Msg_GNAT_Extension
-                    ("'First_'Controlling_'Parameter", Sloc (N),
-                     Is_Core_Extension => True);
+                    (Feature_First_Controlling_Parameter, Sloc (N));
                end if;
 
                return;
@@ -28908,10 +28908,9 @@ package body Sem_Prag is
                Analyze_And_Resolve (Expr, Standard_Boolean);
             end if;
 
-            if not Core_Extensions_Allowed then
+            if not Is_Enabled (Feature_Unsigned_Base_Range) then
                Error_Msg_GNAT_Extension
-                 ("'Unsigned_'Base_'Range", Sloc (N),
-                  Is_Core_Extension => True);
+                 (Feature_Unsigned_Base_Range, Sloc (N));
                return;
 
             elsif not Is_Integer_Type (E)

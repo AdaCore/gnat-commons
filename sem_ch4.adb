@@ -33,6 +33,7 @@ with Errid;          use Errid;
 with Errout;         use Errout;
 with Exp_Util;       use Exp_Util;
 with Itypes;         use Itypes;
+with Language_Features; use Language_Features;
 with Lib;            use Lib;
 with Lib.Xref;       use Lib.Xref;
 with Mutably_Tagged; use Mutably_Tagged;
@@ -1268,7 +1269,7 @@ package body Sem_Ch4 is
 
                elsif (Is_Generic_Subprogram (Nam_Ent)
                        or else Ekind (Nam_Ent) = E_Generic_Package)
-                 and then All_Extensions_Allowed
+                 and then Is_Enabled (Feature_Structural_Instantiation)
                  and then not Is_Empty_List (Parameter_Associations (N))
                then
                   declare
@@ -3222,7 +3223,7 @@ package body Sem_Ch4 is
 
             --  A common beginner's (or C++ templates fan) error
 
-            if All_Extensions_Allowed
+            if Is_Enabled (Feature_Structural_Instantiation)
               and then not Is_Empty_List (Expressions (N))
             then
                Process_Generic_Instantiation;
@@ -3233,7 +3234,7 @@ package body Sem_Ch4 is
             end if;
 
          elsif Ekind (U_N) = E_Generic_Package
-           and then All_Extensions_Allowed
+           and then Is_Enabled (Feature_Structural_Instantiation)
            and then not Is_Empty_List (Expressions (N))
          then
             Process_Generic_Instantiation;
@@ -5892,7 +5893,7 @@ package body Sem_Ch4 is
 
          if Ada_Version >= Ada_2005
            and then (Is_Tagged_Type (Prefix_Type)
-                      or else Core_Extensions_Allowed)
+                      or else Is_Enabled (Feature_Prefixed_View))
            and then not Is_Concurrent_Type (Prefix_Type)
          then
             if Nkind (Parent (N)) = N_Generic_Association
@@ -5967,7 +5968,7 @@ package body Sem_Ch4 is
 
                elsif Ada_Version >= Ada_2005
                  and then (Is_Tagged_Type (Prefix_Type)
-                            or else Core_Extensions_Allowed)
+                            or else Is_Enabled (Feature_Prefixed_View))
                  and then Try_Object_Operation (N)
                then
                   return;
@@ -5988,7 +5989,7 @@ package body Sem_Ch4 is
          --  GNAT extension: Accept calls with prefixed view for untagged
          --  private types.
 
-         if Core_Extensions_Allowed then
+         if Is_Enabled (Feature_Prefixed_View) then
             if Try_Object_Operation (N) then
                return;
             end if;
@@ -6252,7 +6253,7 @@ package body Sem_Ch4 is
 
       --  GNAT extension: Accept calls with prefixed view for untagged types
 
-      elsif Core_Extensions_Allowed
+      elsif Is_Enabled (Feature_Prefixed_View)
         and then Try_Object_Operation (N)
       then
          return;
@@ -10527,7 +10528,8 @@ package body Sem_Ch4 is
 
          if (not Is_Tagged_Type (Obj_Type)
               and then
-                (not (Core_Extensions_Allowed or Allow_Extensions)
+                (not (Is_Enabled (Feature_Prefixed_View)
+                       or Allow_Extensions)
                   or else No (Primitive_Operations (Obj_Type))))
            or else Is_Incomplete_Type (Obj_Type)
          then
@@ -10556,7 +10558,7 @@ package body Sem_Ch4 is
                --  have homographic prefixed-view operations that could result
                --  in an ambiguity, but handling properly may be tricky. ???)
 
-               if (Core_Extensions_Allowed or Allow_Extensions)
+               if (Is_Enabled (Feature_Prefixed_View) or Allow_Extensions)
                  and then not Prim_Result
                  and then Is_Named_Access_Type (Prev_Obj_Type)
                  and then Present (Direct_Primitive_Operations (Prev_Obj_Type))
