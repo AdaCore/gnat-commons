@@ -3590,9 +3590,8 @@ package body Sem_Type is
         and then Number_Dimensions (T) = 1
         and then Is_Boolean_Type (Component_Type (T))
         and then
-         ((not Is_Private_Composite (T) and then not Is_Limited_Type (T))
-           or else In_Instance
-           or else Available_Full_View_Of_Component (T))
+          (Is_Boolean_Type (Array_Active_Component_View (T))
+           or else In_Instance)
       then
          return True;
 
@@ -3616,17 +3615,9 @@ package body Sem_Type is
          return True;
 
       elsif Is_Array_Type (T)
-          and then Number_Dimensions (T) = 1
-          and then Is_Discrete_Type (Component_Type (T))
-          and then (not Is_Private_Composite (T) or else In_Instance)
-          and then (not Is_Limited_Type (T) or else In_Instance)
-      then
-         return True;
-
-      elsif Is_Array_Type (T)
         and then Number_Dimensions (T) = 1
-        and then Is_Discrete_Type (Component_Type (T))
-        and then Available_Full_View_Of_Component (T)
+        and then
+          Is_Discrete_Type (Array_Active_Component_View (T))
       then
          return True;
 
@@ -3656,12 +3647,6 @@ package body Sem_Type is
          return False;
 
       elsif not Is_Limited_Type (T) then
-         return True;
-
-      elsif Is_Array_Type (T)
-        and then not Is_Limited_Type (Component_Type (T))
-        and then Available_Full_View_Of_Component (T)
-      then
          return True;
 
       else

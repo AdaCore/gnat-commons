@@ -3302,12 +3302,6 @@ package Einfo is
 --       Applies to all entities, true for renamings of private protected
 --       components. Such entities appear as constants or variables.
 
---    Is_Private_Composite
---       Defined in composite types that have a private component. Used to
---       enforce the rule that operations on the composite type that depend
---       on the full view of the component, do not become visible until the
---       immediate scope of the composite type itself (7.3.1 (5)).
-
 --    Is_Private_Descendant
 --       Defined in entities that can represent library units (packages,
 --       functions, procedures). Set if the library unit is itself a private
@@ -5196,7 +5190,6 @@ package Einfo is
    --    Is_Mutably_Tagged_Type               (base type only)
    --    Is_Non_Static_Subtype
    --    Is_Packed                            (base type only)
-   --    Is_Private_Composite
    --    Is_RACW_Stub_Type
    --    Is_Unsigned_Type
    --    Is_Volatile

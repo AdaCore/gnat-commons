@@ -161,6 +161,11 @@ package Sem_Util is
    --  SPARK_Mode is On (which otherwise would force an error).
    --  If Emit_Message is False, then do not emit any message.
 
+   function Array_Active_Component_View (Typ : Entity_Id) return Entity_Id;
+   --  Typ is an array type. Returns the view of the component type that must
+   --  be used to determine the characteristics of Typ following RM 7.3.1
+   --  (3/3).
+
    function Async_Readers_Enabled (Id : Entity_Id) return Boolean;
    --  Id should be the entity of a state abstraction, an object, or a type.
    --  Returns True iff Id is subject to external property Async_Readers.
@@ -168,15 +173,6 @@ package Sem_Util is
    function Async_Writers_Enabled (Id : Entity_Id) return Boolean;
    --  Id should be the entity of a state abstraction, an object, or a type.
    --  Returns True iff Id is subject to external property Async_Writers.
-
-   function Available_Full_View_Of_Component (T : Entity_Id) return Boolean;
-   --  If at the point of declaration an array type has a private or limited
-   --  component, several array operations are not available on the type, and
-   --  the array type is flagged accordingly. If in the immediate scope of
-   --  the array type the component becomes non-private or non-limited, these
-   --  operations become available. This can happen if the scopes of both types
-   --  are open, and the scope of the array is not outside the scope of the
-   --  component.
 
    procedure Bad_Aspect
      (N    : Node_Id;
@@ -3127,9 +3123,7 @@ package Sem_Util is
    --  If Type_Id is currently only partially visible, return Type_Id.
    --  Otherwise, if there exist any subcomponents of Type_Id whose types are
    --  currently only partially visible, returns the type of one such
-   --  subcomponent. Otherwise returns Empty. Used to enforce the rules on
-   --  visibility of operations on composite types, that depend on the full
-   --  view of the subcomponent types.
+   --  subcomponent. Otherwise returns Empty.
    --
    --  We say that a type is "partially visible" when it has a partial view
    --  that is currently visible but no full view that is currently visible.

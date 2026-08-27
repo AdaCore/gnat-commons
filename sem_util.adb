@@ -103,6 +103,15 @@ package body Sem_Util is
    -- Local Subprograms --
    -----------------------
 
+   function Active_Component_View
+     (Typ, Comp_Type : Entity_Id) return Entity_Id;
+   --  When a type Typ is declared at a place where another type Comp_Type is
+   --  only partially visible and Typ has a component of type Comp_Type (resp.
+   --  derives from Comp_Type), Typ might acquire characteristics of the full
+   --  view of Comp_Type later as described by RM 7.3.1 (3/3) (resp. (4/1)).
+   --  This function returns the view of Comp_Type that should currently be
+   --  taken into account to determine the characteristics of Typ.
+
    function Build_Component_Subtype
      (C   : List_Id;
       Loc : Source_Ptr;
@@ -284,6 +293,114 @@ package body Sem_Util is
          end;
       end if;
    end Acquire_Warning_Match_String;
+
+   ---------------------------
+   -- Active_Component_View --
+   ---------------------------
+
+   function Active_Component_View (Typ, Comp_Type : Entity_Id) return Entity_Id
+   is
+      Btype      : constant Entity_Id := Base_Type (Typ);
+      Btype_Comp : constant Entity_Id := Base_Type (Comp_Type);
+
+      --  We look at the base type except when it's an itype because some of
+      --  the fields we need are not always set appropriately for itypes. This
+      --  happens for example for implicit base types created by
+      --  Sem_Ch3.Build_Derived_Enumeration_Type.
+
+      T : constant Entity_Id :=
+        (if Is_Itype (Btype_Comp) then Comp_Type else Btype_Comp);
+   begin
+      --  If the component type is currently fully visible we may still need to
+      --  return its partial view.
+
+      if not Is_Incomplete_Or_Private_Type (T) then
+         declare
+            Component_Partial_View : constant Entity_Id :=
+              Incomplete_Or_Partial_View (T, Partial_Only => True);
+         begin
+            --  ??? It feels like "Present (Component_Partial_View)" should
+            --  always be True if you look at the callers' arguments but
+            --  Incomplete_Or_Partial_View is sometimes unable to find the
+            --  partial view in edge cases. We just return the full view in
+            --  these cases.
+
+            if Present (Component_Partial_View) then
+               --  This is the "immediately" in "If later immediately within
+               --  the declarative region in which the composite type is
+               --  declared".
+               --
+               --  For example, using limitedness as the characteristic of
+               --  interest:
+               --
+               --     package P is
+               --        package Q is
+               --           type T1 is limited private;
+               --
+               --        private
+               --           type T1 is (AA, BB, CC);
+               --        end Q;
+               --
+               --        type T2 is record
+               --           C : Q.T1;
+               --        end record;
+               --     end P;
+               --
+               --     package body P is
+               --        package body Q is
+               --           --  T1 becomes nonlimited here but T2 does not
+               --        end Q;
+               --     end P;
+               --
+               --  This is tested by ACATS B45207D.
+
+               if not Scope_Within_Or_Same
+                        (Scope (Btype), Scope (Component_Partial_View))
+               then
+                  return Component_Partial_View;
+               end if;
+
+               --  This corresponds to "Any additional predefined operators
+               --  are implicitly declared at that place". This means that, for
+               --  example, a type re-becomes limited at the end of the
+               --  declarative region where it became nonlimited.
+               --
+               --  For example:
+               --
+               --     package P
+               --       with Elaborate_Body
+               --     is
+               --        type T1 is limited private;
+               --
+               --        package Q is
+               --           type T2 is record
+               --              C : T1;
+               --           end record;
+               --        end Q;
+               --     private
+               --        type T1 is (AA, BB, CC);
+               --     end P;
+               --
+               --     package body P is
+               --        package body Q is
+               --           --  T2 becomes nonlimited here
+               --        end Q;
+               --
+               --        --  T2 re-becomes limited here
+               --     end P;
+               --
+               --  This is not tested in the ACATS but was confirmed by
+               --  language experts.
+
+               if not Scope_Within_Or_Same (Current_Scope, Scope (Btype)) then
+                  return Component_Partial_View;
+               end if;
+            end if;
+         end;
+      end if;
+
+      return Comp_Type;
+   end Active_Component_View;
 
    --------------------------------
    -- Add_Access_Type_To_Process --
@@ -951,6 +1068,19 @@ package body Sem_Util is
       end if;
    end Apply_Compile_Time_Constraint_Error;
 
+   ---------------------------------
+   -- Array_Active_Component_View --
+   ---------------------------------
+
+   function Array_Active_Component_View (Typ : Entity_Id) return Entity_Id is
+      C : constant Entity_Id := Component_Type (Typ);
+   begin
+      return
+        (if Has_Components_Of_Private_Type (Typ)
+         then Active_Component_View (Typ, C)
+         else C);
+   end Array_Active_Component_View;
+
    ---------------------------
    -- Async_Readers_Enabled --
    ---------------------------
@@ -968,19 +1098,6 @@ package body Sem_Util is
    begin
       return Has_Enabled_Property (Id, Name_Async_Writers);
    end Async_Writers_Enabled;
-
-   --------------------------------------
-   -- Available_Full_View_Of_Component --
-   --------------------------------------
-
-   function Available_Full_View_Of_Component (T : Entity_Id) return Boolean is
-      ST  : constant Entity_Id := Scope (T);
-      SCT : constant Entity_Id := Scope (Component_Type (T));
-   begin
-      return In_Open_Scopes (ST)
-        and then In_Open_Scopes (SCT)
-        and then Scope_Depth (ST) >= Scope_Depth (SCT);
-   end Available_Full_View_Of_Component;
 
    ----------------
    -- Bad_Aspect --
@@ -19429,101 +19546,12 @@ package body Sem_Util is
       function Component_Makes_Type_Limited
         (Btype, Comp_Type : Entity_Id; Partial : Boolean) return Result
       is
-         B : constant Entity_Id := Base_Type (Comp_Type);
-         T : constant Entity_Id := (if Is_Itype (B) then Comp_Type else B);
-         R : constant Result := Evaluate_Type_Limitedness (T);
+         T : constant Entity_Id :=
+           (if Partial
+            then Active_Component_View (Btype, Comp_Type)
+            else Comp_Type);
       begin
-         if R in Yes | Always then
-            return R;
-         end if;
-
-         if Partial and then not Is_Incomplete_Or_Private_Type (T) then
-            declare
-               CPV : constant Entity_Id :=
-                 Incomplete_Or_Partial_View (T, Partial_Only => True);
-            begin
-               --  ??? It feels like "Present (CPV)" should always be True if
-               --  you look at the callers' arguments but
-               --  Incomplete_Or_Partial_View is sometimes unable to find the
-               --  partial view in edge cases. We just return False in these
-               --  cases.
-
-               if Present (CPV) and then Is_Limited_Type (CPV) then
-                  --  The partial view is limited so we need to check the rules
-                  --  of RM 7.3.1 (3/3).
-
-                  --  This is the "immediately" in "If later immediately within
-                  --  the declarative region in which the composite type is
-                  --  declared".
-                  --
-                  --  For example:
-                  --
-                  --     package P is
-                  --        package Q is
-                  --           type T1 is limited private;
-                  --
-                  --        private
-                  --           type T1 is (AA, BB, CC);
-                  --        end Q;
-                  --
-                  --        type T2 is record
-                  --           C : Q.T1;
-                  --        end record;
-                  --     end P;
-                  --
-                  --     package body P is
-                  --        package body Q is
-                  --           --  T1 becomes nonlimited here but T2 does not
-                  --        end Q;
-                  --     end P;
-                  --
-                  --  This is tested by ACATS B45207D.
-
-                  if not Scope_Within_Or_Same (Scope (Btype), Scope (CPV)) then
-                     return Yes;
-                  end if;
-
-                  --  This corresponds to "Any additional predefined operators
-                  --  are implicitly declared at that place". This means that
-                  --  a type re-becomes limited at the end of the declarative
-                  --  region where it became unlimited.
-                  --
-                  --  For example:
-                  --
-                  --     package P
-                  --       with Elaborate_Body
-                  --     is
-                  --        type T1 is limited private;
-                  --
-                  --        package Q is
-                  --           type T2 is record
-                  --              C : T1;
-                  --           end record;
-                  --        end Q;
-                  --     private
-                  --        type T1 is (AA, BB, CC);
-                  --     end P;
-                  --
-                  --     package body P is
-                  --        package body Q is
-                  --           --  T2 becomes nonlimited here
-                  --        end Q;
-                  --
-                  --        --  T2 re-becomes limited here
-                  --     end P;
-                  --
-                  --  This is not tested in the ACATS but was confirmed by
-                  --  language experts.
-
-                  if not Scope_Within_Or_Same (Current_Scope, Scope (Btype))
-                  then
-                     return Yes;
-                  end if;
-               end if;
-            end;
-         end if;
-
-         return R;
+         return Evaluate_Type_Limitedness (T);
       end Component_Makes_Type_Limited;
 
       -------------------------------

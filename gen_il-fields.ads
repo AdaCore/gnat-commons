@@ -787,7 +787,6 @@ package Gen_IL.Fields is
       Is_Preelaborated,
       Is_Primitive,
       Is_Primitive_Wrapper,
-      Is_Private_Composite,
       Is_Private_Descendant,
       Is_Private_Primitive,
       Is_Public,

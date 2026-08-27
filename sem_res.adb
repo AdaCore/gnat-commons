@@ -11971,9 +11971,7 @@ package body Sem_Res is
          Eval_String_Literal (N);
       end if;
 
-      if Is_Limited_Type (Typ)
-        or else Is_Private_Composite (Typ)
-      then
+      if Is_Private_Type (Array_Active_Component_View (Typ)) then
          Error_Msg_N ("string literal not available for private array", N);
          Set_Etype (N, Any_Type);
          return;

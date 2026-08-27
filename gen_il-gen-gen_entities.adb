@@ -515,7 +515,6 @@ begin -- Gen_IL.Gen.Gen_Entities
         Sm (Is_Implicit_Full_View, Flag),
         Sm (Is_Mutably_Tagged_Type, Flag, Base_Type_Only),
         Sm (Is_Non_Static_Subtype, Flag),
-        Sm (Is_Private_Composite, Flag),
         Sm (Is_RACW_Stub_Type, Flag),
         Sm (Is_Unsigned_Type, Flag),
         Sm (Itype_Printed, Flag,

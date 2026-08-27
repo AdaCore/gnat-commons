@@ -2220,27 +2220,12 @@ package body Sem_Ch3 is
          Null_Exclusion_Static_Checks (N);
       end if;
 
-      --  If this component is private (or depends on a private type), flag the
-      --  record type to indicate that some operations are not available.
-
       P := Partially_Visible_Part (T);
 
-      if Present (P) then
+      --  Check for circular definitions
 
-         --  Check for circular definitions
-
-         if P = Any_Type then
-            Set_Etype (Id, Any_Type);
-
-         --  There is a gap in the visibility of operations only if the
-         --  component type is not defined in the scope of the record type.
-
-         elsif Scope (P) = Scope (Current_Scope) then
-            null;
-
-         else
-            Set_Is_Private_Composite (Current_Scope);
-         end if;
+      if P = Any_Type then
+         Set_Etype (Id, Any_Type);
       end if;
 
       if Is_Private_Type (T) then
@@ -6790,23 +6775,10 @@ package body Sem_Ch3 is
 
       Priv := Partially_Visible_Part (Element_Type);
 
-      if Present (Priv) then
+      --  Check for circular definitions
 
-         --  Check for circular definitions
-
-         if Priv = Any_Type then
-            Set_Component_Type (Etype (T), Any_Type);
-
-         --  There is a gap in the visibility of operations on the composite
-         --  type only if the component type is defined in a different scope.
-
-         elsif Scope (Priv) = Current_Scope then
-            null;
-
-         else
-            Set_Is_Private_Composite (Etype (T));
-            Set_Is_Private_Composite (T);
-         end if;
+      if Priv = Any_Type then
+         Set_Component_Type (Etype (T), Any_Type);
       end if;
 
       --  A syntax error in the declaration itself may lead to an empty index
@@ -10082,8 +10054,6 @@ package body Sem_Ch3 is
 
       Set_Has_Specified_Layout
         (Derived_Type, Has_Specified_Layout     (Parent_Type));
-      Set_Is_Private_Composite
-        (Derived_Type, Is_Private_Composite     (Parent_Type));
 
       if Is_Tagged_Type (Parent_Type) then
          Set_No_Tagged_Streams_Pragma
@@ -14489,8 +14459,6 @@ package body Sem_Ch3 is
       Set_Is_Independent     (Def_Id, Is_Independent (T));
       Set_Depends_On_Private (Def_Id, Is_Incompletely_Defined (Def_Id));
 
-      Set_Is_Private_Composite (Def_Id, Is_Private_Composite (T));
-
       --  A subtype does not inherit the Packed_Array_Impl_Type of is parent.
       --  We need to initialize the attribute because if Def_Id is previously
       --  analyzed through a limited_with clause, it will have the attributes
@@ -15836,7 +15804,6 @@ package body Sem_Ch3 is
       Set_Depends_On_Private      (T1, Is_Incompletely_Defined (T2));
       Inherit_Rep_Item_Chain      (T1,                          T2);
       Set_Convention              (T1, Convention              (T2));
-      Set_Is_Private_Composite    (T1, Is_Private_Composite    (T2));
    end Copy_Array_Subtype_Attributes;
 
    -----------------------------------

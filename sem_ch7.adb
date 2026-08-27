@@ -247,12 +247,6 @@ package body Sem_Ch7 is
       --  of processing is a conservative approximation and will still leave
       --  entities externally visible if the package is not simple enough.
 
-      procedure Install_Composite_Operations (P : Entity_Id);
-      --  Composite types declared in the current scope may depend on types
-      --  that were private at the point of declaration, and whose full view
-      --  is now in scope. Indicate that the corresponding operations on the
-      --  composite type are available.
-
       --------------------------
       -- Hide_Public_Entities --
       --------------------------
@@ -685,27 +679,6 @@ package body Sem_Ch7 is
          Discard := Has_Referencer (Decls, False, False);
       end Hide_Public_Entities;
 
-      ----------------------------------
-      -- Install_Composite_Operations --
-      ----------------------------------
-
-      procedure Install_Composite_Operations (P : Entity_Id) is
-         Id : Entity_Id;
-
-      begin
-         Id := First_Entity (P);
-         while Present (Id) loop
-            if Is_Type (Id)
-              and then Is_Private_Composite (Id)
-              and then No (Partially_Visible_Part (Id))
-            then
-               Set_Is_Private_Composite (Id, False);
-            end if;
-
-            Next_Entity (Id);
-         end loop;
-      end Install_Composite_Operations;
-
       --  Local variables
 
       Saved_Ghost_Config : constant Ghost_Config_Type := Ghost_Config;
@@ -944,7 +917,6 @@ package body Sem_Ch7 is
       Install_Visible_Declarations (Spec_Id);
       Install_Private_Declarations (Spec_Id);
       Install_Private_With_Clauses (Spec_Id);
-      Install_Composite_Operations (Spec_Id);
 
       Check_Anonymous_Access_Types (Spec_Id, N);
 

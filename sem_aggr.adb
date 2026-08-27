@@ -1393,10 +1393,10 @@ package body Sem_Aggr is
          --  type, so we do not perform the transformation at this point.
 
          if Number_Dimensions (Typ) = 1
-           and then Is_Standard_Character_Type (Component_Type (Typ))
+           and then
+             Is_Standard_Character_Type (Array_Active_Component_View (Typ))
            and then No (Component_Associations (N))
            and then not Is_Limited_Type (Typ)
-           and then not Is_Private_Composite (Typ)
            and then not Is_Bit_Packed_Array (Typ)
            and then Nkind (Original_Node (Parent (N))) /= N_String_Literal
            and then Is_OK_Static_Subtype (Component_Type (Typ))
