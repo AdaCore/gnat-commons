@@ -7539,15 +7539,9 @@ package body Sem_Res is
                     ("cannot inline & (possible check on parameters)?",
                      N, Nam_UA, Error_Code_P => GNAT0499);
 
-               --  Otherwise, inline the call, issuing an info message when
-               --  -gnatd_f is set.
+               --  Otherwise, inline the call
 
                else
-                  if GNATprove_Inline_Success_Msg then
-                     Error_Msg_NE
-                       ("info: analyzing call to & in context?", N, Nam_UA);
-                  end if;
-
                   Expand_Inlined_Call (N, Nam_UA, Nam);
                end if;
             end if;

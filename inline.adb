@@ -3854,6 +3854,13 @@ package body Inline is
          return;
       end if;
 
+      --  Now, after all the checks, we know that the inlining will actually
+      --  happen. Emit info message in GNATprove mode.
+
+      if GNATprove_Inline_Success_Msg then
+         Error_Msg_NE ("info: analyzing call to & in context?", N, Subp);
+      end if;
+
       --  Register the call in the list of inlined calls
 
       Append_New_Elmt (N, To => Inlined_Calls);
