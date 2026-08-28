@@ -225,6 +225,7 @@ package body Exp_Strm is
         Make_Defining_Identifier (Loc,
           Chars => Make_TSS_Name_Local (Typ, TSS_Stream_Input));
 
+      Set_Is_Internal (Fnam);
       Build_Stream_Function (Typ, Decl, Fnam, Decls, Stms);
    end Build_Array_Input_Function;
 
@@ -291,6 +292,7 @@ package body Exp_Strm is
         Make_Defining_Identifier (Loc,
           Chars => Make_TSS_Name_Local (Typ, TSS_Stream_Output));
 
+      Set_Is_Internal (Pnam);
       Build_Stream_Procedure (Typ, Decl, Pnam, Stms, Outp => False);
    end Build_Array_Output_Procedure;
 
@@ -429,6 +431,8 @@ package body Exp_Strm is
       Pnam :=
         Make_Defining_Identifier (Loc,
           Chars => Make_TSS_Name_Local (Typ, TSS_Stream_Write));
+
+      Set_Is_Internal (Pnam);
       Build_Array_Read_Write_Procedure (Typ, Decl, Pnam, Name_Write);
    end Build_Array_Write_Procedure;
 
@@ -804,6 +808,7 @@ package body Exp_Strm is
         Make_Defining_Identifier (Loc,
           Chars => Make_TSS_Name_Local (Typ, TSS_Stream_Read));
 
+      Set_Is_Internal (Pnam);
       if Is_Unchecked_Union (Typ) then
 
          --  If this is an unchecked union, the stream procedure is erroneous,
@@ -975,6 +980,7 @@ package body Exp_Strm is
       Pnam :=
         Make_Defining_Identifier (Loc,
           Chars => Make_TSS_Name_Local (Typ, TSS_Stream_Write));
+      Set_Is_Internal (Pnam);
       Build_Record_Read_Write_Procedure (Typ, Decl, Pnam, Name_Write);
 
       --  Write the discriminants before the rest of the components, so
@@ -1151,7 +1157,7 @@ package body Exp_Strm is
                     Make_Identifier (Loc, Name_V)))))));
 
       Fnam := Make_Stream_Subprogram_Name (Loc, B_Typ, TSS_Stream_Input);
-
+      Set_Is_Internal (Fnam);
       Build_Stream_Function (B_Typ, Decl, Fnam, Decls, Stms);
    end Build_Record_Or_Elementary_Input_Function;
 
@@ -1633,6 +1639,8 @@ package body Exp_Strm is
           Handled_Statement_Sequence =>
             Make_Handled_Sequence_Of_Statements (Loc,
               Statements => Stms));
+
+      Set_Is_Internal (Pnam);
    end Build_Stream_Procedure;
 
    -----------------------------
