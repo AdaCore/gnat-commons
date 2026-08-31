@@ -2754,25 +2754,33 @@ default naming scheme.
 The use of alternative units is certainly feasible in all situations,
 and for example the Ada part of the GNAT run-time is conditionalized
 based on the target architecture using this approach. As a specific example,
-consider the implementation of the AST feature in VMS. There is one
-spec: :file:`s-asthan.ads` which is the same for all architectures, and three
-bodies:
+consider the package ``System.Task_Primitives.Operations``, which contains
+the low-level primitives used by the tasking run-time to interface directly
+with the underlying operating system. There is a single spec in
+:file:`libgnarl`, :file:`s-taprop.ads`, which is the same for all
+configurations in that run-time, and a separate body for each family of
+targets, among which:
 
-* :file:`s-asthan.adb`
-    used for all non-VMS operating systems
+* :file:`s-taprop__posix.adb`
+    used for operating systems that provide POSIX threads
 
-* :file:`s-asthan-vms-alpha.adb`
-    used for VMS on the Alpha
+* :file:`s-taprop__linux.adb`
+    used for GNU/Linux, where Linux-specific facilities are exploited
 
-* :file:`s-asthan-vms-ia64.adb`
-    used for VMS on the ia64
+* :file:`s-taprop__mingw.adb`
+    used for Windows, which is based on a completely different threading model
 
-The dummy version :file:`s-asthan.adb` simply raises exceptions noting that
-this operating system feature is not available and the two remaining
-versions interface with the corresponding versions of VMS to provide
-VMS-compatible AST handling. The GNAT build script knows the architecture
-and operating system, and automatically selects the right version,
-renaming it if necessary to :file:`s-asthan.adb` before the run-time build.
+* :file:`s-taprop__dummy.adb`
+    used for configurations without tasking support
+
+The dummy version :file:`s-taprop__dummy.adb` provides do-nothing bodies for
+the primitives and raises ``Program_Error`` when its initialization procedure
+gets called. This version is used for all targets outside the configurations
+with tasking support.
+The other versions interface with the threading facilities of the corresponding
+operating system. The GNAT build system knows the architecture and operating
+system it targets, and automatically selects the right version, renaming it to
+:file:`s-taprop.adb` before the run-time build.
 
 Another style for arranging alternative implementations is through
 Ada's access-to-subprogram facility.  In case some functionality is to
