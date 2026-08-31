@@ -867,6 +867,9 @@ package body Exp_SPARK is
 
    begin
       case Attr_Id is
+         when Attribute_At =>
+            Create_Implicit_Object (N);
+
          when Attribute_To_Address =>
 
             --  Extract and convert argument to expected type for call
