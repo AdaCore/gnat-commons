@@ -1558,8 +1558,12 @@ depend on a file that no longer exists. Such tools include
 ``gprbuild``, ``gnatmake``, and ``gnatcheck``.
 
 By default, configuration pragma files are stored by their absolute
-paths in ALI files. You can use the :switch:`-gnateb` switch to
-request they be stored instead by just their basename.
+paths in ALI files, with a null checksum. You can use the
+:switch:`-gnateb` switch to request they be stored instead by just
+their basename, together with a checksum of their contents. This is
+useful when the ALI file is to be reused on another machine, where the
+absolute path would be meaningless (see :switch:`-gnateb` in
+:ref:`Alphabetical_List_of_All_Switches`).
 
 If you are using project file, they provide a separate mechanism using
 project attributes.

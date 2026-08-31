@@ -159,6 +159,11 @@ begin
    Write_Switch_Char ("eA");
    Write_Line ("Aliasing checks on subprogram parameters");
 
+   --  Line for -gnateb switch
+
+   Write_Switch_Char ("eb");
+   Write_Line ("Store config pragmas files by basename and checksum in ALI");
+
    --  Line for -gnatec switch
 
    Write_Switch_Char ("ec=?");

@@ -1577,10 +1577,14 @@ Alphabetical List of All Switches
 .. index:: -gnateb  (gcc)
 
 :switch:`-gnateb`
-  Store configuration files by their basename in ALI files. This switch is
-  used for instance by gprbuild for distributed builds in order to prevent
-  issues where machine-specific absolute paths could end up being stored in
-  ALI files.
+  Record configuration pragma files in ALI files by their basename rather than
+  by their absolute path, and compute a checksum of their contents.
+
+  By default, a configuration pragma file specified with :switch:`-gnatec=` is
+  recorded in the dependency (``D``) lines of the ALI file under the path used
+  on the command line, and with a null checksum. With :switch:`-gnateb`, only
+  the last component of the path is recorded, and the checksum of the file is
+  computed and stored just like for a regular source file.
 
 .. index:: -gnatec  (gcc)
 
