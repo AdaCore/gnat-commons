@@ -94,6 +94,7 @@ package System.Secondary_Stack is
 
    procedure SS_Release (M : Mark_Id);
    --  Restore the state of the invoking task's secondary stack to mark M
+   pragma Inline (SS_Release);
 
    function SS_Get_Max return Long_Long_Integer;
    --  Return the high water mark of the invoking task's secondary stack, in
