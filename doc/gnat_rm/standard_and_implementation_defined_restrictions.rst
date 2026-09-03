@@ -920,6 +920,12 @@ enforced but with more conservative assumptions about the accessibility levels
 of the relevant entities. These conservative assumptions eliminate the need for
 dynamic accessibility checks.
 
+This restriction may not be in effect for a unit compiled in pedantic Flare
+mode, that is, a unit carrying a ``pragma Flare``. The accessibility model it
+selects is not part of the Flare language, and no switch enables it there.
+A unit in Flare extensions mode (``pragma Flare_Extensions``) accepts it, as
+it accepts Ada generally.
+
 These new rules for computing (at compile-time) the accessibility level of an
 anonymous access type T are as follows:
 

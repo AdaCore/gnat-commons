@@ -448,6 +448,21 @@ package body Errout is
          return;
       end if;
 
+      --  A capability that pedantic Flare takes away cannot be restored by
+      --  any switch, so name the mode that rejects the feature rather than
+      --  one that would enable it.
+
+      if Is_Disabled_By_Pedantic_Flare (Feature) then
+         Error_Msg (Name & " is not allowed in a pedantic Flare unit", Loc);
+
+         if Present (Flare_Version_Pragma) then
+            Error_Msg_Sloc := Sloc (Flare_Version_Pragma);
+            Error_Msg ("\unit is in pedantic Flare mode#", Loc);
+         end if;
+
+         return;
+      end if;
+
       --  In a Flare unit the GNAT extension switches are beside the point.
       --  Either the feature is not part of the Flare language at all, or it
       --  belongs to a Flare version more recent than the requested one.
@@ -455,10 +470,6 @@ package body Errout is
       if Opt.Flare_Version /= No_Flare then
          if Descr.Flare_Since = No_Flare then
             Error_Msg (Name & " is not part of the Flare language", Loc);
-
-         elsif Descr.In_GNAT = Not_A_GNAT_Extension then
-            Error_Msg
-              (Name & " is only available in pedantic Flare", Loc);
 
          else
             Error_Msg
@@ -473,19 +484,10 @@ package body Errout is
          return;
       end if;
 
-      --  A feature that no GNAT switch enables is not backward compatible
-      --  with Ada, so pedantic Flare is the only mode that offers it.
-
-      if Descr.In_GNAT = Not_A_GNAT_Extension then
-         Error_Msg (Name & " is a feature of pedantic Flare", Loc);
-         Error_Msg ("\unit must use pragma Flare", Loc);
-         return;
-      end if;
-
       Error_Msg (Name & " is a 'G'N'A'T-specific extension", Loc);
 
       if No (Ada_Version_Pragma) then
-         if Descr.In_GNAT = Core_Extension then
+         if Descr.Ada_Since = Ada_With_Core_Extensions then
             Error_Msg
               ("\unit must be compiled with -gnatX '[or -gnatX0'] " &
                "or use pragma Extensions_Allowed (On) '[or All_Extensions']",
@@ -498,7 +500,7 @@ package body Errout is
       else
          Error_Msg_Sloc := Sloc (Ada_Version_Pragma);
          Error_Msg ("\incompatible with Ada version set#", Loc);
-         if Descr.In_GNAT = Core_Extension then
+         if Descr.Ada_Since = Ada_With_Core_Extensions then
             Error_Msg
               ("\must use pragma Extensions_Allowed (On)" &
                  " '[or All_Extensions']", Loc);

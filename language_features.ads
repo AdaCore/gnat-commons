@@ -24,13 +24,17 @@
 ------------------------------------------------------------------------------
 
 --  This package is the registry of the language features that are not part of
---  standard Ada. For each such feature it records the language modes in which
---  the feature is available: the GNAT language extension level that enables
---  it, and the Flare version it was introduced in, if any. Those two fields
---  place a feature in one of three categories:
+--  every language mode GNAT supports. For each such feature it records the
+--  modes in which the feature is available: the earliest Ada version that
+--  offers it, the Flare version it was introduced in, if any, and whether
+--  pedantic Flare takes it away. Those three fields place a feature in one of
+--  three categories:
 --
 --    * A GNAT extension that Flare does not include. It is enabled by -gnatX
---      or -gnatX0 and rejected in a Flare unit.
+--      or -gnatX0 and rejected in a Flare unit. The GNAT language extensions
+--      sit at the top of the Ada version scale, above Ada 2022, so an
+--      extension is a feature whose earliest Ada version is one of those two
+--      levels.
 --
 --    * A Flare extension. It is a feature of Flare from some version on, and
 --      it must also be a GNAT extension: Flare extensions mode is Ada plus
@@ -38,15 +42,27 @@
 --      there is expressible in Ada and is offered by GNAT under a switch as
 --      well. Such a feature is available in both Flare modes.
 --
---    * A Flare feature that no GNAT switch enables, because it is not
---      backward compatible with Ada. Predefined boolean operators that short
---      circuit by default are the example: the meaning of existing Ada code
---      would change. Extensions mode has to keep accepting Ada, so such a
---      feature is available in pedantic Flare only. A feature in this
---      category is recognized by having no GNAT extension level.
+--    * A capability of Ada, or of GNAT, that pedantic Flare takes away.
+--      Pedantic Flare is a subset language, so a construct Ada offers may
+--      have no counterpart there. Such a feature is available in a regular
+--      Ada unit, with or without the GNAT extensions, and in Flare extensions
+--      mode, which has to keep accepting Ada; a pedantic unit rejects it. The
+--      short-circuit control forms are the example: Flare gives the
+--      predefined boolean operators short-circuit semantics, so "and then"
+--      and "or else" have no place in a pedantic unit, while Ada code,
+--      extensions mode included, keeps them.
 --
---  A feature that neither a GNAT switch nor a Flare version enables would be
---  reachable in no mode at all, which the descriptor rules out.
+--      Nothing restores such a feature in a pedantic unit. Unlike the two
+--      categories above, the veto is not a matter of a switch that was not
+--      given, so it is diagnosed by naming the mode that rejects the feature
+--      rather than a mode that would enable it. It is also independent of the
+--      Ada version the feature needs, since a pedantic unit may still turn
+--      the GNAT extensions on, and an extension Flare must forbid has to stay
+--      forbidden when it does.
+--
+--  A feature that every mode offers would need no gate at all, and one that
+--  pedantic Flare both offers and takes away could never be written. The
+--  descriptor rules both out.
 --
 --  Two subprograms consult the registry. Is_Enabled answers whether a
 --  feature is available in the unit being compiled, and is meant for the
@@ -61,17 +77,6 @@ with Opt;   use Opt;
 with Types; use Types;
 
 package Language_Features is
-
-   type GNAT_Extension_Level is
-     (Not_A_GNAT_Extension,
-      Core_Extension,
-      Experimental_Extension);
-   --  The GNAT language extension level that enables a feature.
-   --  Not_A_GNAT_Extension is for a feature that no GNAT switch enables, that
-   --  is, one that is not backward compatible with Ada and is therefore only
-   --  available in pedantic Flare. Core_Extension is for the curated
-   --  extensions enabled by -gnatX and -gnatX0, Experimental_Extension for
-   --  the experimental ones enabled by -gnatX0 only.
 
    type Feature_Id is
 
@@ -117,7 +122,14 @@ package Language_Features is
       Feature_Implicit_With,
       Feature_Prefixed_View,
       Feature_Static_Intrinsic,
-      Feature_Storage_Model_Type);
+      Feature_Storage_Model_Type,
+
+      --  Capabilities of Ada, or of GNAT, that pedantic Flare takes away.
+      --  These are accepted in a regular Ada unit and in Flare extensions
+      --  mode, both of which have to keep accepting Ada, and rejected in a
+      --  pedantic Flare unit whatever switches are in effect.
+
+      Feature_No_Dynamic_Accessibility_Checks);
 
    type Feature_Descriptor is record
       Name : String_Ptr_Const;
@@ -130,28 +142,46 @@ package Language_Features is
       --  the start of a reserved word. Left empty for a feature that is never
       --  diagnosed, only queried.
 
-      In_GNAT : GNAT_Extension_Level;
-      --  The GNAT language extension level that enables the feature
+      Ada_Since : Ada_Version_Type;
+      --  The earliest Ada version that offers the feature. The GNAT language
+      --  extensions sit at the top of that scale, above Ada 2022, so
+      --  Ada_With_Core_Extensions denotes a curated extension, enabled by
+      --  -gnatX or -gnatX0, and Ada_With_All_Extensions an experimental one,
+      --  enabled by -gnatX0 only. Ada_83 is for a capability every Ada mode
+      --  offers, which is in the registry only because pedantic Flare takes
+      --  it away.
 
       Flare_Since : Flare_Version_Type;
       --  The first Flare version the feature is part of, or No_Flare if the
       --  feature is not part of the Flare language at all
+
+      Disabled_In_Pedantic_Flare : Boolean;
+      --  True for a feature that pedantic Flare takes away. It is tested
+      --  ahead of the two version axes, since no switch lifts it, and
+      --  diagnosed on its own by Errout.Error_Msg_GNAT_Extension. Deliberately
+      --  independent of Ada_Since: a pedantic unit may still turn the GNAT
+      --  extensions on, and an extension Flare must forbid has to stay
+      --  forbidden when it does.
    end record
      with Predicate =>
-       (Feature_Descriptor.In_GNAT /= Not_A_GNAT_Extension
-          or else Feature_Descriptor.Flare_Since /= No_Flare);
-   --  A feature enabled by neither axis could never be written, so at least
-   --  one of the two must select a mode. A descriptor with no GNAT extension
-   --  level describes a feature of pedantic Flare only, see above.
+       (not Feature_Descriptor.Disabled_In_Pedantic_Flare
+          or else Feature_Descriptor.Flare_Since = No_Flare)
+       and then
+       (Feature_Descriptor.Ada_Since /= Ada_83
+          or else Feature_Descriptor.Disabled_In_Pedantic_Flare);
+   --  A feature that pedantic Flare both offers and takes away could never be
+   --  written, and one offered by Ada 83, and therefore by every Ada mode, is
+   --  in the registry only because pedantic Flare takes it away.
 
    Feature_Table : constant array (Feature_Id) of Feature_Descriptor :=
 
      --  Features of the Flare language
 
      (Feature_At_Attribute =>
-        (Name        => new String'("attribute At"),
-         In_GNAT     => Experimental_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       => new String'("attribute At"),
+         Ada_Since                  => Ada_With_All_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       --  Feature_Constructors covers the parts of the constructor machinery
       --  that are enabled without ever being diagnosed on their own; the
@@ -161,137 +191,168 @@ package Language_Features is
       --  all extensions. The two ought to agree.
 
       Feature_Constructors =>
-        (Name        => new String'(""),
-         In_GNAT     => Core_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       => new String'(""),
+         Ada_Since                  => Ada_With_Core_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Constructor_Make =>
-        (Name        => new String'("attribute ""Make"""),
-         In_GNAT     => Experimental_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       => new String'("attribute ""Make"""),
+         Ada_Since                  => Ada_With_All_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Continue_Statement =>
-        (Name        => new String'("continue"),
-         In_GNAT     => Experimental_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       => new String'("continue"),
+         Ada_Since                  => Ada_With_All_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Deep_Delta_Aggregate =>
-        (Name        => new String'("deep delta aggregate"),
-         In_GNAT     => Core_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       => new String'("deep delta aggregate"),
+         Ada_Since                  => Ada_With_Core_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Default_Dispatching_Calls =>
-        (Name        => new String'("pragma ""Default_Dispatching_Calls"""),
-         In_GNAT     => Experimental_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       =>
+           new String'("pragma ""Default_Dispatching_Calls"""),
+         Ada_Since                  => Ada_With_All_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Direct_Attribute_Definition =>
-        (Name        => new String'("direct attribute definition"),
-         In_GNAT     => Experimental_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       =>
+           new String'("direct attribute definition"),
+         Ada_Since                  => Ada_With_All_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Expression_Default =>
-        (Name        =>
+        (Name                       =>
            new String'("expression default for formal subprograms"),
-         In_GNAT     => Core_Extension,
-         Flare_Since => Flare_0_1),
+         Ada_Since                  => Ada_With_Core_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_External_Initialization =>
-        (Name        => new String'("External_Initialization aspect"),
-         In_GNAT     => Experimental_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       =>
+           new String'("External_Initialization aspect"),
+         Ada_Since                  => Ada_With_All_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       --  The Flare RFC does not list generalized finalization among the
       --  features of Flare 0.1, but the conformance testsuite marks it as
       --  such (tests/flare/control_flow/finalizable).
 
       Feature_Finalizable =>
-        (Name        => new String'("aspect ""Finalizable"""),
-         In_GNAT     => Core_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       => new String'("aspect ""Finalizable"""),
+         Ada_Since                  => Ada_With_Core_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Finally_Statement =>
-        (Name        => new String'("the finally construct"),
-         In_GNAT     => Experimental_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       => new String'("the finally construct"),
+         Ada_Since                  => Ada_With_All_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_First_Controlling_Parameter =>
-        (Name        => new String'("'First_'Controlling_'Parameter"),
-         In_GNAT     => Core_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       =>
+           new String'("'First_'Controlling_'Parameter"),
+         Ada_Since                  => Ada_With_Core_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Fixed_Lower_Bound =>
-        (Name        => new String'("fixed-lower-bound array"),
-         In_GNAT     => Core_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       => new String'("fixed-lower-bound array"),
+         Ada_Since                  => Ada_With_Core_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Goto_When =>
-        (Name        => new String'("goto when statement"),
-         In_GNAT     => Experimental_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       => new String'("goto when statement"),
+         Ada_Since                  => Ada_With_All_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Initialize_Aspect =>
-        (Name        => new String'("aspect ""Initialize"""),
-         In_GNAT     => Experimental_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       => new String'("aspect ""Initialize"""),
+         Ada_Since                  => Ada_With_All_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Local_Declarations =>
-        (Name        => new String'("declarations mixed with statements"),
-         In_GNAT     => Core_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       =>
+           new String'("declarations mixed with statements"),
+         Ada_Since                  => Ada_With_Core_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Mutably_Tagged =>
-        (Name        => new String'("attribute size class"),
-         In_GNAT     => Experimental_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       => new String'("attribute size class"),
+         Ada_Since                  => Ada_With_All_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Raise_When =>
-        (Name        => new String'("raise when statement"),
-         In_GNAT     => Experimental_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       => new String'("raise when statement"),
+         Ada_Since                  => Ada_With_All_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Return_When =>
-        (Name        => new String'("return when statement"),
-         In_GNAT     => Experimental_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       => new String'("return when statement"),
+         Ada_Since                  => Ada_With_All_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_String_Interpolation =>
-        (Name        => new String'("interpolated string"),
-         In_GNAT     => Core_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       => new String'("interpolated string"),
+         Ada_Since                  => Ada_With_Core_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Structural_Instantiation =>
-        (Name        => new String'(""),
-         In_GNAT     => Experimental_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       => new String'(""),
+         Ada_Since                  => Ada_With_All_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Super_Aspect =>
-        (Name        => new String'("aspect ""Super"""),
-         In_GNAT     => Experimental_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       => new String'("aspect ""Super"""),
+         Ada_Since                  => Ada_With_All_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Super_Attribute =>
-        (Name        => new String'("attribute ""Super"""),
-         In_GNAT     => Experimental_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       => new String'("attribute ""Super"""),
+         Ada_Since                  => Ada_With_All_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_To_String =>
-        (Name        => new String'("attribute ""To_String"""),
-         In_GNAT     => Experimental_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       => new String'("attribute ""To_String"""),
+         Ada_Since                  => Ada_With_All_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Type_Inference =>
-        (Name        => new String'("type inference of generic parameters"),
-         In_GNAT     => Experimental_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       =>
+           new String'("type inference of generic parameters"),
+         Ada_Since                  => Ada_With_All_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       --  Unsigned_Base_Range is the GNAT form of the range integer types
       --  covered by rfc-range-integer-types.
 
       Feature_Unsigned_Base_Range =>
-        (Name        => new String'("'Unsigned_'Base_'Range"),
-         In_GNAT     => Core_Extension,
-         Flare_Since => Flare_0_1),
+        (Name                       => new String'("'Unsigned_'Base_'Range"),
+         Ada_Since                  => Ada_With_Core_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
 
       --  GNAT language extensions that are not features of Flare
 
@@ -301,24 +362,30 @@ package Language_Features is
       --  the front end tests All_Extensions_Allowed for it.
 
       Feature_Case_Pattern_Box =>
-        (Name        => new String'("identifier within box"),
-         In_GNAT     => Core_Extension,
-         Flare_Since => No_Flare),
+        (Name                       => new String'("identifier within box"),
+         Ada_Since                  => Ada_With_Core_Extensions,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Case_Pattern_Is =>
-        (Name        => new String'("IS following component association"),
-         In_GNAT     => Core_Extension,
-         Flare_Since => No_Flare),
+        (Name                       =>
+           new String'("IS following component association"),
+         Ada_Since                  => Ada_With_Core_Extensions,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Constrained_Generic =>
-        (Name        => new String'(""),
-         In_GNAT     => Experimental_Extension,
-         Flare_Since => No_Flare),
+        (Name                       => new String'(""),
+         Ada_Since                  => Ada_With_All_Extensions,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Designated_Storage_Model =>
-        (Name        => new String'("aspect ""Designated_Storage_Model"""),
-         In_GNAT     => Experimental_Extension,
-         Flare_Since => No_Flare),
+        (Name                       =>
+           new String'("aspect ""Designated_Storage_Model"""),
+         Ada_Since                  => Ada_With_All_Extensions,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
 
       --  Feature_General_Case_Statement is the semantic side of case pattern
       --  matching, the one that allows a non-discrete selecting expression.
@@ -326,30 +393,71 @@ package Language_Features is
       --  tested at a different extension level, see the comment there.
 
       Feature_General_Case_Statement =>
-        (Name        => new String'(""),
-         In_GNAT     => Experimental_Extension,
-         Flare_Since => No_Flare),
+        (Name                       => new String'(""),
+         Ada_Since                  => Ada_With_All_Extensions,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Implicit_With =>
-        (Name        => new String'(""),
-         In_GNAT     => Experimental_Extension,
-         Flare_Since => No_Flare),
+        (Name                       => new String'(""),
+         Ada_Since                  => Ada_With_All_Extensions,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Prefixed_View =>
-        (Name        => new String'(""),
-         In_GNAT     => Core_Extension,
-         Flare_Since => No_Flare),
+        (Name                       => new String'(""),
+         Ada_Since                  => Ada_With_Core_Extensions,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Static_Intrinsic =>
-        (Name        =>
+        (Name                       =>
            new String'("aspect ""Static"" on intrinsic function"),
-         In_GNAT     => Core_Extension,
-         Flare_Since => No_Flare),
+         Ada_Since                  => Ada_With_Core_Extensions,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
 
       Feature_Storage_Model_Type =>
-        (Name        => new String'("aspect ""Storage_Model_Type"""),
-         In_GNAT     => Experimental_Extension,
-         Flare_Since => No_Flare));
+        (Name                       =>
+           new String'("aspect ""Storage_Model_Type"""),
+         Ada_Since                  => Ada_With_All_Extensions,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      --  Capabilities of Ada, or of GNAT, that pedantic Flare takes away
+
+      --  The restriction No_Dynamic_Accessibility_Checks selects GNAT's
+      --  simpler accessibility model, which Flare does not have: Flare
+      --  redesigns the accessibility rules in a later version, so for now a
+      --  pedantic unit has the Ada model and no way to depart from it. The
+      --  restriction needs no switch, hence Ada 83, and no switch takes it
+      --  back in a pedantic unit either.
+
+      Feature_No_Dynamic_Accessibility_Checks =>
+        (Name                       =>
+           new String'("restriction ""No_Dynamic_Accessibility_Checks"""),
+         Ada_Since                  => Ada_83,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => True));
+
+   function Is_Disabled_By_Pedantic_Flare
+     (Feature  : Feature_Id;
+      Flare    : Flare_Version_Type;
+      Pedantic : Boolean) return Boolean
+   is
+     (Flare /= No_Flare
+        and then Pedantic
+        and then Feature_Table (Feature).Disabled_In_Pedantic_Flare);
+   --  True if the given language mode is pedantic Flare and Feature is one of
+   --  the capabilities pedantic Flare takes away. No switch lifts this, which
+   --  is why it is tested ahead of the two version axes below and diagnosed on
+   --  its own by Errout.Error_Msg_GNAT_Extension.
+
+   function Is_Disabled_By_Pedantic_Flare (Feature : Feature_Id) return Boolean
+   is
+     (Is_Disabled_By_Pedantic_Flare
+        (Feature, Opt.Flare_Version, Opt.Flare_Pedantic));
+   --  Same, for the unit being compiled
 
    function Is_Enabled_In_Mode
      (Feature  : Feature_Id;
@@ -357,22 +465,22 @@ package Language_Features is
       Flare    : Flare_Version_Type;
       Pedantic : Boolean) return Boolean
    is
-     ((case Feature_Table (Feature).In_GNAT is
-          when Not_A_GNAT_Extension   => False,
-          when Core_Extension         => Ada_Mode >= Ada_With_Core_Extensions,
-          when Experimental_Extension => Ada_Mode = Ada_With_All_Extensions)
-      or else
-        (Feature_Table (Feature).Flare_Since /= No_Flare
-           and then Flare >= Feature_Table (Feature).Flare_Since
-           and then (Feature_Table (Feature).In_GNAT /= Not_A_GNAT_Extension
-                       or else Pedantic)));
+     (not Is_Disabled_By_Pedantic_Flare (Feature, Flare, Pedantic)
+      and then
+        (Ada_Mode >= Feature_Table (Feature).Ada_Since
+           or else
+             (Feature_Table (Feature).Flare_Since /= No_Flare
+                and then Flare >= Feature_Table (Feature).Flare_Since)));
    --  True if a unit compiled in the given language mode offers Feature,
-   --  either because the GNAT extension level that enables it is in effect,
-   --  or because the Flare version and mode offer it. A feature that no GNAT
-   --  switch enables is not backward compatible with Ada, so Flare
-   --  extensions mode does not offer it, pedantic Flare only. This is the
-   --  one place the rule is written; the two functions below project it onto
-   --  the unit being compiled and onto an already analyzed unit.
+   --  either because the Ada version that offers it is in effect, the GNAT
+   --  extension levels being the top of that scale, or because the Flare
+   --  version the unit requested offers it; and unless pedantic Flare takes
+   --  it away. Note that the Flare axis needs the guard the Ada one does not:
+   --  No_Flare stands both for a unit that is not a Flare unit and for a
+   --  feature that is not part of Flare, and those two must not match.
+   --  This is the one place the rule is written; the two functions below
+   --  project it onto the unit being compiled and onto an already analyzed
+   --  unit.
 
    function Is_Enabled (Feature : Feature_Id) return Boolean is
      (Is_Enabled_In_Mode

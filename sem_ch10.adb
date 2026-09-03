@@ -39,6 +39,7 @@ with Fname.UF;       use Fname.UF;
 with Freeze;         use Freeze;
 with Impunit;        use Impunit;
 with Inline;         use Inline;
+with Language_Features; use Language_Features;
 with Lib;            use Lib;
 with Lib.Load;       use Lib.Load;
 with Lib.Xref;       use Lib.Xref;
@@ -112,6 +113,15 @@ package body Sem_Ch10 is
    procedure Check_No_Elab_Code_All (N : Node_Id);
    --  Carries out possible tests for violation of No_Elab_Code all for withed
    --  units in the Context_Items of unit N.
+
+   procedure Check_Pedantic_Flare_Restrictions (Err_Node : Node_Id);
+   --  Reject a unit compiled in pedantic Flare mode under a restriction that
+   --  pedantic Flare does not offer. Restrictions are cumulative and
+   --  partition wide, so the offending pragma need not be written in the unit
+   --  being checked; Err_Node is the node to flag when it is not, and its
+   --  source file is what decides. Both a compilation unit, once its context
+   --  is installed, and a subunit, once the context of its own has been
+   --  analyzed, have to go through this.
 
    procedure Check_Private_Child_Unit (N : Node_Id);
    --  If a with_clause mentions a private child unit, the compilation unit
@@ -972,6 +982,8 @@ package body Sem_Ch10 is
                   Unit_Node);
             end if;
          end if;
+
+         Check_Pedantic_Flare_Restrictions (Flare_Error_Node);
       end Check_Flare_Rules;
 
       --  Local variables
@@ -3077,6 +3089,17 @@ package body Sem_Ch10 is
       --  because it applies to all parts of the unit.
 
       Install_Elaboration_Model (Par_Unit);
+
+      --  A subunit is in the Flare mode of its parent body, and the restricted
+      --  set of Ada that pedantic Flare offers applies to it as it does to any
+      --  other unit. Its own context clause may carry configuration pragmas
+      --  the parent body does not have, so this cannot be left to the check
+      --  performed on the parent: the restriction may become active only once
+      --  the context of the subunit has been analyzed, which has happened by
+      --  now. The subunit body is what is flagged when the pragma is written
+      --  elsewhere, a Flare pragma of the subunit itself being optional.
+
+      Check_Pedantic_Flare_Restrictions (Unit (N));
 
       --  The syntax rules require a proper body for a subprogram subunit.
       --  Note that we already checked for "is null" in the parser.
@@ -7056,6 +7079,63 @@ package body Sem_Ch10 is
          end;
       end if;
    end Check_No_Elab_Code_All;
+
+   ---------------------------------------
+   -- Check_Pedantic_Flare_Restrictions --
+   ---------------------------------------
+
+   procedure Check_Pedantic_Flare_Restrictions (Err_Node : Node_Id) is
+      Prag_Loc : constant Source_Ptr :=
+        Restrictions_Loc (No_Dynamic_Accessibility_Checks);
+
+      Reportable : constant Boolean :=
+        Prag_Loc not in No_Location | System_Location;
+
+      In_Unit : constant Boolean :=
+        Reportable
+          and then Get_Source_File_Index (Prag_Loc) =
+                   Get_Source_File_Index (Sloc (Err_Node));
+      --  True when the pragma is written in the same source file as the unit
+      --  being checked, and can therefore be flagged in place
+
+      Err_Loc : constant Source_Ptr :=
+        (if In_Unit then Prag_Loc else Sloc (Err_Node));
+      --  Restrictions are cumulative and partition wide, so the pragma need
+      --  not be written in this unit at all: it may sit in a unit this one
+      --  depends on, in a configuration pragma file, or in the runtime. Flag
+      --  the pragma itself when it is written here, and otherwise flag the
+      --  unit and refer to wherever the restriction came from.
+
+   begin
+      --  Pedantic Flare has the Ada accessibility model and no way to depart
+      --  from it, so the restriction that selects GNAT's simpler model may
+      --  not be in effect. Note that Restrictions.Set is the predicate to
+      --  test rather than Restriction_Active, since the warning form of the
+      --  pragma selects the model just the same.
+
+      if not Restrictions.Set (No_Dynamic_Accessibility_Checks) then
+         return;
+      end if;
+
+      Error_Msg_GNAT_Extension
+        (Feature_No_Dynamic_Accessibility_Checks, Err_Loc);
+
+      --  A continuation must carry the flag location of the message it
+      --  continues, so post it with Error_Msg at Err_Loc, which is what
+      --  Error_Msg_GNAT_Extension uses for the message above and for its own
+      --  continuation. Error_Msg_N would attach the span of Err_Node and the
+      --  node itself instead, which the message being continued does not
+      --  have.
+
+      if not In_Unit
+        and then Reportable
+        and then Is_Disabled_By_Pedantic_Flare
+                   (Feature_No_Dynamic_Accessibility_Checks)
+      then
+         Error_Msg_Sloc := Prag_Loc;
+         Error_Msg ("\restriction specified #", Err_Loc);
+      end if;
+   end Check_Pedantic_Flare_Restrictions;
 
    -------------------------------
    -- Check_Body_Needed_For_SAL --

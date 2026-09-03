@@ -1132,6 +1132,9 @@ The feature can be activated with ``pragma Restrictions (No_Dynamic_Accessibilit
 As a result, additional compile-time checks are performed; these checks pertain to
 stand-alone objects, subprogram parameters, and function results as described below.
 
+The restriction may not be used in a unit compiled in pedantic Flare mode; see
+the description of the restriction in the GNAT Reference Manual.
+
 All of the refined rules are compatible with the [use of anonymous access types in SPARK]
 (http://docs.adacore.com/spark2014-docs/html/lrm/declarations-and-types.html#access-types).
 
