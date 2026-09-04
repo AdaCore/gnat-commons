@@ -22584,6 +22584,19 @@ package body Sem_Ch3 is
          Set_Needs_Construction (Base_Type (Full_T));
       end if;
 
+      --  A constructor declared for the partial view could not be checked
+      --  against the tagged-only rule when it was analyzed, because a
+      --  partial view is untagged whatever its completion turns out to be.
+      --  Now that the full view is known, make that check here. See the
+      --  matching test in Analyze_Subprogram_Specification (sem_ch6.adb),
+      --  which handles every type whose completion is already visible.
+
+      if Needs_Construction (Priv_T) and then not Is_Tagged_Type (Full_T) then
+         Error_Msg_NE
+           ("full view of & must be tagged, since it has a constructor",
+            Full_T, Priv_T);
+      end if;
+
       --  Propagate predicates to full type, and predicate function if already
       --  defined. It is not clear that this can actually happen? the partial
       --  view cannot be frozen yet, and the predicate function has not been

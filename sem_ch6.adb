@@ -5648,6 +5648,16 @@ package body Sem_Ch6 is
                   Error_Msg_N
                     ("& is required to be a primitive operation", Designator);
 
+               --  Constructors are available only for tagged types
+
+               elsif not Is_Tagged_Type (Prefix_E)
+                 and then (not Is_Private_Type (Prefix_E)
+                             or else Is_Generic_Type (Prefix_E))
+               then
+                  Error_Msg_N
+                    ("constructors can only be specified for tagged types",
+                     Designator);
+
                else
                   Set_Needs_Construction (Base_Type (Prefix_E));
                   Set_Is_Constructor (Designator);
