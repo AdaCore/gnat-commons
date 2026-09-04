@@ -113,6 +113,8 @@ Known limitation
 All sanitizers:
 
 * Static linking of the sanitizers is not supported.
+* QNX extension of pthread_create allowing a NULL 1st argument is not supported.
+* Procmgr's PROCMGR_AID_MAP_FIXED ability must be allowed.
 
 AddressSanitizer (ASAN):
 
