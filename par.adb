@@ -465,6 +465,7 @@ is
        E_Return,          -- END RETURN;
        E_Select,          -- END SELECT;
        E_Name,            -- END [name];
+       E_Record_Or_Name,  -- END RECORD or END [name];
        E_Suspicious_Is,   -- END [name]; (case of suspicious IS)
        E_Bad_Is);         -- END [name]; (case of bad IS)
 
@@ -477,12 +478,12 @@ is
       Lreq : Boolean;
       --  A flag indicating whether the label, if present, is required to
       --  appear on the end line. It is referenced only in the case of Etyp is
-      --  equal to E_Name or E_Suspicious_Is where the name may or may not be
-      --  required (yes for labeled block, no in other cases). Note that for
-      --  all cases except begin, the question of whether a label is required
-      --  can be determined from the other fields (for loop, it is required if
-      --  it is present, and for the other constructs it is never required or
-      --  allowed).
+      --  equal to E_Name, E_Record_Or_Name or E_Suspicious_Is where the name
+      --  may or may not be required (yes for labeled block, no in other
+      --  cases). Note that for all cases except begin, the question of whether
+      --  a label is required can be determined from the other fields (for
+      --  loop, it is required if it is present, and for the other constructs
+      --  it is never required or allowed).
 
       Ecol : Column_Number;
       --  Contains the absolute column number (with tabs expanded) of the
@@ -490,6 +491,10 @@ is
       --  the RM_Column_Check mode is set, this value is used for generating
       --  error messages about indentation. Otherwise it is used only to
       --  control heuristic error recovery actions. This value is zero origin.
+
+      In_Flare_Record : Boolean;
+      --  A boolean flag that is set to true when the scope corresponds to a
+      --  record definition in Flare.
 
       Labl : Node_Id;
       --  This field is used to provide the name of the construct being parsed
@@ -709,7 +714,9 @@ is
       function P_Signed_Integer_Type_Definition       return Node_Id;
       function P_Range                                return Node_Id;
       function P_Range_Constraint                     return Node_Id;
-      function P_Record_Definition                    return Node_Id;
+      function P_Record_Definition
+        (Record_Name : Node_Id := Empty)
+        return Node_Id;
       function P_Subtype_Mark                         return Node_Id;
       function P_Subtype_Mark_Resync                  return Node_Id;
       function P_Unknown_Discriminant_Part_Opt        return Boolean;

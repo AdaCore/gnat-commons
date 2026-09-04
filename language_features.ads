@@ -182,6 +182,7 @@ package Language_Features is
       Feature_Mutably_Tagged,
       Feature_Raise_When,
       Feature_Return_When,
+      Feature_Record_End_Marker,
       Feature_String_Interpolation,
       Feature_Structural_Instantiation,
       Feature_Super_Aspect,
@@ -853,6 +854,13 @@ package Language_Features is
 
       Feature_Raise_When =>
         (Name                       => new String'("raise when statement"),
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => All_Extensions,
+         Flare_Since                => Flare_0_1,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Record_End_Marker =>
+        (Name                       => new String'("end record designator"),
          Ada_Since                  => Ada_2022,
          Extensions_Level           => All_Extensions,
          Flare_Since                => Flare_0_1,

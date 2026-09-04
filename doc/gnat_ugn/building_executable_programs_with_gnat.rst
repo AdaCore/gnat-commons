@@ -4995,8 +4995,9 @@ checks to be performed. The following checks are defined:
 :switch:`-gnatye`
   *Check end/exit labels.*
 
-  Optional labels on ``end`` statements ending subprograms and on
-  ``exit`` statements exiting named loops, are required to be present.
+  Optional labels on ``end`` statements ending subprograms (and Flare record
+  definitions) and on ``exit`` statements exiting named loops, are required to
+  be present.
 
 
 .. index:: -gnatyf (gcc)

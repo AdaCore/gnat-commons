@@ -1115,8 +1115,9 @@ package body Styleg is
    -- No_End_Name --
    -----------------
 
-   --  In check end/exit labels mode (-gnatye), always require the name of
-   --  a subprogram or package to be present on the END, so this is an error.
+   --  In check end/exit labels mode (-gnatye), always require the name of a
+   --  subprogram, Flare record definition or package to be present on the END,
+   --  so this is an error.
 
    procedure No_End_Name (Name : Node_Id) is
    begin

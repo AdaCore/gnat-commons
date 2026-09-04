@@ -44,7 +44,8 @@ package body Ch3 is
    function P_Component_List                               return Node_Id;
    function P_Defining_Character_Literal                   return Node_Id;
    function P_Delta_Constraint                             return Node_Id;
-   function P_Derived_Type_Def_Or_Private_Ext_Decl         return Node_Id;
+   function P_Derived_Type_Def_Or_Private_Ext_Decl
+     (Record_Name : Node_Id := Empty)                      return Node_Id;
    function P_Digits_Constraint                            return Node_Id;
    function P_Discriminant_Association                     return Node_Id;
    function P_Enumeration_Literal_Specification            return Node_Id;
@@ -477,7 +478,9 @@ package body Ch3 is
                exit;
 
             when Tok_New =>
-               Typedef_Node := P_Derived_Type_Def_Or_Private_Ext_Decl;
+               Typedef_Node := P_Derived_Type_Def_Or_Private_Ext_Decl
+                 (Make_Identifier
+                   (Sloc (Ident_Node), Chars (Ident_Node)));
 
                if Nkind (Typedef_Node) = N_Derived_Type_Definition
                  and then Present (Record_Extension_Part (Typedef_Node))
@@ -496,7 +499,8 @@ package body Ch3 is
                exit;
 
             when Tok_Record =>
-               Typedef_Node := P_Record_Definition;
+               Typedef_Node := P_Record_Definition
+                 (Make_Identifier (Sloc (Ident_Node), Chars (Ident_Node)));
 
                End_Labl := Make_Identifier (Token_Ptr, Chars (Ident_Node));
                Set_Comes_From_Source (End_Labl, False);
@@ -548,7 +552,9 @@ package body Ch3 is
                   --  TAGGED LIMITED RECORD
 
                   else
-                     Typedef_Node := P_Record_Definition;
+                     Typedef_Node := P_Record_Definition
+                       (Make_Identifier
+                         (Sloc (Ident_Node), Chars (Ident_Node)));
                      Set_Tagged_Present (Typedef_Node, True);
                      Set_Limited_Present (Typedef_Node, True);
 
@@ -571,7 +577,9 @@ package body Ch3 is
                   --  TAGGED RECORD
 
                   else
-                     Typedef_Node := P_Record_Definition;
+                     Typedef_Node := P_Record_Definition
+                       (Make_Identifier
+                         (Sloc (Ident_Node), Chars (Ident_Node)));
                      Set_Tagged_Present (Typedef_Node, True);
 
                      End_Labl :=
@@ -619,7 +627,9 @@ package body Ch3 is
                      Error_Msg_SP ("TAGGED expected");
                   end if;
 
-                  Typedef_Node := P_Record_Definition;
+                  Typedef_Node := P_Record_Definition
+                    (Make_Identifier
+                      (Sloc (Ident_Node), Chars (Ident_Node)));
                   Set_Limited_Present (Typedef_Node, True);
                   End_Labl := Make_Identifier (Token_Ptr, Chars (Ident_Node));
                   Set_Comes_From_Source (End_Labl, False);
@@ -650,7 +660,9 @@ package body Ch3 is
                elsif Token = Tok_New then
                   Error_Msg_Feature (Feature_Limited_Derived_Type, Token_Ptr);
 
-                  Typedef_Node := P_Derived_Type_Def_Or_Private_Ext_Decl;
+                  Typedef_Node := P_Derived_Type_Def_Or_Private_Ext_Decl
+                    (Make_Identifier
+                      (Sloc (Ident_Node), Chars (Ident_Node)));
                   Set_Limited_Present (Typedef_Node);
 
                   if Nkind (Typedef_Node) = N_Derived_Type_Definition
@@ -2017,7 +2029,8 @@ package body Ch3 is
 
    --  Error recovery: can raise Error_Resync;
 
-   function P_Derived_Type_Def_Or_Private_Ext_Decl return Node_Id is
+   function P_Derived_Type_Def_Or_Private_Ext_Decl
+     (Record_Name : Node_Id := Empty) return Node_Id is
       Typedef_Node     : Node_Id;
       Typedecl_Node    : Node_Id;
       Not_Null_Present : Boolean := False;
@@ -2111,7 +2124,8 @@ package body Ch3 is
 
          else
             Tagged_Seen := True;
-            Set_Record_Extension_Part (Typedef_Node, P_Record_Definition);
+            Set_Record_Extension_Part
+              (Typedef_Node, P_Record_Definition (Record_Name));
             return Typedef_Node;
          end if;
 
@@ -3515,7 +3529,8 @@ package body Ch3 is
 
    --  Error recovery: can raise Error_Resync
 
-   function P_Record_Definition return Node_Id is
+   function P_Record_Definition (Record_Name : Node_Id := Empty)
+     return Node_Id is
 
       procedure Catch_Out_Of_Order_Keywords (Keyword : String);
       --  Catch ouf-of-order keywords in a record definition
@@ -3585,10 +3600,27 @@ package body Ch3 is
 
       else
          Push_Scope_Stack;
-         Scopes (Scope.Last).Etyp := E_Record;
+
          Scopes (Scope.Last).Ecol := Start_Column;
          Scopes (Scope.Last).Sloc := Token_Ptr;
-         Scopes (Scope.Last).Labl := Error;
+
+         if Present (Record_Name) then
+            Scopes (Scope.Last).Labl := Record_Name;
+         end if;
+
+         if Is_Enabled (Feature_Record_End_Marker) then
+            Scopes (Scope.Last).Lreq := False;
+            Scopes (Scope.Last).In_Flare_Record := True;
+
+            if Opt.Flare_Pedantic then
+               Scopes (Scope.Last).Etyp := E_Name;
+            else
+               Scopes (Scope.Last).Etyp := E_Record_Or_Name;
+            end if;
+         else
+            Scopes (Scope.Last).Etyp := E_Record;
+         end if;
+
          Scopes (Scope.Last).Junk := (Token /= Tok_Record);
 
          T_Record;

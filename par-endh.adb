@@ -183,6 +183,9 @@ package body Endh is
 
       Span_Node : constant Node_Id := Scopes (Scope.Last).Node;
 
+      In_Flare_Record : constant Boolean
+         := Scopes (Scope.Last).In_Flare_Record;
+
    begin
       End_Labl_Present := False;
       End_Labl := Empty;
@@ -294,8 +297,17 @@ package body Endh is
                --  it matches the label and is followed by a semicolon.
 
                if Name_On_Separate_Line then
-                  if Token /= Tok_Semicolon or else
-                    not Same_Label (End_Labl, Scopes (Scope.Last).Labl)
+
+                  --  In case of Flare record, don't drop the ending label
+                  if Is_Enabled (Feature_Record_End_Marker)
+                     and then Scopes (Scope.Last).In_Flare_Record
+                     and then Same_Label (End_Labl, Scopes (Scope.Last).Labl)
+                     and then Aspect_Specifications_Present
+                  then
+                     null;
+
+                  elsif Token /= Tok_Semicolon or else
+                        not Same_Label (End_Labl, Scopes (Scope.Last).Labl)
                   then
                      Restore_Scan_State (Name_Scan_State);
                      End_Labl := Empty;
@@ -393,8 +405,10 @@ package body Endh is
                   if Style_Check
                     and then End_Type = E_Name
                     and then Explicit_Start_Label (Scope.Last)
-                    and then Nkind (Parent (Scopes (Scope.Last).Labl))
-                               /= N_Block_Statement
+                    and then
+                    (No (Parent (Scopes (Scope.Last).Labl))
+                     or else Nkind (Parent (Scopes (Scope.Last).Labl))
+                     /= N_Block_Statement)
                   then
                      Style.No_End_Name (Scopes (Scope.Last).Labl);
                   end if;
@@ -407,7 +421,10 @@ package body Endh is
          --  case the aspect specifications and semicolon are handled at
          --  a higher level.
 
-         if End_Type /= E_Record then
+         if End_Type /= E_Record
+            and then not (End_Type in E_Name | E_Record_Or_Name
+                          and then In_Flare_Record)
+         then
 
             --  Scan aspect specifications
 
@@ -440,7 +457,10 @@ package body Endh is
 
             --  If no aspect specifications, must have a semicolon
 
-            elsif End_Type /= E_Record then
+            elsif End_Type /= E_Record
+                  and then not (End_Type in E_Name | E_Record_Or_Name
+                                and then In_Flare_Record)
+            then
                if Token = Tok_Semicolon then
                   T_Semicolon;
 
@@ -487,10 +507,12 @@ package body Endh is
             --  Syntactically correct included the possibility of a missing
             --  semicolon. If we do have a missing semicolon, then we have
             --  already given a message, but now we scan out possible rubbish
-            --  on the same line as the END
+            --  on the same line as the END, except for nodes that are record
+            --  definitions (check for Tok_Record and E_Record_Or_Name).
 
             while not Token_Is_At_Start_Of_Line
               and then Prev_Token not in Tok_Record | Tok_Semicolon
+              and then not In_Flare_Record
               and then Token not in Tok_End | Tok_EOF
             loop
                Scan; -- past junk
@@ -714,16 +736,37 @@ package body Endh is
 
    procedure Evaluate_End_Entry (SS_Index : Nat) is
       STE : Scope_Table_Entry renames Scopes (SS_Index).all;
-
    begin
       Column_OK := (End_Column = STE.Ecol);
 
-      Token_OK  := (End_Type = STE.Etyp
-                     or else (End_Type = E_Name and then STE.Etyp >= E_Name));
+      Token_OK  := ((End_Type = E_Record
+                     and then (STE.Etyp in E_Record | E_Record_Or_Name))
+                    -- Regular "end record;"
+
+                    or else End_Type = STE.Etyp
+
+                    or else (End_Type = E_Name and then STE.Etyp >= E_Name));
+                    --  This covers both standard case and the Flare record
+                    --  ending extension.
 
       Label_OK := End_Labl_Present
                     and then (Same_Label (End_Labl, STE.Labl)
                                or else STE.Labl = Error);
+
+      --  In case a record is ended with the type name as in
+
+      --    type Foo is record
+      --     ...
+      --    end Foo;
+
+      --  Hint that this is allowed in Flare, but not in regular Ada.
+
+      if Label_OK
+         and then End_Type = E_Name
+         and then STE.Etyp = E_Record
+      then
+         Error_Msg_Feature (Feature_Record_End_Marker, End_Sloc);
+      end if;
 
       --  Special case to consider. Suppose we have the suspicious label case,
       --  e.g. a situation like:
@@ -856,11 +899,12 @@ package body Endh is
       --  In the following test we protect the call to Comes_From_Source
       --  against lines containing previously reported syntax errors.
 
-      elsif (Etyp = E_Loop          or else
-             Etyp = E_Name          or else
-             Etyp = E_Suspicious_Is or else
-             Etyp = E_Bad_Is)
-         and then Comes_From_Source (L)
+      elsif ((Etyp = E_Loop          or else
+              Etyp = E_Name          or else
+              Etyp = E_Suspicious_Is or else
+              Etyp = E_Bad_Is)
+             and then Comes_From_Source (L))
+            or else Etyp = E_Record_Or_Name
       then
          return True;
 
@@ -909,6 +953,7 @@ package body Endh is
       Wrong_End_Finish : Source_Ptr;
 
       Wrong_End_Span : Source_Span;
+      STE : Scope_Table_Entry renames Scopes (Scope.Last).all;
    begin
       --  Suppress message if this was a potentially junk entry (e.g. a record
       --  entry where no record keyword was present).
@@ -917,12 +962,22 @@ package body Endh is
          return;
       end if;
 
-      End_Type := Scopes (Scope.Last).Etyp;
-      Error_Msg_Col  := Scopes (Scope.Last).Ecol;
-      Error_Msg_Sloc := Scopes (Scope.Last).Sloc;
+      --  If there's a Labl set, consider it as the prefered way to close a
+      --  record (only allowed when using Flare, and Flare pedantic mandates
+      --  that kind of ending).
+      End_Type :=
+        (if STE.Etyp = E_Record
+            and then STE.Labl /= Error
+            and then Is_Enabled (Feature_Record_End_Marker)
+         then E_Name else STE.Etyp);
+      Error_Msg_Col  := STE.Ecol;
+      Error_Msg_Sloc := STE.Sloc;
 
-      if Explicit_Start_Label (Scope.Last) then
-         Error_Msg_Node_1 := Scopes (Scope.Last).Labl;
+      if Explicit_Start_Label (Scope.Last)
+         or else (STE.Etyp = E_Record
+                  and then STE.Labl /= Error)
+      then
+         Error_Msg_Node_1 := STE.Labl;
       else
          Error_Msg_Node_1 := Empty;
       end if;
@@ -1023,7 +1078,7 @@ package body Endh is
 
    procedure Output_End_Missing is
       End_Type : SS_End_Type;
-
+      In_Flare_Record : Boolean renames Scopes (Scope.Last).In_Flare_Record;
    begin
       --  Suppress message if this was a potentially junk entry (e.g. a record
       --  entry where no record keyword was present).
@@ -1035,7 +1090,9 @@ package body Endh is
       End_Type := Scopes (Scope.Last).Etyp;
       Error_Msg_Sloc   := Scopes (Scope.Last).Sloc;
 
-      if Explicit_Start_Label (Scope.Last) then
+      if Explicit_Start_Label (Scope.Last)
+         or else In_Flare_Record
+      then
          Error_Msg_Node_1 := Scopes (Scope.Last).Labl;
       else
          Error_Msg_Node_1 := Empty;
@@ -1066,6 +1123,14 @@ package body Endh is
          Error_Msg_BC
            ("missing `END SELECT;` for SELECT#!");
 
+      elsif End_Type = E_Record_Or_Name then
+         Error_Msg_SC
+           ("missing `END &;` (or `END RECORD;`) for RECORD#!");
+
+      elsif In_Flare_Record and then End_Type = E_Name then
+         Error_Msg_SC
+           ("missing `END &;` for RECORD#!");
+
       elsif End_Type = E_Name then
          if Error_Msg_Node_1 = Empty then
             Error_Msg_BC ("missing `END;` for BEGIN#!");
@@ -1093,6 +1158,10 @@ package body Endh is
       --  This flag is set True if we decide that the current END sequence
       --  belongs to some outer level entry in the scope stack, and thus
       --  we will NOT eat it up in matching the current expected END.
+
+      In_Record_Ending : Boolean;
+      --  This flag is set when the context is the ending of a record
+      --  definition.
 
    begin
       --  If not at END, then output END expected message
@@ -1136,10 +1205,12 @@ package body Endh is
          if (Token = Tok_EOF  or else
              Token = Tok_With or else
              Token = Tok_Separate)
-           and then End_Type >= E_Name
-           and then (not End_Labl_Present
+            and then End_Type >= E_Name
+            and then Scopes (Scope.Last).Etyp /= E_Record_Or_Name
+            and then not Scopes (Scope.Last).In_Flare_Record
+            and then (not End_Labl_Present
                       or else Same_Label (End_Labl, Scopes (1).Labl))
-           and then Scope.Last > 1
+            and then Scope.Last > 1
          then
             Restore_Scan_State (Scan_State); -- to END
             Output_End_Expected (Ins => True);
@@ -1151,6 +1222,11 @@ package body Endh is
          --  Otherwise we go through the normal END evaluation procedure
 
          Evaluate_End_Entry (Scope.Last);
+
+         In_Record_Ending :=
+           Scopes (Scope.Last).Etyp = E_Record
+             or else (Scopes (Scope.Last).Etyp in E_Name | E_Record_Or_Name
+                       and then Scopes (Scope.Last).In_Flare_Record);
 
          --  If top entry in stack is syntactically correct, then we have
          --  scanned it out and everything is fine. This is the required
@@ -1169,7 +1245,7 @@ package body Endh is
                --  A special case, for END RECORD, we are also allowed to
                --  line up with the TYPE keyword opening the declaration.
 
-                 and then (Scopes (Scope.Last).Etyp /= E_Record
+                 and then (not In_Record_Ending
                             or else Get_Column_Number (End_Sloc) /=
                                     Get_Column_Number (Type_Token_Location))
                then

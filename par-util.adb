@@ -774,6 +774,9 @@ package body Util is
 
       Scopes (Scope.Last).Junk := False;
       Scopes (Scope.Last).Node := Empty;
+      Scopes (Scope.Last).Lreq := False;
+      Scopes (Scope.Last).Labl := Error;
+      Scopes (Scope.Last).In_Flare_Record := False;
 
       if Debug_Flag_P then
          Error_Msg_Uint_1 := UI_From_Int (Scope.Last);
