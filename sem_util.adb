@@ -21816,9 +21816,7 @@ package body Sem_Util is
       Expr := N;
       Par  := Parent (Expr);
 
-      while Present (Par)
-        and then Nkind (Par) /= N_Pragma_Argument_Association
-      loop
+      while Present (Par) loop
          if Comes_From_Source (Par)
            and then
              Immediate_Context_Implies_Is_Potentially_Unevaluated (Expr)
@@ -21852,6 +21850,10 @@ package body Sem_Util is
          Expr := Par;
          Par  := Parent (Par);
       end loop;
+
+      --  This should not happen, except for illegal code
+
+      Check_Error_Detected;
 
       return False;
    end Is_Potentially_Unevaluated;
