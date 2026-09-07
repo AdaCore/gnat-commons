@@ -129,7 +129,8 @@ package Language_Features is
       --  mode, both of which have to keep accepting Ada, and rejected in a
       --  pedantic Flare unit whatever switches are in effect.
 
-      Feature_No_Dynamic_Accessibility_Checks);
+      Feature_No_Dynamic_Accessibility_Checks,
+      Feature_Short_Circuit_Control_Form);
 
    type Feature_Descriptor is record
       Name : String_Ptr_Const;
@@ -436,6 +437,29 @@ package Language_Features is
       Feature_No_Dynamic_Accessibility_Checks =>
         (Name                       =>
            new String'("restriction ""No_Dynamic_Accessibility_Checks"""),
+         Ada_Since                  => Ada_83,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => True),
+
+      --  Pedantic Flare gives the predefined boolean operators short-circuit
+      --  semantics, so the short-circuit control forms of Ada have no place
+      --  there: what they express is what the operators already mean. The
+      --  forms need no switch, hence Ada 83, and no switch takes them back in
+      --  a pedantic unit either.
+      --
+      --  Note that the semantics of the operators themselves is not a feature
+      --  of this registry. A feature has to name the earliest Ada version
+      --  offering it, and the GNAT extension levels are the top of that
+      --  scale, so any entry here would report the feature enabled by -gnatX,
+      --  and one that is part of Flare would report it enabled in Flare
+      --  extensions mode as well; neither of those may change the meaning of
+      --  an operator. The semantics is selected by Opt.Short_Circuit_And_Or
+      --  instead, which Lib.Set_Flare_Mode_From_Pragma sets for a pedantic
+      --  unit.
+
+      Feature_Short_Circuit_Control_Form =>
+        (Name                       =>
+           new String'("short-circuit control form"),
          Ada_Since                  => Ada_83,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => True));

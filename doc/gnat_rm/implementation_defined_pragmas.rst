@@ -6047,6 +6047,11 @@ a unit as well. A unit in Flare extensions mode
 generally; it may use this pragma to select the short-circuit semantics
 explicitly.
 
+Consequently a pedantic Flare unit also rejects the short-circuit control
+forms AND THEN and OR ELSE. What they express is what the predefined
+operators already mean there, so the forms are redundant and are not part of
+the language; no switch restores them.
+
 Note that this pragma has no effect on other logical operators --
 predefined operators of modular types, array-of-boolean types and types
 derived from Standard.Boolean, nor user-defined operators.

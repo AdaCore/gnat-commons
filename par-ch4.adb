@@ -94,7 +94,8 @@ package body Ch4 is
    function P_Declare_Expression                    return Node_Id;
 
    function P_Binary_Adding_Operator                return Node_Kind;
-   function P_Logical_Operator                      return Node_Kind;
+   function P_Logical_Operator
+     (Report_Errors : Boolean := True) return Node_Kind;
    function P_Multiplying_Operator                  return Node_Kind;
    function P_Relational_Operator                   return Node_Kind;
    function P_Unary_Adding_Operator                 return Node_Kind;
@@ -2111,7 +2112,7 @@ package body Ch4 is
                   --  with the select alternatives case.
 
                   if Token in Tok_And | Tok_Or then
-                     Logop := P_Logical_Operator;
+                     Logop := P_Logical_Operator (Report_Errors => False);
                      Restore_Scan_State (Scan_State); -- to comma/semicolon
 
                      if Logop in N_And_Then | N_Or_Else then
@@ -3400,9 +3401,43 @@ package body Ch4 is
    --  The caller has checked that the first token is a legitimate logical
    --  operator token (i.e. is either XOR, AND, OR).
 
+   --  Report_Errors is False for a lookahead behind a saved scan state, where
+   --  the operator is scanned only to settle the shape of an error recovery
+   --  and the scan state is restored afterwards. Such a lookahead never
+   --  consumes the operator: whatever it recognizes is scanned again by a
+   --  call that does report, so reporting here would only duplicate that
+   --  call's diagnostic.
+
    --  Error recovery: cannot raise Error_Resync
 
-   function P_Logical_Operator return Node_Kind is
+   function P_Logical_Operator
+     (Report_Errors : Boolean := True) return Node_Kind
+   is
+      Op_Ptr : constant Source_Ptr := Token_Ptr;
+      --  Location of the AND or OR token, which is where a short-circuit
+      --  control form is flagged: the form is the operator together with the
+      --  THEN or ELSE that follows it.
+
+      procedure Check_Short_Circuit_Control_Form;
+      --  Reject the control form in a language mode that does not offer it,
+      --  namely pedantic Flare, where the predefined boolean operators short
+      --  circuit and the control forms are therefore redundant. Silent when
+      --  Report_Errors is False, see above.
+
+      --------------------------------------
+      -- Check_Short_Circuit_Control_Form --
+      --------------------------------------
+
+      procedure Check_Short_Circuit_Control_Form is
+      begin
+         if Report_Errors then
+            Error_Msg_GNAT_Extension
+              (Feature_Short_Circuit_Control_Form, Op_Ptr);
+         end if;
+      end Check_Short_Circuit_Control_Form;
+
+   --  Start of processing for P_Logical_Operator
+
    begin
       if Token = Tok_And then
          if Style_Check then
@@ -3412,6 +3447,7 @@ package body Ch4 is
          Scan; -- past AND
 
          if Token = Tok_Then then
+            Check_Short_Circuit_Control_Form;
             Scan; -- past THEN
             return N_And_Then;
          else
@@ -3426,6 +3462,7 @@ package body Ch4 is
          Scan; -- past OR
 
          if Token = Tok_Else then
+            Check_Short_Circuit_Control_Form;
             Scan; -- past ELSE
             return N_Or_Else;
          else
