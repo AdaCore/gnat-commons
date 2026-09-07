@@ -32,6 +32,7 @@ with Elists;         use Elists;
 with Errid;          use Errid;
 with Errout;         use Errout;
 with Exp_Util;       use Exp_Util;
+with Ghost;
 with Itypes;         use Itypes;
 with Language_Features; use Language_Features;
 with Lib;            use Lib;
@@ -5709,7 +5710,9 @@ package body Sem_Ch4 is
                Set_Etype (Sel, Etype (Comp));
 
                if Ekind (Comp) = E_Discriminant then
-                  if Is_Unchecked_Union (Base_Type (Prefix_Type)) then
+                  if Is_Unchecked_Union (Base_Type (Prefix_Type))
+                    and then not Ghost.In_Non_Exec_Context (N)
+                  then
                      Error_Msg_N
                        ("cannot reference discriminant of unchecked union",
                         Sel);
