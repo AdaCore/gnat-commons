@@ -5677,7 +5677,6 @@ package body Sem_Attr is
          --  within a potentially unevaluated expression.
 
          if Is_Entity_Name (P)
-           or else Nkind (Parent (P)) = N_Object_Renaming_Declaration
            or else Statically_Names_Object (P)
          then
             null;
