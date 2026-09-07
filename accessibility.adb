@@ -790,6 +790,7 @@ package body Accessibility is
 
             elsif Attribute_Name (E)
                     in Name_Old        |
+                       Name_At         |
                        Name_Loop_Entry |
                        Name_Loop_Index |
                        Name_Result     |
