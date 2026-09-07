@@ -3122,6 +3122,13 @@ package body Sem_Ch8 is
 
       if Nkind (Nam) = N_Attribute_Reference then
 
+         --  Using a constructor as a function value is unimplemented
+
+         if Attribute_Name (Nam) = Name_Make then
+            Error_Msg_N ("constructor cannot be used as a function", Nam);
+            return;
+         end if;
+
          --  In the case of an abstract formal subprogram association, rewrite
          --  an actual given by a stream or Put_Image attribute as the name of
          --  the corresponding stream or Put_Image primitive of the type.

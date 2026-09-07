@@ -5648,7 +5648,15 @@ package body Sem_Ch6 is
                   Error_Msg_N
                     ("& is required to be a primitive operation", Designator);
 
-               --  Constructors are available only for tagged types
+               --  Constructors are not implemented for untagged types
+
+               --  A private type is passed over here: its partial view is
+               --  untagged whatever the full view turns out to be, so this
+               --  test would reject a perfectly good tagged completion. It
+               --  is made instead in Process_Full_View, once the full view
+               --  is known. A generic formal private type is NOT passed
+               --  over: it never gets a full view, so deferring would let
+               --  it through unchecked.
 
                elsif not Is_Tagged_Type (Prefix_E)
                  and then (not Is_Private_Type (Prefix_E)
@@ -5658,9 +5666,51 @@ package body Sem_Ch6 is
                     ("constructors can only be specified for tagged types",
                      Designator);
 
+               --  Constructors are not implemented for discriminated types
+
+               --  A full view may introduce discriminants only when the
+               --  partial view leaves them unknown, "(<>)"; a partial view
+               --  that declares none cannot gain any, so it needs no later
+               --  test. The unknown case is deferred to Process_Full_View,
+               --  except for a generic formal type, which never gets a full
+               --  view.
+
+               elsif Has_Discriminants (Prefix_E)
+                 or else (Has_Unknown_Discriminants (Prefix_E)
+                            and then Is_Generic_Type (Prefix_E))
+               then
+                  Error_Msg_N
+                    ("constructors cannot be specified for discriminated "
+                     & "types", Designator);
+
                else
                   Set_Needs_Construction (Base_Type (Prefix_E));
                   Set_Is_Constructor (Designator);
+
+                  --  A predicate on a subtype of this type is rejected where
+                  --  the predicate aspect is analyzed, but only if the type
+                  --  needs construction by then. A subtype declared before
+                  --  this constructor would have been passed over, so look
+                  --  for one now.
+
+                  declare
+                     Subt : Entity_Id := First_Entity (Scope (Prefix_E));
+
+                  begin
+                     while Present (Subt) loop
+                        if Is_Type (Subt)
+                          and then Subt /= Base_Type (Subt)
+                          and then Base_Type (Subt) = Base_Type (Prefix_E)
+                          and then Has_Predicates (Subt)
+                        then
+                           Error_Msg_NE
+                             ("& cannot have a predicate, since its type "
+                              & "has a constructor", Subt, Subt);
+                        end if;
+
+                        Next_Entity (Subt);
+                     end loop;
+                  end;
                end if;
 
             when Name_Destructor  =>

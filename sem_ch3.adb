@@ -22584,17 +22584,41 @@ package body Sem_Ch3 is
          Set_Needs_Construction (Base_Type (Full_T));
       end if;
 
-      --  A constructor declared for the partial view could not be checked
-      --  against the tagged-only rule when it was analyzed, because a
-      --  partial view is untagged whatever its completion turns out to be.
-      --  Now that the full view is known, make that check here. See the
-      --  matching test in Analyze_Subprogram_Specification (sem_ch6.adb),
-      --  which handles every type whose completion is already visible.
+      --  Reject unimplemented constructor features
 
-      if Needs_Construction (Priv_T) and then not Is_Tagged_Type (Full_T) then
-         Error_Msg_NE
-           ("full view of & must be tagged, since it has a constructor",
-            Full_T, Priv_T);
+      if Needs_Construction (Priv_T) then
+
+         --  Constructors in untagged types. A constructor declared for the
+         --  partial view could not be checked against the tagged-only rule
+         --  when it was analyzed, because a partial view is untagged whatever
+         --  its completion turns out to be. Now that the full view is known,
+         --  make that check here. See the matching test in subprogram
+         --  Analyze_Subprogram_Specification (sem_ch6.adb), which handles
+         --  every type whose completion is already visible.
+
+         if not Is_Tagged_Type (Full_T) then
+            Error_Msg_NE
+              ("full view of & must be tagged, since it has a constructor",
+               Full_T, Priv_T);
+         end if;
+
+         --  Constructors in types with discriminants. Likewise, but only when
+         --  the partial view left them unknown: that is the sole case in which
+         --  the full view may introduce them, so it is the only one deferred
+         --  by Analyze_Subprogram_Specification.
+
+         if Has_Unknown_Discriminants (Priv_T)
+           and then Has_Discriminants (Full_T)
+         then
+            Error_Msg_NE
+              ("full view of & cannot have discriminants, since it has a "
+               & "constructor", Full_T, Priv_T);
+         end if;
+
+         --  Predicates are not checked here: the aspect on a full view has
+         --  not been analyzed by this point, so Has_Predicates is not yet
+         --  reliable. That case is diagnosed at freeze time instead, in
+         --  Freeze_Record_Type (freeze.adb).
       end if;
 
       --  Propagate predicates to full type, and predicate function if already

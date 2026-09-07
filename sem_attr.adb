@@ -5913,6 +5913,29 @@ package body Sem_Attr is
          Check_Type;
          Set_Etype (N, Etype (P));
 
+         --  Using a constructor as a function value is not implemented.
+
+         --  Here we cover only the prefix of 'Access; the other two ways
+         --  to name one are caught where they are analyzed, in
+         --  Instantiate_Formal_Subprogram (sem_ch12.adb) for a generic actual
+         --  and in Analyze_Subprogram_Renaming (sem_ch8.adb) for a renaming.
+
+         declare
+            Par_N : constant Node_Id := Parent (N);
+
+         begin
+            if Nkind (Par_N) = N_Attribute_Reference
+              and then Prefix (Par_N) = N
+              and then Attribute_Name (Par_N) in Name_Access
+                                               | Name_Unchecked_Access
+                                               | Name_Unrestricted_Access
+            then
+               Error_Msg_N ("constructor cannot be used as a function", N);
+               Set_Etype (N, Any_Type);
+               return;
+            end if;
+         end;
+
          --  Default parameterless constructor call
 
          if No (Exprs) then

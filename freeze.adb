@@ -6172,6 +6172,16 @@ package body Freeze is
             Warn_If_Implicitly_Inherited_Aspects (Rec);
          end if;
 
+         --  Constructors are not implemented for types with predicates
+
+         if Needs_Construction (Base_Type (Rec))
+           and then Has_Predicates (Rec)
+         then
+            Error_Msg_NE
+              ("& cannot have a predicate, since it has a constructor",
+               Rec, Rec);
+         end if;
+
          --  For by-constructor types, check if at least one constructor will
          --  be available to initialize objects of this type.
 

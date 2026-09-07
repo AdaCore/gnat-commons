@@ -4400,6 +4400,22 @@ package body Sem_Ch13 is
 
             Set_Has_Predicates (E);
 
+            --  Constructors are not implemented for types with predicates
+            --
+            --  A predicate on a SUBTYPE is caught here rather than at freeze
+            --  time: the subtype is not frozen in its own right, so the test
+            --  in Freeze_Record_Type never sees it. Base types are left to
+            --  that test, which is why this is confined to subtypes -- the
+            --  two sites cannot then report the same entity.
+
+            if E /= Base_Type (E)
+              and then Needs_Construction (Base_Type (E))
+            then
+               Error_Msg_NE
+                 ("& cannot have a predicate, since its type has a "
+                  & "constructor", N, E);
+            end if;
+
             if A_Id = Aspect_Dynamic_Predicate then
                Set_Has_Dynamic_Predicate_Aspect (E);
 

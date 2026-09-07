@@ -13125,6 +13125,17 @@ package body Sem_Ch12 is
          Act_E : Entity_Id;
 
       begin
+         --  Using a constructor as a function value is not implemented.
+         --  See the matching tests in Analyze_Attribute (sem_attr.adb)
+         --  and Analyze_Subprogram_Renaming (sem_ch8.adb).
+
+         if Nkind (Act) = N_Attribute_Reference
+           and then Attribute_Name (Act) = Name_Make
+         then
+            Error_Msg_N ("constructor cannot be used as a function", Act);
+            Abandon_Instantiation (Instantiation_Node);
+         end if;
+
          if Is_Entity_Name (Act) then
             Act_E := Entity (Act);
 
