@@ -1908,6 +1908,107 @@ package body Ghost is
                      (Defining_Entity (Ultimate_Original_Node (Unit (N))));
    end Is_Ignored_Ghost_Unit;
 
+   ---------------------------------
+   -- Is_Non_Exec_Assertion_Level --
+   ---------------------------------
+
+   function Is_Non_Exec_Assertion_Level (Level : Entity_Id) return Boolean
+   is (Is_Same_Or_Depends_On_Level (Level, Standard_Level_Static));
+
+   -------------------------
+   -- In_Non_Exec_Context --
+   -------------------------
+
+   function In_Non_Exec_Context (N : Node_Id) return Boolean is
+      function Is_Non_Exec_Entity (E : Entity_Id) return Boolean;
+      --  Returns True iff E is a non-executable ghost entity
+
+      ------------------------
+      -- Is_Non_Exec_Entity --
+      ------------------------
+
+      function Is_Non_Exec_Entity (E : Entity_Id) return Boolean is
+      begin
+         return Is_Ghost_Entity (E)
+           and then Is_Non_Exec_Assertion_Level (Ghost_Assertion_Level (E));
+      end Is_Non_Exec_Entity;
+
+      Context : Node_Id;
+
+   --  Start of processing for Is_Non_Exec_Context
+
+   begin
+      Context := N;
+      while Present (Context) loop
+
+         --  Non-executable pragma
+
+         if Nkind (Context) = N_Pragma then
+            if Get_Pragma_Id (Pragma_Name (Context))
+                 in Pragma_Always_Terminates
+                  | Pragma_Program_Exit
+                  | Pragma_Subprogram_Variant
+               or else
+               (Assertion_Expression_Pragma
+                  (Get_Pragma_Id (Pragma_Name (Context)))
+                and then
+                  Is_Non_Exec_Assertion_Level
+                    (Pragma_Ghost_Assertion_Level (Context)))
+            then
+               return True;
+            end if;
+
+         --  Assignment to non-executable object
+
+         elsif Nkind (Context) = N_Assignment_Statement then
+            if Is_Non_Exec_Entity (Get_Enclosing_Ghost_Entity (Name (Context)))
+            then
+               return True;
+            end if;
+
+         --  Declaration of non-executable object
+
+         elsif Nkind (Context) = N_Object_Declaration then
+            if Is_Non_Exec_Entity (Defining_Identifier (Context)) then
+               return True;
+            end if;
+
+         --  Call to non-executable subprogram
+
+         elsif Nkind (Context) in N_Subprogram_Call then
+            if Is_Non_Exec_Entity (Get_Called_Entity (Context)) then
+               return True;
+            end if;
+
+         --  Inlined call to non-executable procedure
+
+         elsif Nkind (Context) = N_Block_Statement then
+            if Nkind (Original_Node (Context)) = N_Procedure_Call_Statement
+               and then
+               Is_Non_Exec_Entity
+                 (Get_Called_Entity (Original_Node (Context)))
+            then
+               return True;
+            end if;
+
+         --  Prevent the search from going too far
+
+         elsif Is_Body_Or_Package_Declaration (Context) then
+            return False;
+         end if;
+
+         --  Otherwise, keep climbing
+
+         Context := Parent (Context);
+      end loop;
+
+      --  This should not happen, except for illegal code
+
+      Check_Error_Detected;
+
+      return False;
+   end In_Non_Exec_Context;
+
    -------------------------
    -- Is_Subject_To_Ghost --
    -------------------------

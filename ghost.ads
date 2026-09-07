@@ -160,6 +160,14 @@ package Ghost is
    --  Determine whether compilation unit N is subject to pragma Ghost with
    --  policy Ignore.
 
+   function Is_Non_Exec_Assertion_Level (Level : Entity_Id) return Boolean;
+   --  Return true on an assertion level that cannot be enabled at runtime
+
+   function In_Non_Exec_Context (N : Node_Id) return Boolean;
+   --  Return True if N is in a ghost context that cannot be enabled at
+   --  runtime. This function does not check whether the enclosing unit itself
+   --  is non-executable.
+
    procedure Lock;
    --  Lock internal tables before calling backend
 
