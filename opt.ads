@@ -1928,6 +1928,13 @@ package Opt is
    Prefix_Exception_Messages_Config : Boolean;
    --  The setting of Prefix_Exception_Messages from configuration pragmas
 
+   Short_Circuit_And_Or_Config : Boolean;
+   --  GNAT
+   --  The setting of Short_Circuit_And_Or from configuration pragmas. It is
+   --  used to set the initial value of Short_Circuit_And_Or at the start of
+   --  each compilation unit, except that it is always set False for internal
+   --  units, which are compiled with the standard Boolean semantics.
+
    SPARK_Mode_Config : SPARK_Mode_Type := None;
    --  GNAT
    --  The setting of SPARK_Mode from configuration pragmas
@@ -2097,6 +2104,7 @@ private
       Optimize_Alignment_Local       : Boolean;
       Persistent_BSS_Mode            : Boolean;
       Prefix_Exception_Messages      : Boolean;
+      Short_Circuit_And_Or           : Boolean;
       SPARK_Mode                     : SPARK_Mode_Type;
       SPARK_Mode_Pragma              : Node_Id;
       Uneval_Old                     : Character;

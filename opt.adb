@@ -72,6 +72,7 @@ package body Opt is
       Optimize_Alignment_Config             := Optimize_Alignment;
       Persistent_BSS_Mode_Config            := Persistent_BSS_Mode;
       Prefix_Exception_Messages_Config      := Prefix_Exception_Messages;
+      Short_Circuit_And_Or_Config           := Short_Circuit_And_Or;
       SPARK_Mode_Config                     := SPARK_Mode;
       SPARK_Mode_Pragma_Config              := SPARK_Mode_Pragma;
       Uneval_Old_Config                     := Uneval_Old;
@@ -115,6 +116,7 @@ package body Opt is
       Optimize_Alignment_Local       := Save.Optimize_Alignment_Local;
       Persistent_BSS_Mode            := Save.Persistent_BSS_Mode;
       Prefix_Exception_Messages      := Save.Prefix_Exception_Messages;
+      Short_Circuit_And_Or           := Save.Short_Circuit_And_Or;
       SPARK_Mode                     := Save.SPARK_Mode;
       SPARK_Mode_Pragma              := Save.SPARK_Mode_Pragma;
       Uneval_Old                     := Save.Uneval_Old;
@@ -153,6 +155,7 @@ package body Opt is
          Optimize_Alignment_Local       => Optimize_Alignment_Local,
          Persistent_BSS_Mode            => Persistent_BSS_Mode,
          Prefix_Exception_Messages      => Prefix_Exception_Messages,
+         Short_Circuit_And_Or           => Short_Circuit_And_Or,
          SPARK_Mode                     => SPARK_Mode,
          SPARK_Mode_Pragma              => SPARK_Mode_Pragma,
          Uneval_Old                     => Uneval_Old,
@@ -192,6 +195,7 @@ package body Opt is
          Optimize_Alignment_Local    := True;
          Persistent_BSS_Mode         := False;
          Prefix_Exception_Messages   := True;
+         Short_Circuit_And_Or        := False;
          Uneval_Old                  := 'E';
          Use_VADS_Size               := False;
 
@@ -249,6 +253,7 @@ package body Opt is
          Optimize_Alignment_Local    := False;
          Persistent_BSS_Mode         := Persistent_BSS_Mode_Config;
          Prefix_Exception_Messages   := Prefix_Exception_Messages_Config;
+         Short_Circuit_And_Or        := Short_Circuit_And_Or_Config;
          SPARK_Mode                  := SPARK_Mode_Config;
          SPARK_Mode_Pragma           := SPARK_Mode_Pragma_Config;
          Uneval_Old                  := Uneval_Old_Config;

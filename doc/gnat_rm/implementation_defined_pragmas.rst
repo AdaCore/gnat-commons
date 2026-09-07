@@ -6018,6 +6018,13 @@ if the left-hand side determines the result. This may be useful in the
 context of certification protocols requiring the use of short-circuited
 logical operators.
 
+Like other configuration pragmas, it governs the compilation unit it
+precedes, and only that unit. In particular a unit that does not carry the
+pragma keeps the standard semantics even when it depends on a unit that
+does, and the specification and the body of a library unit are separate
+compilation units in this respect: writing the pragma on the specification
+alone leaves the operators of the body with the standard semantics.
+
 There is no requirement that all units in a partition use this option.
 However, mixing of short-circuit and non-short-circuit semantics can be
 confusing. Therefore, the recommended use is to put the pragma in a
