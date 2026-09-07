@@ -4268,9 +4268,8 @@ package body Sem_Ch8 is
            (Actual_Subp_Name => Nam, Formal_Subp => Formal_Spec);
       end if;
 
-      --  If pragma Short_Circuit_And_Or is specified, then we give an error
-      --  for renaming an operator that is made short circuit.
-      --  For example, this is illegal:
+      --  Where the predefined Boolean AND and OR short circuit, we give an
+      --  error for renaming one of them. For example, this is illegal:
       --
       --      function My_And (X, Y: Boolean) return Boolean renames "and";
       --
@@ -4278,27 +4277,65 @@ package body Sem_Ch8 is
       --  the semantics are confusing (sometimes short circuit, and sometimes
       --  not, for calls to My_And). If we ever relax this rule, we will need
       --  to clean up that run-time semantics.
+      --
+      --  Note that the rule is stated in terms of the operators short
+      --  circuiting rather than of the pragma that selects it, since a
+      --  pedantic Flare unit gives them short-circuit semantics as well. Only
+      --  the wording of the message distinguishes the two, so that a unit
+      --  that never wrote the pragma is not told about it. The Flare rule is
+      --  more restrictive than the language calls for: rfc-shortcircuit
+      --  makes both forms legal and prescribes their semantics, which is left
+      --  for later.
 
-      if Short_Circuit_And_Or
+      if Boolean_Operators_Short_Circuit
         and then Chars (Old_S) in Name_Op_And | Name_Op_Or
         and then In_Extended_Main_Source_Unit (N)
         and then Etype (Old_S) = Standard_Boolean
         and then Is_Intrinsic_Subprogram (Old_S)
       then
-         if Comes_From_Source (N) then
-            Error_Msg_N
-              ("pragma Short_Circuit_And_Or disallows renaming of " &
-               "operator", N);
+         --  Two forms reach here: a renaming written in the source, and the
+         --  renaming that an instantiation with My_And => "and" creates.
+         --  There is no third one.
 
-         --  Same error in case of an instantiation with My_And => "and"
+         if not Comes_From_Source (N)
+           and then No (Corresponding_Formal_Spec (N))
+         then
+            raise Program_Error;
+         end if;
 
-         elsif Present (Corresponding_Formal_Spec (N)) then
+         --  In a pedantic Flare unit the operators short circuit because of
+         --  the mode, so name the mode rather than the pragma, which the unit
+         --  need not have written, and point at the Flare pragma that put the
+         --  unit in that mode.
+
+         if In_Pedantic_Flare_Unit then
+            if Comes_From_Source (N) then
+               Error_Msg_N
+                 ("renaming of a predefined Boolean operator is not " &
+                  "allowed in a pedantic Flare unit", N);
+            else
+               Error_Msg_N
+                 ("a predefined Boolean operator may not be passed as a " &
+                  "generic actual in a pedantic Flare unit", N);
+            end if;
+
+            if Present (Flare_Version_Pragma) then
+               Error_Msg_Sloc := Sloc (Flare_Version_Pragma);
+               Error_Msg_N ("\unit is in pedantic Flare mode#", N);
+            end if;
+
+         --  Otherwise pragma Short_Circuit_And_Or is what selected the
+         --  short-circuit semantics, and the message names it.
+
+         elsif Comes_From_Source (N) then
             Error_Msg_N
-              ("pragma Short_Circuit_And_Or disallows passing of " &
-               "operator as a generic actual", N);
+              ("pragma Short_Circuit_And_Or disallows renaming of operator",
+               N);
 
          else
-            raise Program_Error;
+            Error_Msg_N
+              ("pragma Short_Circuit_And_Or disallows passing of operator " &
+               "as a generic actual", N);
          end if;
       end if;
    end Analyze_Subprogram_Renaming;

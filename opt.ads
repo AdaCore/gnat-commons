@@ -149,9 +149,18 @@ package Opt is
    --  GNAT
    --  True if the unit being compiled is in pedantic Flare mode (pragma
    --  Flare), as opposed to extensions mode (pragma Flare_Extensions).
-   --  Meaningful only when Flare_Version /= No_Flare. For now this is only
-   --  recorded: the restriction of pedantic units to the Flare subset of
-   --  Ada is not yet enforced, so both modes behave additively.
+   --  Meaningful only when Flare_Version /= No_Flare, which is why
+   --  In_Pedantic_Flare_Unit below is the predicate to test rather than this
+   --  flag alone.
+
+   function In_Pedantic_Flare_Unit return Boolean is
+     (Flare_Version /= No_Flare and then Flare_Pedantic);
+   --  True if the unit being compiled is in pedantic Flare mode. Pedantic
+   --  Flare is a subset language, so this is what the places that reject a
+   --  capability of Ada it does not have must test. The corresponding
+   --  question about an already analyzed unit is answered by Lib.Flare_Version
+   --  and Lib.Flare_Pedantic, since by the time another unit is being
+   --  compiled these switches describe that other unit.
 
    Flare_Version_Pragma : Node_Id := Empty;
    --  GNAT
@@ -1443,6 +1452,28 @@ package Opt is
    Short_Circuit_And_Or : Boolean := False;
    --  GNAT
    --  Set True if a pragma Short_Circuit_And_Or applies to the current unit.
+   --  This says only that the pragma was given; it is not the predicate to
+   --  test to find out whether the operators short circuit, since pedantic
+   --  Flare gives them those semantics without the pragma. Use
+   --  Boolean_Operators_Short_Circuit below for that.
+
+   function Boolean_Operators_Short_Circuit return Boolean is
+     (Short_Circuit_And_Or or else In_Pedantic_Flare_Unit);
+   --  True if the predefined AND and OR operators of Standard.Boolean short
+   --  circuit in the unit being compiled, either because a pragma
+   --  Short_Circuit_And_Or applies to it or because it is in pedantic Flare
+   --  mode. Flare extensions mode is excluded: it adds only capabilities that
+   --  Ada code can be compiled with unchanged, and this one changes the
+   --  meaning of an existing operator.
+   --
+   --  The Flare half of the answer is deliberately derived here rather than
+   --  stored in Short_Circuit_And_Or when the Flare pragma is seen. A stored
+   --  value would have to be taken back again when a unit overrides a Flare
+   --  pragma given in a configuration pragma file with a Flare_Extensions
+   --  pragma of its own, since the switch is captured for that file and
+   --  restored for the unit before the unit's own pragma is seen; and taking
+   --  it back would have to leave an explicit pragma Short_Circuit_And_Or
+   --  standing. Deriving the answer removes the question.
 
    type SPARK_Mode_Type is (None, Off, On);
    --  Possible legal modes that can be set by aspect/pragma SPARK_Mode, as

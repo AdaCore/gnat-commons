@@ -6038,6 +6038,15 @@ them to generic formal functions; this corresponds to the fact that
 AND THEN and OR ELSE cannot be renamed nor passed as generic formal
 functions.
 
+A unit compiled in pedantic Flare mode, that is, a unit carrying a
+``pragma Flare``, has these semantics without the pragma: Flare gives the
+predefined Boolean operators short-circuit semantics. The restrictions on
+renaming the operators and on passing them as generic actuals apply to such
+a unit as well. A unit in Flare extensions mode
+(``pragma Flare_Extensions``) keeps the Ada semantics, as it keeps Ada
+generally; it may use this pragma to select the short-circuit semantics
+explicitly.
+
 Note that this pragma has no effect on other logical operators --
 predefined operators of modular types, array-of-boolean types and types
 derived from Standard.Boolean, nor user-defined operators.
