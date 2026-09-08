@@ -1670,7 +1670,7 @@ package body Sem_Attr is
             Check_Image_Type (Etype (P));
 
             if Attr_Id /= Attribute_Img then
-               Error_Msg_Ada_2012_Feature ("|Object''Image", Sloc (P));
+               Error_Msg_Feature (Feature_Object_Image, Sloc (P));
             end if;
          else
             Check_E1;

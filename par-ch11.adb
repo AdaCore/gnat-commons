@@ -197,7 +197,7 @@ package body Ch11 is
       Raise_Node : Node_Id;
 
    begin
-      Error_Msg_Ada_2012_Feature ("raise expression", Token_Ptr);
+      Error_Msg_Feature (Feature_Raise_Expression, Token_Ptr);
       Raise_Node := New_Node (N_Raise_Expression, Token_Ptr);
       Scan; -- past RAISE
 

@@ -162,7 +162,7 @@ package body Ch8 is
 
    begin
       if Token = Tok_All then
-         Error_Msg_Ada_2012_Feature ("|`USE ALL TYPE`", Token_Ptr);
+         Error_Msg_Feature (Feature_Use_All_Type, Token_Ptr);
          All_Present := True;
          Scan; --  Past ALL
 

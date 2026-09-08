@@ -1796,7 +1796,7 @@ package body Ch5 is
       --  during analysis of the loop parameter specification.
 
       if Token in Tok_Of | Tok_Colon then
-         Error_Msg_Ada_2012_Feature ("iterator", Token_Ptr);
+         Error_Msg_Feature (Feature_Iterator, Token_Ptr);
          return P_Iterator_Specification (ID_Node);
       end if;
 

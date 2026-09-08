@@ -519,8 +519,7 @@ package body Ch12 is
 
          Scan; -- past semicolon
 
-         Error_Msg_Ada_2012_Feature
-           ("formal incomplete type", Sloc (Decl_Node));
+         Error_Msg_Feature (Feature_Formal_Incomplete_Type, Sloc (Decl_Node));
 
          Set_Formal_Type_Definition
            (Decl_Node,
@@ -534,8 +533,7 @@ package body Ch12 is
       Def_Node := P_Formal_Type_Definition;
 
       if Nkind (Def_Node) = N_Formal_Incomplete_Type_Definition then
-         Error_Msg_Ada_2012_Feature
-           ("formal incomplete type", Sloc (Decl_Node));
+         Error_Msg_Feature (Feature_Formal_Incomplete_Type, Sloc (Decl_Node));
       end if;
 
       if Def_Node /= Error then

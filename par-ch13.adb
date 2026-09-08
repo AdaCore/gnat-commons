@@ -180,7 +180,7 @@ package body Ch13 is
 
             if Result then
                Restore_Scan_State (Scan_State);
-               Error_Msg_Ada_2012_Feature ("|aspect specification", Token_Ptr);
+               Error_Msg_Feature (Feature_Aspect_Specification, Token_Ptr);
                return True;
             end if;
          end if;

@@ -116,6 +116,23 @@ package Language_Features is
       Feature_Synchronized_Derived_Type,
       Feature_Task_Interface,
 
+      --  Ada 2012
+
+      Feature_Aliased_Parameter,
+      Feature_Aspect_Specification,
+      Feature_Case_Expression,
+      Feature_Container_Iterator,
+      Feature_Expression_Function,
+      Feature_Formal_Incomplete_Type,
+      Feature_If_Expression,
+      Feature_Iterator,
+      Feature_Object_Image,
+      Feature_Quantified_Expression,
+      Feature_Raise_Expression,
+      Feature_Set_Notation,
+      Feature_Subpool_Specification,
+      Feature_Use_All_Type,
+
       --  Features of the Flare language. Each of these appears in the list of
       --  features of Flare 0.1 given by the Flare RFC.
 
@@ -364,6 +381,92 @@ package Language_Features is
       Feature_Task_Interface =>
         (Name                       => new String'("task interface"),
          Ada_Since                  => Ada_2005,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      --  Features of Ada 2012
+
+      Feature_Aliased_Parameter =>
+        (Name                       => new String'("ALIASED parameter"),
+         Ada_Since                  => Ada_2012,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Aspect_Specification =>
+        (Name                       => new String'("|aspect specification"),
+         Ada_Since                  => Ada_2012,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Case_Expression =>
+        (Name                       => new String'("|case expression"),
+         Ada_Since                  => Ada_2012,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Container_Iterator =>
+        (Name                       => new String'("container iterator"),
+         Ada_Since                  => Ada_2012,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Expression_Function =>
+        (Name                       => new String'("!expression function"),
+         Ada_Since                  => Ada_2012,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Formal_Incomplete_Type =>
+        (Name                       => new String'("formal incomplete type"),
+         Ada_Since                  => Ada_2012,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_If_Expression =>
+        (Name                       => new String'("|if expression"),
+         Ada_Since                  => Ada_2012,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Iterator =>
+        (Name                       => new String'("iterator"),
+         Ada_Since                  => Ada_2012,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Object_Image =>
+        (Name                       => new String'("|Object''Image"),
+         Ada_Since                  => Ada_2012,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Quantified_Expression =>
+        (Name                       => new String'("quantified expression"),
+         Ada_Since                  => Ada_2012,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Raise_Expression =>
+        (Name                       => new String'("raise expression"),
+         Ada_Since                  => Ada_2012,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Set_Notation =>
+        (Name                       => new String'("set notation"),
+         Ada_Since                  => Ada_2012,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Subpool_Specification =>
+        (Name                       => new String'("|subpool specification"),
+         Ada_Since                  => Ada_2012,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Use_All_Type =>
+        (Name                       => new String'("|`USE ALL TYPE`"),
+         Ada_Since                  => Ada_2012,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 

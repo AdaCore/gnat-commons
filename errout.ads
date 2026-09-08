@@ -1046,14 +1046,6 @@ package Errout is
    --  diagnosed by naming that mode instead, since no switch restores it. Loc
    --  indicates the source location of the construct.
 
-   procedure Error_Msg_Ada_2012_Feature (Feature : String; Loc : Source_Ptr);
-   --  If not operating in Ada 2012 mode or higher, posts errors complaining
-   --  that Feature is only supported in Ada 2012, with appropriate suggestions
-   --  to fix this. Loc is the location at which the flag is to be posted.
-   --  Feature, which appears at the start of the first generated message, may
-   --  contain error message insertion characters in the normal manner, and in
-   --  particular may start with | to flag a non-serious error.
-
    procedure Error_Msg_Ada_2022_Feature (Feature : String; Loc : Source_Ptr);
    --  Analogous to Error_Msg_Ada_2012_Feature, for Ada 2022
 

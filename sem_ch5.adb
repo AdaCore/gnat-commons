@@ -2744,7 +2744,7 @@ package body Sem_Ch5 is
       else
          Mutate_Ekind (Def_Id, E_Loop_Parameter);
          Set_Is_Not_Self_Hidden (Def_Id);
-         Error_Msg_Ada_2012_Feature ("container iterator", Sloc (N));
+         Error_Msg_Feature (Feature_Container_Iterator, Sloc (N));
 
          --  OF present
 

@@ -3354,7 +3354,7 @@ package body Ch4 is
       Node1  : Node_Id;
 
    begin
-      Error_Msg_Ada_2012_Feature ("quantified expression", Token_Ptr);
+      Error_Msg_Feature (Feature_Quantified_Expression, Token_Ptr);
       Scan;  --  past FOR
       Node1 := New_Node (N_Quantified_Expression, Prev_Token_Ptr);
 
@@ -3672,8 +3672,8 @@ package body Ch4 is
          Set_Subpool_Handle_Name (Alloc_Node, P_Name);
          T_Right_Paren;
 
-         Error_Msg_Ada_2012_Feature
-           ("|subpool specification",
+         Error_Msg_Feature
+           (Feature_Subpool_Specification,
             Sloc (Subpool_Handle_Name (Alloc_Node)));
       end if;
 
@@ -3738,7 +3738,7 @@ package body Ch4 is
       Save_State : Saved_Scan_State;
 
    begin
-      Error_Msg_Ada_2012_Feature ("|case expression", Token_Ptr);
+      Error_Msg_Feature (Feature_Case_Expression, Token_Ptr);
       Scan; -- past CASE
       Case_Node :=
         Make_Case_Expression (Loc,
@@ -4105,7 +4105,7 @@ package body Ch4 is
    --  Start of processing for P_If_Expression
 
    begin
-      Error_Msg_Ada_2012_Feature ("|if expression", Token_Ptr);
+      Error_Msg_Feature (Feature_If_Expression, Token_Ptr);
       Scan; -- past IF
       Inside_If_Expression := Inside_If_Expression + 1;
       If_Expr := P_If_Expression_Internal (Loc, P_Expression);
@@ -4170,7 +4170,7 @@ package body Ch4 is
       --  Set case
 
       if Token = Tok_Vertical_Bar then
-         Error_Msg_Ada_2012_Feature ("set notation", Token_Ptr);
+         Error_Msg_Feature (Feature_Set_Notation, Token_Ptr);
          Set_Alternatives (N, New_List (Alt));
 
          --  Loop to accumulate alternatives
