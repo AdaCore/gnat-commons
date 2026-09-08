@@ -1236,6 +1236,29 @@ package Sem_Util is
    --  copied from the original source location for the enumeration literal,
    --  when available.
 
+   function Get_Finalize_Address
+     (Typ : Entity_Id; Node : Node_Id) return Entity_Id;
+   --  Return the Finalize_Address primitive for Typ (as per Exp_Util's
+   --  Finalize_Address function), additionally looking for a TSS entry
+   --  when Typ is a class-wide subtype and the primitive was not found
+   --  directly. A null result means that finalizing an object of type Typ
+   --  requires a dispatching call that is unavailable, typically because
+   --  Restriction No_Dispatching_Calls is in effect. When Node is not
+   --  Empty, that condition is diagnosed as a violation of the restriction,
+   --  flagged at Node, but only when no serious error has been detected yet
+   --  (analysis of the construct that led here is expected to have already
+   --  diagnosed the violation; this is a backstop, not meant to duplicate
+   --  that message). Pass Empty for Node when the caller does not need this
+   --  diagnosis (e.g. when merely testing whether the primitive is
+   --  present).
+
+   function Get_Finalize_Address_Attribute
+     (Fin_Id : Entity_Id; Loc : Source_Ptr) return Node_Id;
+   --  Build a reference to Fin_Id'Unrestricted_Access, suitable for use as
+   --  the Finalize_Address actual in a call to Attach_Object_To_Node or
+   --  Attach_Object_To_Collection. Fin_Id is expected to be the non-empty
+   --  result of a previous call to Get_Finalize_Address.
+
    function Get_Generic_Entity (N : Node_Id) return Entity_Id;
    --  Returns the true generic entity in an instantiation. If the name in the
    --  instantiation is a renaming, the function returns the renamed generic.

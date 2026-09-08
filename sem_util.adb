@@ -11195,6 +11195,46 @@ package body Sem_Util is
               else  New_E);
    end Get_Fullest_View;
 
+   --------------------------
+   -- Get_Finalize_Address --
+   --------------------------
+
+   function Get_Finalize_Address
+     (Typ : Entity_Id; Node : Node_Id) return Entity_Id
+   is
+      Fin_Id : Entity_Id := Finalize_Address (Typ);
+
+   begin
+      if No (Fin_Id) and then Ekind (Typ) = E_Class_Wide_Subtype then
+         Fin_Id := TSS (Typ, TSS_Finalize_Address);
+      end if;
+
+      --  Backstop only; see the header comment for when this fires.
+
+      if No (Fin_Id)
+        and then Present (Node)
+        and then Serious_Errors_Detected = 0
+      then
+         Check_Restriction (No_Dispatching_Calls, Node);
+      end if;
+
+      return Fin_Id;
+   end Get_Finalize_Address;
+
+   ------------------------------------
+   -- Get_Finalize_Address_Attribute --
+   ------------------------------------
+
+   function Get_Finalize_Address_Attribute
+     (Fin_Id : Entity_Id; Loc : Source_Ptr) return Node_Id
+   is
+   begin
+      return
+        Make_Attribute_Reference (Loc,
+          Prefix         => New_Occurrence_Of (Fin_Id, Loc),
+          Attribute_Name => Name_Unrestricted_Access);
+   end Get_Finalize_Address_Attribute;
+
    ------------------------
    -- Get_Generic_Entity --
    ------------------------

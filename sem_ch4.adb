@@ -887,6 +887,13 @@ package body Sem_Ch4 is
          Check_Restriction (No_Nested_Finalization, N);
       end if;
 
+      --  The No_Dispatching_Calls check for a Finalize_Address primitive
+      --  needed to finalize the allocated object is deferred to
+      --  Resolve_Allocator: whether the access type ultimately chosen for
+      --  this allocator is subject to pragma No_Heap_Finalization is not
+      --  known until then, since Acc_Type here is only the allocator's own
+      --  anonymous access type, never itself subject to that pragma.
+
       --  Check that an allocator of a nested access type doesn't create a
       --  protected object when restriction No_Local_Protected_Objects applies.
 

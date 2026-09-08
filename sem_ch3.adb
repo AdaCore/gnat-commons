@@ -2312,6 +2312,15 @@ package body Sem_Ch3 is
       --  object is initialized externally and thus requires no constructor
       --  (and flag Is_Imported is set at this stage for aspects and pragmas).
 
+      procedure Check_No_Dispatching_Calls_Object (Obj_Decl : Node_Id);
+      --  Diagnose a No_Dispatching_Calls restriction violation for an
+      --  object whose finalization would need a composed dispatching
+      --  primitive. Like Check_By_Constructor_Object above, this is
+      --  checked at the end of the declarative list, rather than when the
+      --  object declaration is analyzed, because an imported object is
+      --  never finalized (see Build_Finalizer.Process_Declarations) and
+      --  flag Is_Imported is set at this stage for aspects and pragmas.
+
       procedure Check_Entry_Contracts;
       --  Perform a preanalysis of the pre- and postconditions of an entry
       --  declaration. This must be done before full resolution and creation
@@ -2531,6 +2540,56 @@ package body Sem_Ch3 is
             Error_Msg_NE ("no by-copy constructor for&", Id, Etype (Id));
          end if;
       end Check_By_Constructor_Object;
+
+      ---------------------------------------
+      -- Check_No_Dispatching_Calls_Object --
+      ---------------------------------------
+
+      procedure Check_No_Dispatching_Calls_Object (Obj_Decl : Node_Id) is
+         Id      : constant Entity_Id := Defining_Identifier (Obj_Decl);
+         Obj_Typ : Entity_Id;
+
+      begin
+         --  Cases where no check is required: erroneous declaration, and
+         --  imported object. An imported object is initialized externally
+         --  and the compiler generates no finalization call for it, so no
+         --  composed dispatching primitive is ever needed for it.
+
+         if Ekind (Id) not in E_Variable | E_Constant
+           or else No (Etype (Id))
+           or else Etype (Id) = Any_Type
+           or else Is_Imported (Id)
+         then
+            return;
+         end if;
+
+         Obj_Typ := Etype (Id);
+
+         --  Likewise for a library-level object subject to pragma
+         --  Finalize_Storage_Only (see Build_Finalizer.Process_Declarations).
+
+         if Is_Library_Level_Entity (Id)
+           and then Finalize_Storage_Only (Obj_Typ)
+         then
+            return;
+         end if;
+
+         --  Same composed-[Deep_]Finalize condition as Freeze_Entity.
+         --  Freeze_Record_Type (see freeze.adb); Needs_Finalization
+         --  additionally covers Obj_Typ being class-wide, which
+         --  Freeze_Record_Type need not consider for Rec itself.
+
+         if Needs_Finalization (Obj_Typ)
+           and then Is_Tagged_Type (Obj_Typ)
+           and then
+             (Is_Class_Wide_Type (Obj_Typ)
+               or else Is_Interface (Obj_Typ)
+               or else Has_Controlled_Component (Obj_Typ)
+               or else Has_Destructor (Obj_Typ))
+         then
+            Check_Restriction (No_Dispatching_Calls, Obj_Decl);
+         end if;
+      end Check_No_Dispatching_Calls_Object;
 
       ---------------------------
       -- Check_Entry_Contracts --
@@ -2983,6 +3042,7 @@ package body Sem_Ch3 is
             while Present (Obj_Decl) loop
                if Nkind (Obj_Decl) = N_Object_Declaration then
                   Check_By_Constructor_Object (Obj_Decl);
+                  Check_No_Dispatching_Calls_Object (Obj_Decl);
                end if;
 
                Next (Obj_Decl);

@@ -5939,6 +5939,24 @@ package body Freeze is
                Set_Finalize_Storage_Only    (Rec, Final_Storage_Only);
                Set_Has_Relaxed_Finalization (Rec, Relaxed_Finalization);
             end if;
+
+            --  A tagged type with a controlled component, or with its own
+            --  destructor, needs a composed [Deep_]Finalize primitive,
+            --  which is a dispatching primitive of the type (an untagged
+            --  type finalizes through a plain, non-dispatching TSS routine
+            --  instead, and so is unaffected). Under restriction
+            --  No_Finalization, Build_Record_Deep_Procs builds no such
+            --  primitive for any type, dispatching or not, but also never
+            --  needs one, since finalization actions are suppressed
+            --  entirely; the type is unaffected by this restriction too.
+
+            if Is_Tagged_Type (Rec)
+              and then
+                (Has_Controlled_Component (Rec) or else Has_Destructor (Rec))
+              and then not Restriction_Active (No_Finalization)
+            then
+               Check_Restriction (No_Dispatching_Calls, Rec);
+            end if;
          end if;
 
          --  Enforce the restriction that access attributes with a current

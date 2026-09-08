@@ -1249,61 +1249,74 @@ package body Exp_Util is
 
                elsif Is_Allocate then
                   declare
-                     Stmt : Node_Id;
-                     Temp : Entity_Id;
+                     Fin_Id : constant Entity_Id :=
+                                Get_Finalize_Address (Desig_Typ, N);
+                     Stmt   : Node_Id;
+                     Temp   : Entity_Id;
 
                   begin
-                     --  The original allocator must have been rewritten by
-                     --  the caller at this point and a temporary introduced.
+                     --  Nothing to generate when no Finalize_Address
+                     --  primitive is available; Get_Finalize_Address has
+                     --  already diagnosed that case.
 
-                     case Nkind (N) is
-                        when N_Assignment_Statement =>
-                           Temp := New_Copy_Tree (Name (N));
-
-                        when N_Object_Declaration =>
-                           Temp :=
-                             New_Occurrence_Of (Defining_Identifier (N), Loc);
-
-                        when others =>
-                           raise Program_Error;
-                     end case;
-
-                     Stmt :=
-                       Make_If_Statement (Loc,
-                         Condition       =>
-                           New_Occurrence_Of (Flag_Id, Loc),
-                         Then_Statements => New_List (
-                           Make_Procedure_Call_Statement (Loc,
-                             Name =>
-                               New_Occurrence_Of
-                                 (RTE (RE_Attach_Object_To_Collection), Loc),
-                             Parameter_Associations => New_List (
-                               Make_Address_For_Finalize (Loc,
-                                 Make_Explicit_Dereference (Loc, Temp),
-                                 Desig_Typ),
-                               Make_Attribute_Reference (Loc,
-                                 Prefix =>
-                                   New_Occurrence_Of
-                                    (Finalize_Address (Desig_Typ), Loc),
-                                 Attribute_Name => Name_Unrestricted_Access),
-                               Make_Explicit_Dereference (Loc,
-                                 New_Occurrence_Of (Fin_Coll_Id, Loc))))));
-
-                     --  If we have a mark past the initialization, then insert
-                     --  the statement there, otherwise insert after either the
-                     --  assignment or the last initialization statement of the
-                     --  declaration of the temporary.
-
-                     if Present (Mark) then
-                        Insert_Action (Mark, Stmt, Suppress => All_Checks);
-
-                     elsif Nkind (N) = N_Assignment_Statement then
-                        Insert_After_And_Analyze
-                          (N, Stmt, Suppress => All_Checks);
+                     if No (Fin_Id) then
+                        null;
 
                      else
-                        Insert_After_And_Analyze
-                          (Find_Last_Init (N), Stmt, Suppress => All_Checks);
+                        --  The original allocator must have been rewritten
+                        --  by the caller at this point and a temporary
+                        --  introduced.
+
+                        case Nkind (N) is
+                           when N_Assignment_Statement =>
+                              Temp := New_Copy_Tree (Name (N));
+
+                           when N_Object_Declaration =>
+                              Temp :=
+                                New_Occurrence_Of
+                                  (Defining_Identifier (N), Loc);
+
+                           when others =>
+                              raise Program_Error;
+                        end case;
+
+                        Stmt :=
+                          Make_If_Statement (Loc,
+                            Condition       =>
+                              New_Occurrence_Of (Flag_Id, Loc),
+                            Then_Statements => New_List (
+                              Make_Procedure_Call_Statement (Loc,
+                                Name =>
+                                  New_Occurrence_Of
+                                    (RTE (RE_Attach_Object_To_Collection),
+                                     Loc),
+                                Parameter_Associations => New_List (
+                                  Make_Address_For_Finalize (Loc,
+                                    Make_Explicit_Dereference (Loc, Temp),
+                                    Desig_Typ),
+                                  Get_Finalize_Address_Attribute (Fin_Id, Loc),
+                                  Make_Explicit_Dereference (Loc,
+                                    New_Occurrence_Of
+                                      (Fin_Coll_Id, Loc))))));
+
+                        --  If we have a mark past the initialization, then
+                        --  insert the statement there, otherwise insert
+                        --  after either the assignment or the last
+                        --  initialization statement of the declaration of
+                        --  the temporary.
+
+                        if Present (Mark) then
+                           Insert_Action (Mark, Stmt, Suppress => All_Checks);
+
+                        elsif Nkind (N) = N_Assignment_Statement then
+                           Insert_After_And_Analyze
+                             (N, Stmt, Suppress => All_Checks);
+
+                        else
+                           Insert_After_And_Analyze
+                             (Find_Last_Init (N), Stmt,
+                              Suppress => All_Checks);
+                        end if;
                      end if;
                   end;
 

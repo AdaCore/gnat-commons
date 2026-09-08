@@ -1117,6 +1117,10 @@ package body Exp_Ch3 is
         and then Present (Comp_Init)
         and then Present (Obj_Init)
         and then Exceptions_OK
+        and then not Has_Relaxed_Finalization (Typ)
+        and then not
+          (Is_Library_Level_Entity (Obj_Id)
+            and then Finalize_Storage_Only (Typ))
       then
          Init_Stmts := Comp_Init;
 
@@ -5878,7 +5882,7 @@ package body Exp_Ch3 is
       --  Create the body of TSS primitive Finalize_Address. This automatically
       --  sets the TSS entry for the class-wide type.
 
-      if No (Finalize_Address (Typ)) then
+      if No (Get_Finalize_Address (Typ, Empty)) then
          Make_Finalize_Address_Body (Typ);
       end if;
    end Expand_Freeze_Class_Wide_Type;

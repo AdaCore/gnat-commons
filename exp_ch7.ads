@@ -35,6 +35,13 @@ package Exp_Ch7 is
    -- Finalization Management --
    -----------------------------
 
+   function Will_Build_Finalization_Collection
+     (Typ : Entity_Id) return Boolean;
+   --  Determine whether access type Typ will actually end up with a
+   --  finalization collection: Allows_Finalization_Collection (Typ) holds
+   --  and, for an access itype, none of the additional cases
+   --  Anonymous_Collection_Excluded covers applies.
+
    procedure Attach_Object_To_Master_Node
      (Obj_Decl    : Node_Id;
       Master_Node : Entity_Id);
