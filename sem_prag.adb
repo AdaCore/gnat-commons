@@ -6142,7 +6142,7 @@ package body Sem_Prag is
 
          elsif Nkind (Subp_Decl) = N_Formal_Concrete_Subprogram_Declaration
          then
-            if Ada_Version < Ada_2022 then
+            if not Is_Enabled (Feature_Pre_Post_On_Formal_Subprogram) then
                Error_Msg_Feature (Feature_Pre_Post_On_Formal_Subprogram, Loc);
                raise Pragma_Exit;
             end if;
@@ -6155,7 +6155,7 @@ package body Sem_Prag is
            and then Nkind (Type_Definition (Subp_Decl)) in
                       N_Access_To_Subprogram_Definition
          then
-            if Ada_Version < Ada_2022 then
+            if not Is_Enabled (Feature_Pre_Post_On_Access_To_Subprogram) then
                Error_Msg_Feature
                  (Feature_Pre_Post_On_Access_To_Subprogram, Loc);
                raise Pragma_Exit;
@@ -23200,7 +23200,7 @@ package body Sem_Prag is
             begin
                if Ekind (E) in E_Function | E_Generic_Function then
                   Error_Msg_Feature (Feature_No_Return_Function, Sloc (N));
-                  return Ada_Version >= Ada_2022;
+                  return Is_Enabled (Feature_No_Return_Function);
 
                elsif Ekind (E) = E_Procedure then
 

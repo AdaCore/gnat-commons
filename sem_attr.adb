@@ -1641,7 +1641,7 @@ package body Sem_Attr is
             --  Image_Type may be empty in case of another error detected,
             --  or if an N_Raise_xxx_Error node is a parent of N.
 
-            if Ada_Version < Ada_2022
+            if not Is_Enabled (Feature_Nonscalar_Image)
               and then Present (Image_Type)
               and then not Is_Scalar_Type (Image_Type)
             then

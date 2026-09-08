@@ -1573,7 +1573,7 @@ package body Ch6 is
                --  Scan possible ALIASED for Ada 2012 (AI-142)
 
                if Token = Tok_Aliased then
-                  if Ada_Version < Ada_2012 then
+                  if not Is_Enabled (Feature_Aliased_Parameter) then
                      Error_Msg_Feature (Feature_Aliased_Parameter, Token_Ptr);
                   else
                      Set_Aliased_Present (Specification_Node);

@@ -4164,7 +4164,7 @@ package body Ch4 is
    procedure P_Membership_Test (N : Node_Id) is
       Alt : constant Node_Id :=
               P_Range_Or_Subtype_Mark
-                (Allow_Simple_Expression => (Ada_Version >= Ada_2012));
+                (Allow_Simple_Expression => Is_Enabled (Feature_Set_Notation));
 
    begin
       --  Set case

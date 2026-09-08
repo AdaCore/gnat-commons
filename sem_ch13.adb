@@ -3249,7 +3249,7 @@ package body Sem_Ch13 is
          Is_Imported_Intrinsic : Boolean;
 
       begin
-         if Ada_Version < Ada_2022 then
+         if not Is_Enabled (Feature_Static_Aspect) then
             Error_Msg_Feature (Feature_Static_Aspect, Loc);
             return;
          end if;

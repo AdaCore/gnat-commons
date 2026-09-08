@@ -740,7 +740,7 @@ package body Ch9 is
          end if;
 
          if Is_Overriding or else Not_Overriding then
-            if Ada_Version < Ada_2005 then
+            if not Is_Enabled (Feature_Overriding_Indicator) then
                Error_Msg_Feature (Feature_Overriding_Indicator, Token_Ptr);
 
             elsif Token = Tok_Entry then
@@ -949,7 +949,7 @@ package body Ch9 is
       end if;
 
       if Is_Overriding or else Not_Overriding then
-         if Ada_Version < Ada_2005 then
+         if not Is_Enabled (Feature_Overriding_Indicator) then
             Error_Msg_Feature (Feature_Overriding_Indicator, Token_Ptr);
          elsif Token /= Tok_Entry then
             Error_Msg_SC -- CODEFIX
