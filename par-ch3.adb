@@ -1499,8 +1499,8 @@ package body Ch3 is
       --  access_definition
 
       elsif Token = Tok_Renames then
-         Error_Msg_Ada_2022_Feature
-           ("object renaming without subtype", Token_Ptr);
+         Error_Msg_Feature
+           (Feature_Object_Renaming_Without_Subtype, Token_Ptr);
 
          Scan; -- past renames
 

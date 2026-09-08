@@ -1434,7 +1434,7 @@ package body Scng is
          --  AI12-0125-03 : @ is target_name
 
          when '@' =>
-            Error_Msg_Ada_2022_Feature ("target name", Token_Ptr);
+            Error_Msg_Feature (Feature_Target_Name, Token_Ptr);
 
             Accumulate_Checksum ('@');
             Scan_Ptr := Scan_Ptr + 1;

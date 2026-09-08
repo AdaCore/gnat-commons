@@ -2172,7 +2172,7 @@ package body Sem_Aggr is
       --  Start of processing for Resolve_Iterated_Component_Association
 
       begin
-         Error_Msg_Ada_2022_Feature ("iterated component", Loc);
+         Error_Msg_Feature (Feature_Iterated_Component, Loc);
 
          --  Create a scope in which to introduce an index, to make it visible
          --  for the analysis of component expression.
@@ -3850,7 +3850,7 @@ package body Sem_Aggr is
          Typ           : Entity_Id;
 
       begin
-         Error_Msg_Ada_2022_Feature ("iterated element", Loc);
+         Error_Msg_Feature (Feature_Iterated_Element, Loc);
 
          --  Create a scope in which to introduce an index, to make it visible
          --  for the analysis of element expression.
@@ -4336,7 +4336,7 @@ package body Sem_Aggr is
       Base : constant Node_Id := Expression (N);
 
    begin
-      Error_Msg_Ada_2022_Feature ("delta aggregate", Sloc (N));
+      Error_Msg_Feature (Feature_Delta_Aggregate, Sloc (N));
 
       if not Is_Composite_Type (Typ) then
          Error_Msg_N ("not a composite type", N);

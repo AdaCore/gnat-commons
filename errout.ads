@@ -1046,9 +1046,6 @@ package Errout is
    --  diagnosed by naming that mode instead, since no switch restores it. Loc
    --  indicates the source location of the construct.
 
-   procedure Error_Msg_Ada_2022_Feature (Feature : String; Loc : Source_Ptr);
-   --  Analogous to Error_Msg_Ada_2012_Feature, for Ada 2022
-
    procedure dmsg (Id : Error_Msg_Id) renames Erroutc.dmsg;
    --  Debugging routine to dump an error message
 

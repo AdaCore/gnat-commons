@@ -1645,7 +1645,7 @@ package body Sem_Attr is
               and then Present (Image_Type)
               and then not Is_Scalar_Type (Image_Type)
             then
-               Error_Msg_Ada_2022_Feature ("nonscalar ''Image", Sloc (P));
+               Error_Msg_Feature (Feature_Nonscalar_Image, Sloc (P));
                Error_Attr;
 
             elsif Present (Image_Type)
@@ -3466,8 +3466,8 @@ package body Sem_Attr is
             when 'E' =>
                --  ??? In the case where Ada_Version is < Ada_2022 and
                --  an illegal 'Old prefix would be legal in Ada_2022,
-               --  we'd like to call Error_Msg_Ada_2022_Feature.
-               --  Identifying that case involves some work.
+               --  we'd like to call Error_Msg_Feature. Identifying
+               --  that case involves some work.
 
                Error_Attr_P
                  ("prefix of attribute % that is potentially "
@@ -6975,7 +6975,7 @@ package body Sem_Attr is
       --  Start of processing for Reduce
 
       begin
-         Error_Msg_Ada_2022_Feature ("Reduce attribute", Sloc (N));
+         Error_Msg_Feature (Feature_Reduce_Attribute, Sloc (N));
          Check_E2;
 
          if Nkind (P) /= N_Aggregate then

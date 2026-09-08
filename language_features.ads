@@ -133,6 +133,31 @@ package Language_Features is
       Feature_Subpool_Specification,
       Feature_Use_All_Type,
 
+      --  Ada 2022
+
+      Feature_Access_Definition_In_Loop_Parameter,
+      Feature_Aggregate_Aspect,
+      Feature_Aggregate_Expression_Function,
+      Feature_Aspect_On_Formal_Parameter,
+      Feature_Declare_Expression,
+      Feature_Default_For_Formal_Type,
+      Feature_Delta_Aggregate,
+      Feature_Formal_Type_With_Aspect,
+      Feature_Full_Access_Only,
+      Feature_Iterated_Component,
+      Feature_Iterated_Element,
+      Feature_Iterator_Filter,
+      Feature_No_Return_Function,
+      Feature_Nonscalar_Image,
+      Feature_Object_Renaming_Without_Subtype,
+      Feature_Pre_Post_On_Access_To_Subprogram,
+      Feature_Pre_Post_On_Formal_Subprogram,
+      Feature_Reduce_Attribute,
+      Feature_Stable_Properties_Aspect,
+      Feature_Static_Aspect,
+      Feature_Target_Name,
+      Feature_Value_In_Renaming,
+
       --  Features of the Flare language. Each of these appears in the list of
       --  features of Flare 0.1 given by the Flare RFC.
 
@@ -467,6 +492,152 @@ package Language_Features is
       Feature_Use_All_Type =>
         (Name                       => new String'("|`USE ALL TYPE`"),
          Ada_Since                  => Ada_2012,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      --  Features of Ada 2022
+
+      Feature_Access_Definition_In_Loop_Parameter =>
+        (Name                       =>
+           new String'("access definition in loop parameter"),
+         Ada_Since                  => Ada_2022,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Aggregate_Aspect =>
+        (Name                       => new String'("aspect Aggregate"),
+         Ada_Since                  => Ada_2022,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Aggregate_Expression_Function =>
+        (Name                       =>
+           new String'("!aggregates as expression function"),
+         Ada_Since                  => Ada_2022,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Aspect_On_Formal_Parameter =>
+        (Name                       =>
+           new String'("aspect on formal parameter"),
+         Ada_Since                  => Ada_2022,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Declare_Expression =>
+        (Name                       => new String'("declare expression"),
+         Ada_Since                  => Ada_2022,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Default_For_Formal_Type =>
+        (Name                       => new String'("default for formal type"),
+         Ada_Since                  => Ada_2022,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Delta_Aggregate =>
+        (Name                       => new String'("delta aggregate"),
+         Ada_Since                  => Ada_2022,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Formal_Type_With_Aspect =>
+        (Name                       =>
+           new String'("formal type with aspect specification"),
+         Ada_Since                  => Ada_2022,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Full_Access_Only =>
+        (Name                       =>
+           new String'("aspect ""Full_Access_Only"""),
+         Ada_Since                  => Ada_2022,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Iterated_Component =>
+        (Name                       => new String'("iterated component"),
+         Ada_Since                  => Ada_2022,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Iterated_Element =>
+        (Name                       => new String'("iterated element"),
+         Ada_Since                  => Ada_2022,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Iterator_Filter =>
+        (Name                       => new String'("iterator filter"),
+         Ada_Since                  => Ada_2022,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_No_Return_Function =>
+        (Name                       => new String'("No_Return function"),
+         Ada_Since                  => Ada_2022,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Nonscalar_Image =>
+        (Name                       => new String'("nonscalar ''Image"),
+         Ada_Since                  => Ada_2022,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Object_Renaming_Without_Subtype =>
+        (Name                       =>
+           new String'("object renaming without subtype"),
+         Ada_Since                  => Ada_2022,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Pre_Post_On_Access_To_Subprogram =>
+        (Name                       =>
+           new String'("pre/postcondition on access-to-subprogram"),
+         Ada_Since                  => Ada_2022,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Pre_Post_On_Formal_Subprogram =>
+        (Name                       =>
+           new String'("pre/postcondition on formal subprogram"),
+         Ada_Since                  => Ada_2022,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Reduce_Attribute =>
+        (Name                       => new String'("Reduce attribute"),
+         Ada_Since                  => Ada_2022,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Stable_Properties_Aspect =>
+        (Name                       => new String'("aspect Stable_Properties"),
+         Ada_Since                  => Ada_2022,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      --  The aspect itself is a feature of Ada 2022. Giving it to an intrinsic
+      --  function is a GNAT extension on top of that, and has its own entry,
+      --  Feature_Static_Intrinsic.
+
+      Feature_Static_Aspect =>
+        (Name                       => new String'("aspect ""Static"""),
+         Ada_Since                  => Ada_2022,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Target_Name =>
+        (Name                       => new String'("target name"),
+         Ada_Since                  => Ada_2022,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Value_In_Renaming =>
+        (Name                       => new String'("value in renaming"),
+         Ada_Since                  => Ada_2022,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 

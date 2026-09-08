@@ -3250,7 +3250,7 @@ package body Sem_Ch13 is
 
       begin
          if Ada_Version < Ada_2022 then
-            Error_Msg_Ada_2022_Feature ("aspect %", Loc);
+            Error_Msg_Feature (Feature_Static_Aspect, Loc);
             return;
          end if;
 
@@ -3639,7 +3639,7 @@ package body Sem_Ch13 is
             --  Ada 2022 (AI12-0363): Full_Access_Only
 
             when Aspect_Full_Access_Only =>
-               Error_Msg_Ada_2022_Feature ("aspect %", Loc);
+               Error_Msg_Feature (Feature_Full_Access_Only, Loc);
 
             --  GNAT Core Extension: Checks for this aspect are performed
             --  when the corresponding pragma is analyzed; if aspect has
@@ -17884,7 +17884,7 @@ package body Sem_Ch13 is
       Assign_Indexed_Subp : Node_Id := Empty;
 
    begin
-      Error_Msg_Ada_2022_Feature ("aspect Aggregate", Sloc (N));
+      Error_Msg_Feature (Feature_Aggregate_Aspect, Sloc (N));
 
       if Nkind (N) /= N_Aggregate
         or else Present (Expressions (N))
@@ -18056,7 +18056,7 @@ package body Sem_Ch13 is
    --  Start of processing for Validate_Aspect_Stable_Properties
 
    begin
-      Error_Msg_Ada_2022_Feature ("aspect Stable_Properties", Sloc (N));
+      Error_Msg_Feature (Feature_Stable_Properties_Aspect, Sloc (N));
 
       if not Is_Aspect_Of_Type and then not Is_Subprogram (E) then
          Error_Msg_N ("Stable_Properties aspect can only be specified for "

@@ -1829,7 +1829,7 @@ package body Ch5 is
         (Loop_Param_Specification_Node, P_Discrete_Subtype_Definition);
 
       if Token = Tok_When then
-         Error_Msg_Ada_2022_Feature ("iterator filter", Token_Ptr);
+         Error_Msg_Feature (Feature_Iterator_Filter, Token_Ptr);
 
          Scan; -- past WHEN
          Set_Iterator_Filter
@@ -1858,8 +1858,8 @@ package body Ch5 is
          Scan;  --  past :
 
          if Token = Tok_Access then
-            Error_Msg_Ada_2022_Feature
-              ("access definition in loop parameter", Token_Ptr);
+            Error_Msg_Feature
+              (Feature_Access_Definition_In_Loop_Parameter, Token_Ptr);
             Set_Subtype_Indication (Node1, P_Access_Definition (False));
 
          else
@@ -1886,7 +1886,7 @@ package body Ch5 is
       Set_Name (Node1, P_Name);
 
       if Token = Tok_When then
-         Error_Msg_Ada_2022_Feature ("iterator filter", Token_Ptr);
+         Error_Msg_Feature (Feature_Iterator_Filter, Token_Ptr);
 
          Scan; -- past WHEN
          Set_Iterator_Filter

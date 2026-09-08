@@ -3316,7 +3316,7 @@ package body Ch4 is
                Scan; -- past minus
 
             when Tok_At_Sign =>  --  AI12-0125 : target_name
-               Error_Msg_Ada_2022_Feature ("target name", Token_Ptr);
+               Error_Msg_Feature (Feature_Target_Name, Token_Ptr);
 
                Node1 := P_Name;
                return Node1;
@@ -4147,7 +4147,7 @@ package body Ch4 is
             Result : constant Node_Id :=
               Make_Expression_With_Actions (Loc, Actions, Expression);
          begin
-            Error_Msg_Ada_2022_Feature ("declare expression", Loc);
+            Error_Msg_Feature (Feature_Declare_Expression, Loc);
 
             return Result;
          end;

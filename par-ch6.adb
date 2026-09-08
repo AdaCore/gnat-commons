@@ -889,8 +889,8 @@ package body Ch6 is
                --  If likely an aggregate, check we are in Ada 2022 mode
 
                if Token = Tok_Left_Bracket then
-                  Error_Msg_Ada_2022_Feature
-                    ("!aggregates as expression function", Token_Ptr);
+                  Error_Msg_Feature
+                    (Feature_Aggregate_Expression_Function, Token_Ptr);
                end if;
 
                if Token in Tok_Left_Paren | Tok_Left_Bracket
@@ -1705,8 +1705,7 @@ package body Ch6 is
          --  the time being.
 
          elsif Token = Tok_With then
-            Error_Msg_Ada_2022_Feature
-              ("aspect on formal parameter", Token_Ptr);
+            Error_Msg_Feature (Feature_Aspect_On_Formal_Parameter, Token_Ptr);
 
             P_Aspect_Specifications (Specification_Node, Semicolon => False);
 

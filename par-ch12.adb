@@ -540,8 +540,8 @@ package body Ch12 is
          Set_Formal_Type_Definition (Decl_Node, Def_Node);
 
          if Token = Tok_Or then
-            Error_Msg_Ada_2022_Feature
-              ("default for formal type", Sloc (Decl_Node));
+            Error_Msg_Feature
+              (Feature_Default_For_Formal_Type, Sloc (Decl_Node));
             Scan;   --  Past OR
 
             if Token /= Tok_Use then
@@ -960,8 +960,7 @@ package body Ch12 is
 
             --    type DT is new T with private with Atomic;
 
-            Error_Msg_Ada_2022_Feature
-              ("formal type with aspect specification", Token_Ptr);
+            Error_Msg_Feature (Feature_Formal_Type_With_Aspect, Token_Ptr);
 
             return Def_Node;
          end if;
