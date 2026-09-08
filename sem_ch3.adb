@@ -22152,7 +22152,7 @@ package body Sem_Ch3 is
 
             if not Is_Tagged_Type (Full_T) then
                Error_Msg_N
-                 ("\one is constrained, the other unconstrained", Full_T);
+                 ("\one is definite, the other indefinite", Full_T);
             end if;
          end if;
       end if;
