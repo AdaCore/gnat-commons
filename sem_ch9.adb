@@ -2292,6 +2292,17 @@ package body Sem_Ch9 is
 
          Propagate_Predicate_Attributes (T, From_Typ => Def_Id);
 
+         --  Constructors are not implemented for types that implement an
+         --  interface type.
+
+         if Needs_Construction (Def_Id)
+           and then Is_Non_Empty_List (Abstract_Interface_List (T))
+         then
+            Error_Msg_NE
+              ("full view of & cannot implement an interface, since it has "
+               & "a constructor", T, Def_Id);
+         end if;
+
          --  Create corresponding record now, because some private dependents
          --  may be subtypes of the partial view.
 
@@ -3368,6 +3379,17 @@ package body Sem_Ch9 is
          --  task type.
 
          Propagate_Predicate_Attributes (T, From_Typ => Def_Id);
+
+         --  Constructors are not implemented for types that implement an
+         --  interface type.
+
+         if Needs_Construction (Def_Id)
+           and then Is_Non_Empty_List (Abstract_Interface_List (T))
+         then
+            Error_Msg_NE
+              ("full view of & cannot implement an interface, since it has "
+               & "a constructor", T, Def_Id);
+         end if;
 
          --  Create corresponding record now, because some private dependents
          --  may be subtypes of the partial view.

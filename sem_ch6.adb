@@ -5607,6 +5607,23 @@ package body Sem_Ch6 is
                   Error_Msg_N
                     ("attribute% can only be specified to a procedure", N);
 
+               --  Interface types cannot have constructors
+
+               elsif Is_Interface (Prefix_E) then
+                  Error_Msg_N
+                    ("interface types cannot have constructors", Designator);
+
+               --  Constructors are not implemented for types that implement
+               --  interface types.
+
+               elsif Has_Interfaces (Prefix_E)
+                 or else Is_Non_Empty_List
+                           (Abstract_Interface_List (Prefix_E))
+               then
+                  Error_Msg_N
+                    ("constructors cannot be specified for types that "
+                     & "implement interfaces", Designator);
+
                elsif No (First_Formal (Designator))
                  or else Etype (First_Formal (Designator)) /= Prefix_E
                  or else Ekind (First_Formal (Designator))

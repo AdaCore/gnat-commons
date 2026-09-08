@@ -6182,6 +6182,17 @@ package body Freeze is
                Rec, Rec);
          end if;
 
+         --  Constructors are not implemented for types that implement an
+         --  interface type.
+
+         if Needs_Construction (Base_Type (Rec))
+           and then Has_Interfaces (Rec)
+         then
+            Error_Msg_NE
+              ("& cannot implement an interface, since it has a constructor",
+               Rec, Rec);
+         end if;
+
          --  For by-constructor types, check if at least one constructor will
          --  be available to initialize objects of this type.
 
