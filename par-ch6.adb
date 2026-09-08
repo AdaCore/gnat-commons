@@ -300,13 +300,15 @@ package body Ch6 is
             Scan;  --  past OVERRIDING
             Not_Overriding := True;
 
-         --  Overriding keyword used in non Ada 2005 mode
+         --  Overriding keyword used in non Ada 2005 mode. Snames.
+         --  Is_Keyword_Name demotes OVERRIDING to an identifier below
+         --  Ada 2005, so reaching here is itself the answer the registry
+         --  would give, and the diagnostic is unconditional.
 
          elsif Token = Tok_Identifier
            and then Token_Name = Name_Overriding
          then
-            Error_Msg_SC ("overriding indicator is an Ada 2005 extension");
-            Error_Msg_SC ("\unit must be compiled with -gnat05 switch");
+            Error_Msg_Feature (Feature_Overriding_Indicator, Token_Ptr);
             Scan;  --  past Overriding
             Not_Overriding := True;
 

@@ -2025,13 +2025,11 @@ package body Ch3 is
    begin
       Typedef_Node := New_Node (N_Derived_Type_Definition, Token_Ptr);
 
-      if Ada_Version < Ada_2005
+      if not Is_Enabled (Feature_Abstract_Interface)
         and then Token = Tok_Identifier
         and then Token_Name = Name_Interface
       then
-         Error_Msg_SP
-           ("abstract interface is an Ada 2005 extension");
-         Error_Msg_SP ("\unit must be compiled with -gnat05 switch");
+         Error_Msg_Feature (Feature_Abstract_Interface, Prev_Token_Ptr);
       else
          T_New;
       end if;
@@ -4609,13 +4607,14 @@ package body Ch3 is
          when Tok_Identifier =>
             Save_Scan_State (Scan_State);
 
-            --  Special check for misuse of overriding not in Ada 2005 mode
+            --  Special check for misuse of overriding not in Ada 2005 mode.
+            --  OVERRIDING is an identifier below Ada 2005, so the token being
+            --  one is itself the answer the registry would give.
 
             if Token_Name = Name_Overriding
               and then not Next_Token_Is (Tok_Colon)
             then
-               Error_Msg_SC ("overriding indicator is an Ada 2005 extension");
-               Error_Msg_SC ("\unit must be compiled with -gnat05 switch");
+               Error_Msg_Feature (Feature_Overriding_Indicator, Token_Ptr);
 
                Token := Tok_Overriding;
                Append (P_Subprogram (Pf_Decl_Gins_Pbod_Rnam_Stub_Expf), Decls);
