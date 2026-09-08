@@ -5365,6 +5365,25 @@ package body Sem_Res is
       --  If the allocator is an actual in a call, it is allowed to be class-
       --  wide when the context is not because it is a controlling actual.
 
+      function Uses_Non_Attaching_Pool (Access_Typ : Entity_Id) return Boolean;
+      --  Determine whether Access_Typ's storage pool -- its own if already
+      --  set, or, when N is nested in an N_Unchecked_Type_Conversion whose
+      --  target type has a specific pool not yet inherited by Access_Typ
+      --  (see the unchecked-conversion pool inheritance further below), the
+      --  pool it will inherit, or, failing both, N's own Storage_Pool (set
+      --  directly on a compiler-generated allocator such as the indirect
+      --  temporary built for a conditionally evaluated 'Old) -- is the
+      --  low-level return-stack or secondary-stack pool that Exp_Util.
+      --  Build_Allocate_Deallocate_Proc always returns from immediately,
+      --  without ever attaching to a finalization collection.
+
+      function Needs_Composed_Finalization (T : Entity_Id) return Boolean;
+      --  True when finalizing an object of type T needs a composed,
+      --  dispatching-capable [Deep_]Finalize or Finalize_Address primitive
+      --  (see Freeze_Entity.Freeze_Record_Type in freeze.adb for the same
+      --  condition, tested there against a type's own makeup rather than
+      --  an allocator's).
+
       -------------------------
       -- Accessibility_Error --
       -------------------------
@@ -5495,6 +5514,60 @@ package body Sem_Res is
            and then Is_Dispatching_Operation (Entity (Name (Par)));
       end In_Dispatching_Context;
 
+      -----------------------------
+      -- Uses_Non_Attaching_Pool --
+      -----------------------------
+
+      function Uses_Non_Attaching_Pool (Access_Typ : Entity_Id) return Boolean
+      is
+         Pool : Entity_Id := Associated_Storage_Pool (Access_Typ);
+
+      begin
+         if No (Pool) and then Nkind (Parent (N)) = N_Unchecked_Type_Conversion
+         then
+            Pool := Associated_Storage_Pool (Etype (Parent (N)));
+         end if;
+
+         --  N's own Storage_Pool is consulted only as a fallback, when
+         --  Access_Typ has no resolved pool of its own. Testing it
+         --  independently, to literally mirror Use_Secondary_Stack_Pool in
+         --  Build_Allocate_Deallocate_Proc, would be wrong: that routine
+         --  only tolerates the secondary-stack pool without excluding the
+         --  allocation when Is_Access_Type_For_Indirect_Temp (Access_Typ)
+         --  is also True, and the one construct that sets this flag (see
+         --  Declare_Indirect_Temp_Via_Allocation, for a conditionally
+         --  evaluated attribute like 'Old) never also gives Access_Typ an
+         --  Associated_Storage_Pool -- so the fallback and an independent
+         --  test agree whenever it actually matters. The return-stack pool
+         --  is never set on N directly, only inherited via Access_Typ's
+         --  own pool, so no such fallback is needed for it.
+
+         if No (Pool) then
+            Pool := Storage_Pool (N);
+         end if;
+
+         return
+           Present (Pool)
+             and then (Is_RTE (Pool, RE_RS_Pool)
+                        or else Is_RTE (Pool, RE_SS_Pool));
+      end Uses_Non_Attaching_Pool;
+
+      ---------------------------------
+      -- Needs_Composed_Finalization --
+      ---------------------------------
+
+      function Needs_Composed_Finalization (T : Entity_Id) return Boolean is
+      begin
+         return
+           Needs_Finalization (T)
+             and then Is_Tagged_Type (T)
+             and then
+               (Is_Class_Wide_Type (T)
+                 or else Is_Interface (T)
+                 or else Has_Controlled_Component (T)
+                 or else Has_Destructor (T));
+      end Needs_Composed_Finalization;
+
       --  Local variables
 
       Assoc     : Node_Id;
@@ -5504,9 +5577,45 @@ package body Sem_Res is
       Exp       : Node_Id;
       Subtyp    : Entity_Id;
 
+      Alloc_Desig_Typ : constant Entity_Id :=
+                           Designated_Type (Etype (N));
+      --  N's own (anonymous, allocator-specific) access type still has its
+      --  original Etype here, before it gets replaced below by Typ, the
+      --  access type this allocator actually resolves to.
+
    --  Start of processing for Resolve_Allocator
 
    begin
+      --  Same composed-[Deep_]Finalize condition as Freeze_Entity.
+      --  Freeze_Record_Type (see freeze.adb). Tested against both
+      --  Alloc_Desig_Typ and the designated type of Typ itself: even when
+      --  the allocated object's own type needs no dispatching primitive
+      --  (e.g. new Root with Root an uncontrolled tagged type), Typ may
+      --  still designate a class-wide or interface type, whose Finalize_
+      --  Address is unconditionally dispatching regardless of what
+      --  specific type gets allocated into it. Checked here, rather than
+      --  in Sem_Ch4.Analyze_Allocator, because only here is it known
+      --  whether Typ will actually end up with a finalization collection
+      --  (Will_Build_Finalization_Collection), not merely whether one is
+      --  allowed; Build_Allocate_Deallocate_Proc silently omits the
+      --  attachment, and never needs Finalize_Address, whenever it will
+      --  not. Likewise excluded: a special return object (Exp_Ch3.
+      --  Make_Allocator_For_Return) and an allocator using the low-level
+      --  return-stack or secondary-stack pool (Uses_Non_Attaching_Pool),
+      --  neither of which Build_Allocate_Deallocate_Proc ever attaches to
+      --  a collection either.
+
+      if (Needs_Composed_Finalization (Alloc_Desig_Typ)
+           or else
+             Needs_Composed_Finalization
+               (Designated_Type (Base_Type (Typ))))
+        and then Will_Build_Finalization_Collection (Base_Type (Typ))
+        and then not For_Special_Return_Object (N)
+        and then not Uses_Non_Attaching_Pool (Base_Type (Typ))
+      then
+         Check_Restriction (No_Dispatching_Calls, N);
+      end if;
+
       --  Replace general access with specific type
 
       if Ekind (Etype (N)) = E_Allocator_Type then

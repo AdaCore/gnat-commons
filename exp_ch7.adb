@@ -414,6 +414,14 @@ package body Exp_Ch7 is
    function Allows_Finalization_Collection (Typ : Entity_Id) return Boolean;
    --  Determine whether access type Typ may have a finalization collection
 
+   function Anonymous_Collection_Excluded (Ptr_Typ : Entity_Id) return Boolean;
+   --  Determine whether access itype Ptr_Typ is one of the cases
+   --  Build_Anonymous_Collection itself declines to build a collection for,
+   --  despite Allows_Finalization_Collection (Ptr_Typ) being True: the
+   --  designated type's dynamic scope deeper than the compilation unit, or
+   --  Ptr_Typ being the local anonymous access result type of a
+   --  library-unit function.
+
    procedure Build_Array_Deep_Procs (Typ : Entity_Id);
    --  Build the deep Initialize/Adjust/Finalize for a record Typ with
    --  Has_Controlled_Component set and store them using the TSS mechanism.
@@ -970,34 +978,37 @@ package body Exp_Ch7 is
          end;
 
       else
-         Fin_Id := Finalize_Address (Obj_Typ);
-
-         if No (Fin_Id) and then Ekind (Obj_Typ) = E_Class_Wide_Subtype then
-            Fin_Id := TSS (Obj_Typ, TSS_Finalize_Address);
-         end if;
+         Fin_Id := Get_Finalize_Address (Obj_Typ, Obj_Decl);
       end if;
 
       --  Now build the attachment call that will initialize the object's
       --  Master_Node using the object's address and finalization procedure.
+      --  There is nothing to attach when no Finalize_Address primitive is
+      --  available; Get_Finalize_Address has already diagnosed that case.
 
-      Master_Node_Attach :=
-        Make_Procedure_Call_Statement (Loc,
-          Name                   =>
-            New_Occurrence_Of (RTE (RE_Attach_Object_To_Node), Loc),
-          Parameter_Associations => New_List (
-            Make_Address_For_Finalize (Loc, Obj_Ref, Obj_Typ),
-            Make_Attribute_Reference (Loc,
-              Prefix         =>
-                New_Occurrence_Of (Fin_Id, Loc),
-              Attribute_Name => Name_Unrestricted_Access),
-            New_Occurrence_Of (Master_Node, Loc)));
+      if Present (Fin_Id) then
+         Master_Node_Attach :=
+           Make_Procedure_Call_Statement (Loc,
+             Name                   =>
+               New_Occurrence_Of (RTE (RE_Attach_Object_To_Node), Loc),
+             Parameter_Associations => New_List (
+               Make_Address_For_Finalize (Loc, Obj_Ref, Obj_Typ),
+               Get_Finalize_Address_Attribute (Fin_Id, Loc),
+               New_Occurrence_Of (Master_Node, Loc)));
 
-      Set_Finalize_Address_For_Node (Master_Node, Fin_Id);
+         Set_Finalize_Address_For_Node (Master_Node, Fin_Id);
+      else
+         Master_Node_Attach := Make_Null_Statement (Loc);
+      end if;
 
-      --  Propagate the Ghost policy from the procedure to the node
+      --  Propagate the Ghost policy from the procedure to the node. There is
+      --  no primitive to inspect when Fin_Id is absent (the error-recovery
+      --  case above), so the master node is simply not treated as ignored.
 
-      Set_Is_Ignored_Ghost_Entity
-        (Master_Node, Is_Ignored_Ghost_Entity (Fin_Id));
+      if Present (Fin_Id) then
+         Set_Is_Ignored_Ghost_Entity
+           (Master_Node, Is_Ignored_Ghost_Entity (Fin_Id));
+      end if;
 
       Insert_After_And_Analyze
         (Master_Node_Ins, Master_Node_Attach, Suppress => All_Checks);
@@ -1113,6 +1124,99 @@ package body Exp_Ch7 is
          return True;
       end if;
    end Allows_Finalization_Collection;
+
+   -----------------------------------
+   -- Anonymous_Collection_Excluded --
+   -----------------------------------
+
+   function Anonymous_Collection_Excluded (Ptr_Typ : Entity_Id) return Boolean
+   is
+      Desig_Typ : Entity_Id;
+      Priv_View : Entity_Id;
+      Scop      : Entity_Id;
+      Unit_Decl : Node_Id;
+      Unit_Id   : Entity_Id;
+
+   begin
+      Unit_Decl := Unit (Cunit (Current_Sem_Unit));
+      Unit_Id   := Unique_Defining_Entity (Unit_Decl);
+
+      --  The compilation unit is a package instantiation. In this case the
+      --  anonymous collection is associated with the package spec, as both
+      --  the spec and body appear at the same level.
+
+      if Nkind (Unit_Decl) = N_Package_Body
+        and then Nkind (Original_Node (Unit_Decl)) = N_Package_Instantiation
+      then
+         Unit_Id   := Corresponding_Spec (Unit_Decl);
+         Unit_Decl := Unit_Declaration_Node (Unit_Id);
+      end if;
+
+      --  Use the initial declaration of the designated type when it denotes
+      --  the full view of an incomplete or private type. This ensures that
+      --  types with one and two views are treated the same.
+
+      Desig_Typ := Directly_Designated_Type (Ptr_Typ);
+      Priv_View := Incomplete_Or_Partial_View (Desig_Typ);
+
+      if Present (Priv_View) then
+         Desig_Typ := Priv_View;
+      end if;
+
+      --  For a designated type not declared at library level, we cannot
+      --  create a finalization collection attached to an outer unit since
+      --  this would generate dangling references to the dynamic scope
+      --  through access-to-procedure values designating the local
+      --  Finalize_Address primitive.
+
+      Scop := Enclosing_Dynamic_Scope (Desig_Typ);
+      if Scop /= Standard_Standard
+        and then Scope_Depth (Scop) > Scope_Depth (Unit_Id)
+      then
+         return True;
+      end if;
+
+      --  For the access result type of a function that is a library unit,
+      --  we cannot create a finalization collection attached to the unit as
+      --  this would cause premature finalization of objects created through
+      --  the access result type, which may be returned from the function.
+
+      if Is_Local_Anonymous_Access (Ptr_Typ)
+        and then Ekind (Unit_Id) = E_Function
+        and then Parent (Ptr_Typ) =
+                   Result_Definition (Subprogram_Specification (Unit_Id))
+      then
+         return True;
+      end if;
+
+      return False;
+   end Anonymous_Collection_Excluded;
+
+   ----------------------------------------
+   -- Will_Build_Finalization_Collection --
+   ----------------------------------------
+
+   function Will_Build_Finalization_Collection
+     (Typ : Entity_Id) return Boolean
+   is
+      Ptr_Typ : constant Entity_Id := Root_Type_Of_Full_View (Base_Type (Typ));
+
+   begin
+      --  Anonymous_Collection_Excluded only applies to a type reached via
+      --  Build_Anonymous_Collection, never to a named access type (built
+      --  instead through Build_Finalization_Collection, which has no such
+      --  exclusions). Build_Anonymous_Collection is reached not only for
+      --  Ptr_Typ = E_Anonymous_Access_Type but for any access itype,
+      --  including E_Allocator_Type (see the guard in Expand_N_Allocator);
+      --  Is_Itype (Ptr_Typ) covers all of them, since a named access type
+      --  is never an itype.
+
+      return
+        Allows_Finalization_Collection (Typ)
+          and then
+            (not Is_Itype (Ptr_Typ)
+              or else not Anonymous_Collection_Excluded (Ptr_Typ));
+   end Will_Build_Finalization_Collection;
 
    --------------------------------
    -- Build_Anonymous_Collection --
@@ -1266,7 +1370,6 @@ package body Exp_Ch7 is
       Desig_Typ : Entity_Id;
       FC_Id     : Entity_Id;
       Priv_View : Entity_Id;
-      Scop      : Entity_Id;
       Unit_Decl : Node_Id;
       Unit_Id   : Entity_Id;
 
@@ -1274,9 +1377,11 @@ package body Exp_Ch7 is
 
    begin
       --  Nothing to do if the circumstances do not allow for a finalization
-      --  collection.
+      --  collection, or if one of the additional cases Will_Build_
+      --  Finalization_Collection knows about applies (see
+      --  Anonymous_Collection_Excluded).
 
-      if not Allows_Finalization_Collection (Ptr_Typ) then
+      if not Will_Build_Finalization_Collection (Ptr_Typ) then
          return;
       end if;
 
@@ -1303,31 +1408,6 @@ package body Exp_Ch7 is
 
       if Present (Priv_View) then
          Desig_Typ := Priv_View;
-      end if;
-
-      --  For a designated type not declared at library level, we cannot create
-      --  a finalization collection attached to an outer unit since this would
-      --  generate dangling references to the dynamic scope through access-to-
-      --  procedure values designating the local Finalize_Address primitive.
-
-      Scop := Enclosing_Dynamic_Scope (Desig_Typ);
-      if Scop /= Standard_Standard
-        and then Scope_Depth (Scop) > Scope_Depth (Unit_Id)
-      then
-         return;
-      end if;
-
-      --  For the access result type of a function that is a library unit,
-      --  we cannot create a finalization collection attached to the unit as
-      --  this would cause premature finalization of objects created through
-      --  the access result type, which may be returned from the function.
-
-      if Is_Local_Anonymous_Access (Ptr_Typ)
-        and then Ekind (Unit_Id) = E_Function
-        and then Parent (Ptr_Typ) =
-                   Result_Definition (Subprogram_Specification (Unit_Id))
-      then
-         return;
       end if;
 
       --  Determine whether the current semantic unit already has an anonymous
@@ -2854,7 +2934,7 @@ package body Exp_Ch7 is
 
          if Is_Protected
            or else (Has_Simple_Protected_Object (Obj_Typ)
-                     and then No (Finalize_Address (Obj_Typ)))
+                     and then No (Get_Finalize_Address (Obj_Typ, Empty)))
          then
             declare
                Param   : constant Entity_Id :=
@@ -3017,12 +3097,18 @@ package body Exp_Ch7 is
                Master_Node_Ins := Fin_Body;
             end;
 
-         else
-            Fin_Id := Finalize_Address (Obj_Typ);
+         --  A Master_Node written down in the source code for testing
+         --  purposes (Obj_Id = Master_Node_Id here) is not itself subject
+         --  to composed finalization and has no Finalize_Address primitive
+         --  of its own; see the analogous case in
+         --  Make_Finalize_Call_For_Node. Passing Empty suppresses the
+         --  diagnostic that would otherwise apply to a genuinely missing
+         --  primitive.
 
-            if No (Fin_Id) and then Ekind (Obj_Typ) = E_Class_Wide_Subtype then
-               Fin_Id := TSS (Obj_Typ, TSS_Finalize_Address);
-            end if;
+         else
+            Fin_Id :=
+              Get_Finalize_Address
+                (Obj_Typ, (if Obj_Id = Master_Node_Id then Empty else Decl));
          end if;
 
          --  Now build the attachment call that will initialize the object's
@@ -3035,7 +3121,13 @@ package body Exp_Ch7 is
             --  body contains address arithmetic. So we don't want to generate
             --  the attach in this case. Ditto if the object is a Master_Node.
 
-            if CodePeer_Mode or else Obj_Id = Master_Node_Id then
+            --  Nothing to attach when no Finalize_Address primitive is
+            --  available; Get_Finalize_Address has already diagnosed that
+            --  case.
+
+            if CodePeer_Mode or else Obj_Id = Master_Node_Id
+              or else No (Fin_Id)
+            then
                Master_Node_Attach := Make_Null_Statement (Loc);
 
             else
@@ -3045,9 +3137,7 @@ package body Exp_Ch7 is
                      New_Occurrence_Of (RTE (RE_Attach_Object_To_Node), Loc),
                    Parameter_Associations => New_List (
                      Make_Address_For_Finalize (Loc, Obj_Ref, Obj_Typ),
-                     Make_Attribute_Reference (Loc,
-                       Prefix         => New_Occurrence_Of (Fin_Id, Loc),
-                       Attribute_Name => Name_Unrestricted_Access),
+                     Get_Finalize_Address_Attribute (Fin_Id, Loc),
                      New_Occurrence_Of (Master_Node_Id, Loc)));
 
                Set_Finalize_Address_For_Node (Master_Node_Id, Fin_Id);
@@ -3101,9 +3191,11 @@ package body Exp_Ch7 is
 
             --  Finalize_Address is not generated in CodePeer mode because the
             --  body contains address arithmetic. So we don't want to generate
-            --  the attach in this case.
+            --  the attach in this case. Ditto when no Finalize_Address
+            --  primitive is available; Get_Finalize_Address has already
+            --  diagnosed that case.
 
-            elsif CodePeer_Mode then
+            elsif CodePeer_Mode or else No (Fin_Id) then
                Master_Node_Attach := Make_Null_Statement (Loc);
 
             else
@@ -3113,9 +3205,7 @@ package body Exp_Ch7 is
                      New_Occurrence_Of (RTE (RE_Attach_Object_To_Master), Loc),
                    Parameter_Associations => New_List (
                      Make_Address_For_Finalize (Loc, Obj_Ref, Obj_Typ),
-                     Make_Attribute_Reference (Loc,
-                       Prefix         => New_Occurrence_Of (Fin_Id, Loc),
-                       Attribute_Name => Name_Unrestricted_Access),
+                     Get_Finalize_Address_Attribute (Fin_Id, Loc),
                      Make_Attribute_Reference (Loc,
                        Prefix         =>
                          New_Occurrence_Of (Master_Node_Id, Loc),
@@ -7887,6 +7977,13 @@ package body Exp_Ch7 is
       Ref      : Node_Id;
       Utyp     : Entity_Id;
 
+      Needs_Composed_Finalization : Boolean;
+      --  True when finalizing Utyp needs the composed, dispatching-capable
+      --  [Deep_]Finalize primitive rather than a plain, statically bound
+      --  call. Shared by the selection of Fin_Id below and by the
+      --  backstop that diagnoses a missing Fin_Id, so that the two always
+      --  agree on when a dispatching call is needed.
+
    begin
       Ref := Obj_Ref;
 
@@ -7982,8 +8079,15 @@ package body Exp_Ch7 is
 
       if No (Utyp) then
          return Empty;
+      end if;
 
-      elsif Skip_Self then
+      Needs_Composed_Finalization :=
+        Is_Class_Wide_Type (Typ)
+          or else Is_Interface (Typ)
+          or else Has_Controlled_Component (Utyp)
+          or else Has_Destructor (Utyp);
+
+      if Skip_Self then
          if Has_Controlled_Component (Utyp) or else Has_Destructor (Utyp) then
             if Is_Tagged_Type (Utyp) then
                Fin_Id := Find_Optional_Prim_Op (Utyp, TSS_Deep_Finalize);
@@ -7994,18 +8098,18 @@ package body Exp_Ch7 is
 
       --  Class-wide types, interfaces and types with controlled components
 
-      elsif Is_Class_Wide_Type (Typ)
-        or else Is_Interface (Typ)
-        or else Has_Controlled_Component (Utyp)
-        or else Has_Destructor (Utyp)
-      then
+      elsif Needs_Composed_Finalization then
          if Is_Tagged_Type (Utyp) then
             Fin_Id := Find_Optional_Prim_Op (Utyp, TSS_Deep_Finalize);
          else
             Fin_Id := TSS (Utyp, TSS_Deep_Finalize);
          end if;
 
-      --  Derivations from [Limited_]Controlled
+      --  Derivations from [Limited_]Controlled with nothing else requiring
+      --  composed finalization (see Needs_Composed_Finalization above).
+      --  Finalize is Utyp's own primitive here, called directly rather
+      --  than through Deep_Finalize, so the call is statically bound and
+      --  unaffected by restriction No_Dispatching_Calls.
 
       elsif Is_Controlled (Utyp) then
          Fin_Id := Find_Controlled_Prim_Op (Utyp, Name_Finalize);
@@ -8082,8 +8186,25 @@ package body Exp_Ch7 is
              Param     => Ref,
              Skip_Self => Skip_Self);
       else
-         pragma Assert (Serious_Errors_Detected > 0
-                        or else not Has_Controlled_Component (Utyp));
+         --  Typ needed the composed [Deep_]Finalize primitive, but none
+         --  could be found for Utyp; this is a backstop for a violation
+         --  of restriction No_Dispatching_Calls that Sem-level analysis
+         --  failed to catch (see Get_Finalize_Address).
+         --
+         --  Utyp = Any_Type is excluded regardless: Exp_Disp.Make_And_
+         --  Insert_Dispatch_Table creates an artificial class-wide itype,
+         --  with Etype left unset, purely to host dispatch-table freeze
+         --  actions; freezing it reaches here via Expand_Freeze_Class_
+         --  Wide_Type with Root_Type resolving Utyp to Any_Type, which
+         --  never denotes a real composed-finalization need.
+
+         if Serious_Errors_Detected = 0
+           and then Needs_Composed_Finalization
+           and then Utyp /= Any_Type
+         then
+            Check_Restriction (No_Dispatching_Calls, Obj_Ref);
+         end if;
+
          return Empty;
       end if;
    end Make_Final_Call;
