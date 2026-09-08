@@ -274,7 +274,7 @@ package body Endh is
                --  Case of direct attribute definition
 
                if Token = Tok_Apostrophe then
-                  Error_Msg_GNAT_Extension
+                  Error_Msg_Feature
                     (Feature_Direct_Attribute_Definition, Token_Ptr);
 
                   End_Labl := P_Attribute_Designators (End_Labl);

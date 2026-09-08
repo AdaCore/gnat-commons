@@ -1713,7 +1713,7 @@ package body Sem_Attr is
       procedure Analyze_To_String_Function_Form (Str_Typ : Entity_Id) is
       begin
          if Comes_From_Source (N) then
-            Error_Msg_GNAT_Extension (Feature_To_String, Sloc (N));
+            Error_Msg_Feature (Feature_To_String, Sloc (N));
          end if;
 
          if not Is_Object_Prefix (P) then
@@ -5906,7 +5906,7 @@ package body Sem_Attr is
 
       begin
          if not Is_Enabled (Feature_Constructor_Make) then
-            Error_Msg_GNAT_Extension (Feature_Constructor_Make, Loc);
+            Error_Msg_Feature (Feature_Constructor_Make, Loc);
             return;
          end if;
 
@@ -7611,7 +7611,7 @@ package body Sem_Attr is
          --  mixed-extensions hierarchy.
 
          if Comes_From_Source (N) then
-            Error_Msg_GNAT_Extension (Feature_Super_Attribute, Sloc (N));
+            Error_Msg_Feature (Feature_Super_Attribute, Sloc (N));
          end if;
 
          Check_E0;
@@ -7814,7 +7814,7 @@ package body Sem_Attr is
             --  unit that actually wrote a 'To_String reference.
 
             if Comes_From_Source (N) then
-               Error_Msg_GNAT_Extension (Feature_To_String, Sloc (N));
+               Error_Msg_Feature (Feature_To_String, Sloc (N));
             end if;
 
             --  Procedure form: T'To_String (F, S, V)
@@ -8179,7 +8179,7 @@ package body Sem_Attr is
          Set_Is_Static_Expression (N, True);
 
          if not Is_Enabled (Feature_Unsigned_Base_Range) then
-            Error_Msg_GNAT_Extension (Feature_Unsigned_Base_Range, Sloc (N));
+            Error_Msg_Feature (Feature_Unsigned_Base_Range, Sloc (N));
          end if;
 
       ------------

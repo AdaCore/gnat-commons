@@ -1033,6 +1033,17 @@ package Errout is
    --  overridden interface primitive Iface_Prim) indicating wrong mode of the
    --  first formal (RM 9.4(11.9/3)).
 
+   procedure Error_Msg_Feature
+     (Feature : Feature_Id;
+      Loc     : Source_Ptr);
+   --  To be called when a construct that is not part of standard Ada is
+   --  recognized. If Feature is available in the unit being compiled, as
+   --  described by the registry in Language_Features, this has no effect.
+   --  Otherwise the construct is flagged as an error naming the language
+   --  mode that would enable it: a GNAT extension level in a regular Ada
+   --  unit, a Flare version in a Flare unit. Loc indicates the source
+   --  location of the construct.
+
    procedure Error_Msg_Ada_2005_Extension (Extension : String);
    --  Analogous to Error_Msg_Ada_2012_Feature, but phrase the message using
    --  "extension" and not "feature". This routine is only used in the parser,
@@ -1048,17 +1059,6 @@ package Errout is
 
    procedure Error_Msg_Ada_2022_Feature (Feature : String; Loc : Source_Ptr);
    --  Analogous to Error_Msg_Ada_2012_Feature, for Ada 2022
-
-   procedure Error_Msg_GNAT_Extension
-     (Feature : Feature_Id;
-      Loc     : Source_Ptr);
-   --  To be called when a construct that is not part of standard Ada is
-   --  recognized. If Feature is available in the unit being compiled, as
-   --  described by the registry in Language_Features, this has no effect.
-   --  Otherwise the construct is flagged as an error naming the language
-   --  mode that would enable it: a GNAT extension level in a regular Ada
-   --  unit, a Flare version in a Flare unit. Loc indicates the source
-   --  location of the construct.
 
    procedure dmsg (Id : Error_Msg_Id) renames Erroutc.dmsg;
    --  Debugging routine to dump an error message

@@ -17590,8 +17590,7 @@ package body Sem_Prag is
          when Pragma_Default_Dispatching_Calls =>
             GNAT_Pragma;
 
-            Error_Msg_GNAT_Extension
-              (Feature_Default_Dispatching_Calls, Sloc (N));
+            Error_Msg_Feature (Feature_Default_Dispatching_Calls, Sloc (N));
 
             Check_Valid_Configuration_Pragma;
             Check_Arg_Count (1);
@@ -19695,7 +19694,7 @@ package body Sem_Prag is
                       and then Is_Entity_Name (Expr)
                       and then Entity (Expr) = Standard_True)
                then
-                  Error_Msg_GNAT_Extension
+                  Error_Msg_Feature
                     (Feature_First_Controlling_Parameter, Sloc (N));
                end if;
 
@@ -28909,8 +28908,7 @@ package body Sem_Prag is
             end if;
 
             if not Is_Enabled (Feature_Unsigned_Base_Range) then
-               Error_Msg_GNAT_Extension
-                 (Feature_Unsigned_Base_Range, Sloc (N));
+               Error_Msg_Feature (Feature_Unsigned_Base_Range, Sloc (N));
                return;
 
             elsif not Is_Integer_Type (E)

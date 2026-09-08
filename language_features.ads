@@ -67,7 +67,7 @@
 --  Two subprograms consult the registry. Is_Enabled answers whether a
 --  feature is available in the unit being compiled, and is meant for the
 --  places that silently accept or reject a construct.
---  Errout.Error_Msg_GNAT_Extension answers the same question and posts an
+--  Errout.Error_Msg_Feature answers the same question and posts an
 --  error tailored to the current mode when the answer is no; it is meant for
 --  the places that diagnose a construct. Both must agree, which is why the
 --  classification lives here rather than at the point of use.
@@ -135,7 +135,7 @@ package Language_Features is
    type Feature_Descriptor is record
       Name : String_Ptr_Const;
       --  Designation of the feature at the start of the error message posted
-      --  by Errout.Error_Msg_GNAT_Extension. It is the complete designation:
+      --  by Errout.Error_Msg_Feature. It is the complete designation:
       --  a feature whose message used to name the offending pragma, aspect or
       --  attribute through a % insertion has its own entry here, so that no
       --  caller has to set Error_Msg_Name_1 beforehand. The text may still
@@ -159,7 +159,7 @@ package Language_Features is
       Disabled_In_Pedantic_Flare : Boolean;
       --  True for a feature that pedantic Flare takes away. It is tested
       --  ahead of the two version axes, since no switch lifts it, and
-      --  diagnosed on its own by Errout.Error_Msg_GNAT_Extension. Deliberately
+      --  diagnosed on its own by Errout.Error_Msg_Feature. Deliberately
       --  independent of Ada_Since: a pedantic unit may still turn the GNAT
       --  extensions on, and an extension Flare must forbid has to stay
       --  forbidden when it does.
@@ -475,7 +475,7 @@ package Language_Features is
    --  True if the given language mode is pedantic Flare and Feature is one of
    --  the capabilities pedantic Flare takes away. No switch lifts this, which
    --  is why it is tested ahead of the two version axes below and diagnosed on
-   --  its own by Errout.Error_Msg_GNAT_Extension.
+   --  its own by Errout.Error_Msg_Feature.
 
    function Is_Disabled_By_Pedantic_Flare (Feature : Feature_Id) return Boolean
    is

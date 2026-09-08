@@ -7117,12 +7117,11 @@ package body Sem_Ch10 is
          return;
       end if;
 
-      Error_Msg_GNAT_Extension
-        (Feature_No_Dynamic_Accessibility_Checks, Err_Loc);
+      Error_Msg_Feature (Feature_No_Dynamic_Accessibility_Checks, Err_Loc);
 
       --  A continuation must carry the flag location of the message it
       --  continues, so post it with Error_Msg at Err_Loc, which is what
-      --  Error_Msg_GNAT_Extension uses for the message above and for its own
+      --  Error_Msg_Feature uses for the message above and for its own
       --  continuation. Error_Msg_N would attach the span of Err_Node and the
       --  node itself instead, which the message being continued does not
       --  have.

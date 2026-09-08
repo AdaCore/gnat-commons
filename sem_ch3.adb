@@ -3950,7 +3950,7 @@ package body Sem_Ch3 is
       begin
          Remove (Specification);
 
-         Error_Msg_GNAT_Extension
+         Error_Msg_Feature
            (Feature_External_Initialization, Sloc (Specification));
 
          if Present (E) then

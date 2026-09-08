@@ -1856,7 +1856,7 @@ package body Sem_Ch5 is
       elsif Continue_Is_Available then
          Set_Call_Or_Target_Loop (N, Analyze_Loop_Flow_Statement (N));
       else
-         Error_Msg_GNAT_Extension (Feature_Continue_Statement, Sloc (N));
+         Error_Msg_Feature (Feature_Continue_Statement, Sloc (N));
       end if;
    end Analyze_Continue_Statement;
 

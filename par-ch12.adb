@@ -1206,7 +1206,7 @@ package body Ch12 is
          --  given by a parenthesized expression (expression function syntax).
 
          elsif Token = Tok_Left_Paren then
-            Error_Msg_GNAT_Extension (Feature_Expression_Default, Token_Ptr);
+            Error_Msg_Feature (Feature_Expression_Default, Token_Ptr);
 
             if Nkind (Spec_Node) = N_Function_Specification then
                Scan;  --  past "("

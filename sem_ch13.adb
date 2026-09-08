@@ -3275,7 +3275,7 @@ package body Sem_Ch13 is
                   Aspect);
 
             elsif Is_Imported_Intrinsic then
-               Error_Msg_GNAT_Extension (Feature_Static_Intrinsic, Loc);
+               Error_Msg_Feature (Feature_Static_Intrinsic, Loc);
 
             else
                Error_Msg_N
@@ -3667,7 +3667,7 @@ package body Sem_Ch13 is
                  and then
                    not Is_Enabled (Feature_First_Controlling_Parameter)
                then
-                  Error_Msg_GNAT_Extension
+                  Error_Msg_Feature
                     (Feature_First_Controlling_Parameter, Sloc (Aspect));
 
                elsif not (Is_Type (E)
@@ -4879,7 +4879,7 @@ package body Sem_Ch13 is
          begin
             --  Error checking
 
-            Error_Msg_GNAT_Extension (Feature_Initialize_Aspect, Loc);
+            Error_Msg_Feature (Feature_Initialize_Aspect, Loc);
 
             --  Initialize aspect can only apply to a constructor body or
             --  to the implicit constructors, which are represented by
@@ -5361,8 +5361,7 @@ package body Sem_Ch13 is
 
          when Aspect_Designated_Storage_Model =>
             if not Is_Enabled (Feature_Designated_Storage_Model) then
-               Error_Msg_GNAT_Extension
-                 (Feature_Designated_Storage_Model, Loc);
+               Error_Msg_Feature (Feature_Designated_Storage_Model, Loc);
 
             elsif not Is_Type (E)
               or else Ekind (E) /= E_Access_Type
@@ -5374,7 +5373,7 @@ package body Sem_Ch13 is
 
          when Aspect_Storage_Model_Type =>
             if not Is_Enabled (Feature_Storage_Model_Type) then
-               Error_Msg_GNAT_Extension (Feature_Storage_Model_Type, Loc);
+               Error_Msg_Feature (Feature_Storage_Model_Type, Loc);
 
             elsif not Is_Type (E)
               or else not Is_Immutably_Limited_Type (E)
@@ -5386,7 +5385,7 @@ package body Sem_Ch13 is
 
          when Aspect_Finalizable =>
             if not Is_Enabled (Feature_Finalizable) then
-               Error_Msg_GNAT_Extension (Feature_Finalizable, Loc);
+               Error_Msg_Feature (Feature_Finalizable, Loc);
                goto Done_One_Aspect;
 
             elsif not Is_Type (E) then
@@ -5685,7 +5684,7 @@ package body Sem_Ch13 is
             --  Error checking
 
             if not Is_Enabled (Feature_Super_Aspect) then
-               Error_Msg_GNAT_Extension (Feature_Super_Aspect, Loc);
+               Error_Msg_Feature (Feature_Super_Aspect, Loc);
                goto Done_One_Aspect;
             end if;
 
@@ -5798,8 +5797,7 @@ package body Sem_Ch13 is
             end if;
 
          when Aspect_External_Initialization =>
-            Error_Msg_GNAT_Extension
-              (Feature_External_Initialization, Sloc (Aspect));
+            Error_Msg_Feature (Feature_External_Initialization, Sloc (Aspect));
 
             --  The External_Initialization aspect specifications that
             --  are attached to object declarations were already
@@ -8102,8 +8100,7 @@ package body Sem_Ch13 is
                   --  "mutably tagged" types.
 
                   if Ekind (Etyp) = E_Class_Wide_Type then
-                     Error_Msg_GNAT_Extension
-                       (Feature_Mutably_Tagged, Sloc (N));
+                     Error_Msg_Feature (Feature_Mutably_Tagged, Sloc (N));
 
                      --  Check for various restrictions applied to mutably
                      --  tagged types.
@@ -8625,7 +8622,7 @@ package body Sem_Ch13 is
          ---------------
 
          when Attribute_To_String =>
-            Error_Msg_GNAT_Extension (Feature_To_String, Sloc (N));
+            Error_Msg_Feature (Feature_To_String, Sloc (N));
 
             Analyze_Imaginal_TSS_Definition (TSS_To_String);
 

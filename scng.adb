@@ -2143,8 +2143,7 @@ package body Scng is
                   Token := Tok_Left_Interpolated_String;
                   return;
                else
-                  Error_Msg_GNAT_Extension
-                    (Feature_String_Interpolation, Scan_Ptr);
+                  Error_Msg_Feature (Feature_String_Interpolation, Scan_Ptr);
                end if;
             end if;
 
@@ -2168,8 +2167,7 @@ package body Scng is
                   Token := Tok_Left_Interpolated_String;
                   return;
                else
-                  Error_Msg_GNAT_Extension
-                    (Feature_String_Interpolation, Scan_Ptr);
+                  Error_Msg_Feature (Feature_String_Interpolation, Scan_Ptr);
                end if;
             end if;
 

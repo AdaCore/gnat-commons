@@ -541,7 +541,7 @@ package body Ch4 is
             elsif Token = Tok_At then
                Attr_Name := Name_At;
 
-               Error_Msg_GNAT_Extension (Feature_At_Attribute, Token_Ptr);
+               Error_Msg_Feature (Feature_At_Attribute, Token_Ptr);
 
             elsif Apostrophe_Should_Be_Semicolon then
                Expr_Form := EF_Name;
@@ -1936,8 +1936,7 @@ package body Ch4 is
                      Box_With_Identifier_Present := True;
                      Scan; -- past ">"
                   else
-                     Error_Msg_GNAT_Extension
-                       (Feature_Case_Pattern_Box, Token_Ptr);
+                     Error_Msg_Feature (Feature_Case_Pattern_Box, Token_Ptr);
                      Box_Present := True;
                      --  Avoid cascading errors by ignoring the identifier
                   end if;
@@ -1968,8 +1967,7 @@ package body Ch4 is
                Id := P_Defining_Identifier;
 
                if not Is_Enabled (Feature_Case_Pattern_Is) then
-                  Error_Msg_GNAT_Extension
-                    (Feature_Case_Pattern_Is, Token_Ptr);
+                  Error_Msg_Feature (Feature_Case_Pattern_Is, Token_Ptr);
                elsif Box_With_Identifier_Present then
                   Error_Msg
                     ("Both identifier-in-box and trailing identifier"
@@ -3431,8 +3429,7 @@ package body Ch4 is
       procedure Check_Short_Circuit_Control_Form is
       begin
          if Report_Errors then
-            Error_Msg_GNAT_Extension
-              (Feature_Short_Circuit_Control_Form, Op_Ptr);
+            Error_Msg_Feature (Feature_Short_Circuit_Control_Form, Op_Ptr);
          end if;
       end Check_Short_Circuit_Control_Form;
 

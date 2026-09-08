@@ -2219,8 +2219,7 @@ package body Sem_Ch12 is
                  (Name_Exp, New_Occurrence_Of (AA, Sloc (From_Actual)));
                Assoc.Actual_Origin := From_Inference;
 
-               Error_Msg_GNAT_Extension
-                 (Feature_Type_Inference, Sloc (From_Actual));
+               Error_Msg_Feature (Feature_Type_Inference, Sloc (From_Actual));
 
                if Debug_Flag_Underscore_II then
                   Inference_Msg

@@ -4803,8 +4803,7 @@ package body Sem_Aggr is
 
             Deep_Choice := Nkind (Choice) /= N_Identifier;
             if Deep_Choice then
-               Error_Msg_GNAT_Extension
-                 (Feature_Deep_Delta_Aggregate, Sloc (Choice));
+               Error_Msg_Feature (Feature_Deep_Delta_Aggregate, Sloc (Choice));
             end if;
 
             Comp_Type := Get_Component_Type

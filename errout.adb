@@ -432,85 +432,6 @@ package body Errout is
       end if;
    end Change_Error_Text;
 
-   ------------------------------
-   -- Error_Msg_GNAT_Extension --
-   ------------------------------
-
-   procedure Error_Msg_GNAT_Extension
-     (Feature : Feature_Id;
-      Loc     : Source_Ptr)
-   is
-      Descr : Feature_Descriptor renames Feature_Table (Feature);
-      Name  : String renames Descr.Name.all;
-
-   begin
-      if Is_Enabled (Feature) then
-         return;
-      end if;
-
-      --  A capability that pedantic Flare takes away cannot be restored by
-      --  any switch, so name the mode that rejects the feature rather than
-      --  one that would enable it.
-
-      if Is_Disabled_By_Pedantic_Flare (Feature) then
-         Error_Msg (Name & " is not allowed in a pedantic Flare unit", Loc);
-
-         if Present (Flare_Version_Pragma) then
-            Error_Msg_Sloc := Sloc (Flare_Version_Pragma);
-            Error_Msg ("\unit is in pedantic Flare mode#", Loc);
-         end if;
-
-         return;
-      end if;
-
-      --  In a Flare unit the GNAT extension switches are beside the point.
-      --  Either the feature is not part of the Flare language at all, or it
-      --  belongs to a Flare version more recent than the requested one.
-
-      if Opt.Flare_Version /= No_Flare then
-         if Descr.Flare_Since = No_Flare then
-            Error_Msg (Name & " is not part of the Flare language", Loc);
-
-         else
-            Error_Msg
-              (Name & " requires a more recent version of Flare", Loc);
-         end if;
-
-         if Present (Flare_Version_Pragma) then
-            Error_Msg_Sloc := Sloc (Flare_Version_Pragma);
-            Error_Msg ("\unit is in Flare mode#", Loc);
-         end if;
-
-         return;
-      end if;
-
-      Error_Msg (Name & " is a 'G'N'A'T-specific extension", Loc);
-
-      if No (Ada_Version_Pragma) then
-         if Descr.Ada_Since = Ada_With_Core_Extensions then
-            Error_Msg
-              ("\unit must be compiled with -gnatX '[or -gnatX0'] " &
-               "or use pragma Extensions_Allowed (On) '[or All_Extensions']",
-               Loc);
-         else
-            Error_Msg
-              ("\unit must be compiled with -gnatX0 " &
-               "or use pragma Extensions_Allowed (All_Extensions)", Loc);
-         end if;
-      else
-         Error_Msg_Sloc := Sloc (Ada_Version_Pragma);
-         Error_Msg ("\incompatible with Ada version set#", Loc);
-         if Descr.Ada_Since = Ada_With_Core_Extensions then
-            Error_Msg
-              ("\must use pragma Extensions_Allowed (On)" &
-                 " '[or All_Extensions']", Loc);
-         else
-            Error_Msg
-              ("\must use pragma Extensions_Allowed (All_Extensions)", Loc);
-         end if;
-      end if;
-   end Error_Msg_GNAT_Extension;
-
    ------------------------
    -- Compilation_Errors --
    ------------------------
@@ -996,6 +917,85 @@ package body Errout is
          Spans      => Spans,
          Fixes      => Fixes);
    end Error_Msg;
+
+   -----------------------
+   -- Error_Msg_Feature --
+   -----------------------
+
+   procedure Error_Msg_Feature
+     (Feature : Feature_Id;
+      Loc     : Source_Ptr)
+   is
+      Descr : Feature_Descriptor renames Feature_Table (Feature);
+      Name  : String renames Descr.Name.all;
+
+   begin
+      if Is_Enabled (Feature) then
+         return;
+      end if;
+
+      --  A capability that pedantic Flare takes away cannot be restored by
+      --  any switch, so name the mode that rejects the feature rather than
+      --  one that would enable it.
+
+      if Is_Disabled_By_Pedantic_Flare (Feature) then
+         Error_Msg (Name & " is not allowed in a pedantic Flare unit", Loc);
+
+         if Present (Flare_Version_Pragma) then
+            Error_Msg_Sloc := Sloc (Flare_Version_Pragma);
+            Error_Msg ("\unit is in pedantic Flare mode#", Loc);
+         end if;
+
+         return;
+      end if;
+
+      --  In a Flare unit the GNAT extension switches are beside the point.
+      --  Either the feature is not part of the Flare language at all, or it
+      --  belongs to a Flare version more recent than the requested one.
+
+      if Opt.Flare_Version /= No_Flare then
+         if Descr.Flare_Since = No_Flare then
+            Error_Msg (Name & " is not part of the Flare language", Loc);
+
+         else
+            Error_Msg
+              (Name & " requires a more recent version of Flare", Loc);
+         end if;
+
+         if Present (Flare_Version_Pragma) then
+            Error_Msg_Sloc := Sloc (Flare_Version_Pragma);
+            Error_Msg ("\unit is in Flare mode#", Loc);
+         end if;
+
+         return;
+      end if;
+
+      Error_Msg (Name & " is a 'G'N'A'T-specific extension", Loc);
+
+      if No (Ada_Version_Pragma) then
+         if Descr.Ada_Since = Ada_With_Core_Extensions then
+            Error_Msg
+              ("\unit must be compiled with -gnatX '[or -gnatX0'] " &
+               "or use pragma Extensions_Allowed (On) '[or All_Extensions']",
+               Loc);
+         else
+            Error_Msg
+              ("\unit must be compiled with -gnatX0 " &
+               "or use pragma Extensions_Allowed (All_Extensions)", Loc);
+         end if;
+      else
+         Error_Msg_Sloc := Sloc (Ada_Version_Pragma);
+         Error_Msg ("\incompatible with Ada version set#", Loc);
+         if Descr.Ada_Since = Ada_With_Core_Extensions then
+            Error_Msg
+              ("\must use pragma Extensions_Allowed (On)" &
+                 " '[or All_Extensions']", Loc);
+         else
+            Error_Msg
+              ("\must use pragma Extensions_Allowed (All_Extensions)", Loc);
+         end if;
+      end if;
+   end Error_Msg_Feature;
 
    ----------------------------------
    -- Error_Msg_Ada_2005_Extension --

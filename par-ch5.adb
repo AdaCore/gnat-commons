@@ -247,8 +247,7 @@ package body Ch5 is
                if All_Errors_Mode or else No (Decl_Loc) then
                   Decl_Loc := Sloc (Decl);
 
-                  Error_Msg_GNAT_Extension
-                    (Feature_Local_Declarations, Sloc (Decl));
+                  Error_Msg_Feature (Feature_Local_Declarations, Sloc (Decl));
 
                end if;
 
@@ -766,7 +765,7 @@ package body Ch5 is
                      then
                         null;
                      elsif Token_Name = Name_Finally then
-                        Error_Msg_GNAT_Extension
+                        Error_Msg_Feature
                           (Feature_Finally_Statement, Token_Ptr);
                         Token := Tok_Finally;
                         exit;
@@ -2061,7 +2060,7 @@ package body Ch5 is
       Append_Elmt (Goto_Node, Goto_List);
 
       if Token = Tok_When then
-         Error_Msg_GNAT_Extension (Feature_Goto_When, Token_Ptr);
+         Error_Msg_Feature (Feature_Goto_When, Token_Ptr);
 
          Scan; -- past WHEN
          Mutate_Nkind (Goto_Node, N_Goto_When_Statement);
