@@ -216,7 +216,7 @@ package body Ch9 is
             if Token = Tok_New then
                Scan; --  past NEW
 
-               Error_Msg_Ada_2005_Extension ("task interface");
+               Error_Msg_Feature (Feature_Task_Interface, Token_Ptr);
 
                Set_Interface_List (Task_Node, New_List);
 
@@ -552,7 +552,7 @@ package body Ch9 is
          if Token = Tok_New then
             Scan; --  past NEW
 
-            Error_Msg_Ada_2005_Extension ("protected interface");
+            Error_Msg_Feature (Feature_Protected_Interface, Token_Ptr);
 
             Set_Interface_List (Protected_Node, New_List);
 
@@ -741,7 +741,7 @@ package body Ch9 is
 
          if Is_Overriding or else Not_Overriding then
             if Ada_Version < Ada_2005 then
-               Error_Msg_Ada_2005_Extension ("overriding indicator");
+               Error_Msg_Feature (Feature_Overriding_Indicator, Token_Ptr);
 
             elsif Token = Tok_Entry then
                Decl := P_Entry_Declaration;
@@ -950,7 +950,7 @@ package body Ch9 is
 
       if Is_Overriding or else Not_Overriding then
          if Ada_Version < Ada_2005 then
-            Error_Msg_Ada_2005_Extension ("overriding indicator");
+            Error_Msg_Feature (Feature_Overriding_Indicator, Token_Ptr);
          elsif Token /= Tok_Entry then
             Error_Msg_SC -- CODEFIX
               ("ENTRY expected!");

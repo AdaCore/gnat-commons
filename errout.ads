@@ -1036,18 +1036,15 @@ package Errout is
    procedure Error_Msg_Feature
      (Feature : Feature_Id;
       Loc     : Source_Ptr);
-   --  To be called when a construct that is not part of standard Ada is
-   --  recognized. If Feature is available in the unit being compiled, as
-   --  described by the registry in Language_Features, this has no effect.
-   --  Otherwise the construct is flagged as an error naming the language
-   --  mode that would enable it: a GNAT extension level in a regular Ada
-   --  unit, a Flare version in a Flare unit. Loc indicates the source
-   --  location of the construct.
-
-   procedure Error_Msg_Ada_2005_Extension (Extension : String);
-   --  Analogous to Error_Msg_Ada_2012_Feature, but phrase the message using
-   --  "extension" and not "feature". This routine is only used in the parser,
-   --  so the error is always placed at the Token_Ptr.
+   --  To be called when a construct that is not part of every language mode
+   --  GNAT supports is recognized. If Feature is available in the unit being
+   --  compiled, as described by the registry in Language_Features, this has
+   --  no effect. Otherwise the construct is flagged as an error naming the
+   --  language mode that would enable it: the Ada version that offers the
+   --  feature, or a GNAT extension level, in a regular Ada unit, and a Flare
+   --  version in a Flare unit; a capability that pedantic Flare takes away is
+   --  diagnosed by naming that mode instead, since no switch restores it. Loc
+   --  indicates the source location of the construct.
 
    procedure Error_Msg_Ada_2012_Feature (Feature : String; Loc : Source_Ptr);
    --  If not operating in Ada 2012 mode or higher, posts errors complaining

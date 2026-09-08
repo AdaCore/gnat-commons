@@ -493,7 +493,7 @@ package body Ch6 is
          --  Ada 2005 (AI-318-02)
 
          if Token = Tok_Access then
-            Error_Msg_Ada_2005_Extension ("anonymous access result type");
+            Error_Msg_Feature (Feature_Anonymous_Access_Result, Token_Ptr);
 
             Result_Node := P_Access_Definition (Result_Not_Null);
 
@@ -666,7 +666,7 @@ package body Ch6 is
             --  Ada 2005 (AI-248): Parse a null procedure declaration
 
             elsif Token = Tok_Null then
-               Error_Msg_Ada_2005_Extension ("null procedure");
+               Error_Msg_Feature (Feature_Null_Procedure, Token_Ptr);
 
                Scan; -- past NULL
 
@@ -1148,7 +1148,7 @@ package body Ch6 is
          --  Ada 2005 (AI-318-02)
 
          if Token = Tok_Access then
-            Error_Msg_Ada_2005_Extension ("anonymous access result type");
+            Error_Msg_Feature (Feature_Anonymous_Access_Result, Token_Ptr);
 
             Result_Node := P_Access_Definition (Result_Not_Null);
 
@@ -2034,7 +2034,7 @@ package body Ch6 is
          --  Extended_return_statement (Ada 2005 only -- AI-318):
 
          if Is_Extended then
-            Error_Msg_Ada_2005_Extension ("extended return statement");
+            Error_Msg_Feature (Feature_Extended_Return_Statement, Token_Ptr);
 
             Ret_Node := New_Node (N_Extended_Return_Statement, Ret_Sloc);
             Decl := P_Return_Object_Declaration;

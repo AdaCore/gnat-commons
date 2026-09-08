@@ -346,8 +346,7 @@ package body Ch12 is
       --  Ada 2005: an association can be given by: others => <>
 
       if Token = Tok_Others then
-         Error_Msg_Ada_2005_Extension
-           ("partial parameterization of formal package");
+         Error_Msg_Feature (Feature_Partial_Parameterization, Token_Ptr);
 
          Scan;  --  past OTHERS
 
@@ -455,8 +454,8 @@ package body Ch12 is
             Set_Access_Definition (Decl_Node,
               P_Access_Definition (Not_Null_Present));
 
-            Error_Msg_Ada_2005_Extension
-              ("access definition in formal object declaration");
+            Error_Msg_Feature
+              (Feature_Access_Definition_In_Formal_Object, Token_Ptr);
 
          --  Formal object with a subtype mark
 
@@ -917,13 +916,13 @@ package body Ch12 is
          Set_Limited_Present (Def_Node);
          Scan;  --  past LIMITED
 
-         Error_Msg_Ada_2005_Extension ("LIMITED in derived type");
+         Error_Msg_Feature (Feature_Limited_Derived_Type, Token_Ptr);
 
       elsif Token = Tok_Synchronized then
          Set_Synchronized_Present (Def_Node);
          Scan;  --  past SYNCHRONIZED
 
-         Error_Msg_Ada_2005_Extension ("SYNCHRONIZED in derived type");
+         Error_Msg_Feature (Feature_Synchronized_Derived_Type, Token_Ptr);
       end if;
 
       if Token = Tok_Abstract then
@@ -939,7 +938,7 @@ package body Ch12 is
       if Token = Tok_And then
          Scan; -- past AND
 
-         Error_Msg_Ada_2005_Extension ("abstract interface");
+         Error_Msg_Feature (Feature_Abstract_Interface, Token_Ptr);
 
          Set_Interface_List (Def_Node, New_List);
 
@@ -1172,7 +1171,7 @@ package body Ch12 is
               New_Node (N_Formal_Abstract_Subprogram_Declaration, Prev_Sloc);
             Scan; -- past ABSTRACT
 
-            Error_Msg_Ada_2005_Extension ("formal abstract subprogram");
+            Error_Msg_Feature (Feature_Formal_Abstract_Subprogram, Token_Ptr);
 
          else
             Def_Node :=
@@ -1192,7 +1191,7 @@ package body Ch12 is
             Scan; -- past <>
 
          elsif Token = Tok_Null then
-            Error_Msg_Ada_2005_Extension ("null default subprogram");
+            Error_Msg_Feature (Feature_Null_Default_Subprogram, Token_Ptr);
 
             if Nkind (Spec_Node) = N_Procedure_Specification then
                Set_Null_Present (Spec_Node);

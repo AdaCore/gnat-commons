@@ -648,7 +648,7 @@ package body Ch3 is
                   --  Ada 2005 (AI-419): LIMITED NEW
 
                elsif Token = Tok_New then
-                  Error_Msg_Ada_2005_Extension ("LIMITED in derived type");
+                  Error_Msg_Feature (Feature_Limited_Derived_Type, Token_Ptr);
 
                   Typedef_Node := P_Derived_Type_Def_Or_Private_Ext_Decl;
                   Set_Limited_Present (Typedef_Node);
@@ -1680,8 +1680,8 @@ package body Ch3 is
                   Set_Null_Exclusion_Present (Decl_Node, Not_Null_Present);
 
                   if Token = Tok_Access then
-                     Error_Msg_Ada_2005_Extension
-                       ("generalized use of anonymous access types");
+                     Error_Msg_Feature
+                       (Feature_Anonymous_Access_Types, Token_Ptr);
 
                      Set_Object_Definition
                        (Decl_Node, P_Access_Definition (Not_Null_Present));
@@ -1738,8 +1738,8 @@ package body Ch3 is
                --  Access definition (AI-406) or subtype indication
 
                if Token = Tok_Access then
-                  Error_Msg_Ada_2005_Extension
-                    ("generalized use of anonymous access types");
+                  Error_Msg_Feature
+                    (Feature_Anonymous_Access_Types, Token_Ptr);
 
                   Set_Object_Definition
                     (Decl_Node, P_Access_Definition (Not_Null_Present));
@@ -1778,8 +1778,7 @@ package body Ch3 is
             Not_Null_Present := P_Null_Exclusion;  --  Ada 2005 (AI-231/423)
 
             if Token = Tok_Access then
-               Error_Msg_Ada_2005_Extension
-                 ("generalized use of anonymous access types");
+               Error_Msg_Feature (Feature_Anonymous_Access_Types, Token_Ptr);
 
                Acc_Node := P_Access_Definition (Not_Null_Present);
 
@@ -1845,8 +1844,7 @@ package body Ch3 is
          --  Ada 2005 (AI-230): Access Definition case
 
          elsif Token = Tok_Access then
-            Error_Msg_Ada_2005_Extension
-              ("generalized use of anonymous access types");
+            Error_Msg_Feature (Feature_Anonymous_Access_Types, Token_Ptr);
 
             Acc_Node := P_Access_Definition (Null_Exclusion_Present => False);
 
@@ -2054,7 +2052,7 @@ package body Ch3 is
       if Token = Tok_And then
          Scan; -- past AND
 
-         Error_Msg_Ada_2005_Extension ("abstract interface");
+         Error_Msg_Feature (Feature_Abstract_Interface, Token_Ptr);
 
          Set_Interface_List (Typedef_Node, New_List);
 
@@ -2946,8 +2944,7 @@ package body Ch3 is
       --  Ada 2005 (AI-230): Access Definition case
 
       if Token = Tok_Access then
-         Error_Msg_Ada_2005_Extension
-           ("generalized use of anonymous access types");
+         Error_Msg_Feature (Feature_Anonymous_Access_Types, Token_Ptr);
 
          --  AI95-406 makes "aliased" legal (and useless) in this context so
          --  followintg code which used to be needed is commented out.
@@ -3807,8 +3804,7 @@ package body Ch3 is
             --  Ada 2005 (AI-230): Access Definition case
 
             if Token = Tok_Access then
-               Error_Msg_Ada_2005_Extension
-                 ("generalized use of anonymous access types");
+               Error_Msg_Feature (Feature_Anonymous_Access_Types, Token_Ptr);
 
                --  AI95-406 makes "aliased" legal (and useless) here, so the
                --  following code which used to be required is commented out.
@@ -4144,7 +4140,7 @@ package body Ch3 is
       Typedef_Node : Node_Id;
 
    begin
-      Error_Msg_Ada_2005_Extension ("abstract interface");
+      Error_Msg_Feature (Feature_Abstract_Interface, Token_Ptr);
 
       if Abstract_Present then
          Error_Msg_SP
@@ -4352,7 +4348,7 @@ package body Ch3 is
          --  Ada 2005 (AI-318-02)
 
          if Token = Tok_Access then
-            Error_Msg_Ada_2005_Extension ("anonymous access result type");
+            Error_Msg_Feature (Feature_Anonymous_Access_Result, Token_Ptr);
 
             Result_Node := P_Access_Definition (Result_Not_Null);
 
@@ -4448,7 +4444,7 @@ package body Ch3 is
       --  Ada 2005 (AI-254): Access_To_Subprogram_Definition
 
       if Token in Tok_Protected | Tok_Procedure | Tok_Function then
-         Error_Msg_Ada_2005_Extension ("access-to-subprogram");
+         Error_Msg_Feature (Feature_Access_To_Subprogram, Token_Ptr);
 
          Subp_Node := P_Access_Type_Definition (Header_Already_Parsed => True);
          Set_Null_Exclusion_Present (Subp_Node, Null_Exclusion_Present);
@@ -4470,7 +4466,7 @@ package body Ch3 is
             Set_All_Present (Def_Node);
 
          elsif Token = Tok_Constant then
-            Error_Msg_Ada_2005_Extension ("access-to-constant");
+            Error_Msg_Feature (Feature_Access_To_Constant, Token_Ptr);
 
             Scan; -- past CONSTANT
             Set_Constant_Present (Def_Node);

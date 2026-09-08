@@ -870,7 +870,7 @@ package body Ch10 is
                  ("unexpected LIMITED ignored");
             end if;
 
-            Error_Msg_Ada_2005_Extension ("`LIMITED WITH`");
+            Error_Msg_Feature (Feature_Limited_With, Token_Ptr);
 
          elsif Token = Tok_Private then
             Has_Limited := False;
@@ -886,7 +886,7 @@ package body Ch10 is
                return Item_List;
             end if;
 
-            Error_Msg_Ada_2005_Extension ("`PRIVATE WITH`");
+            Error_Msg_Feature (Feature_Private_With, Token_Ptr);
 
          else
             Has_Limited := False;

@@ -1497,7 +1497,7 @@ package body Ch4 is
 
       procedure Box_Error is
       begin
-         Error_Msg_Ada_2005_Extension ("'<'> in aggregate");
+         Error_Msg_Feature (Feature_Aggregate_Box, Token_Ptr);
 
          --  Ada 2005 (AI-287): The box notation is allowed only with named
          --  notation because positional notation might be error prone. For
@@ -1914,7 +1914,7 @@ package body Ch4 is
          --  Ada 2005(AI-287): The box notation is used to indicate the
          --  default initialization of aggregate components
 
-         Error_Msg_Ada_2005_Extension ("component association with '<'>");
+         Error_Msg_Feature (Feature_Component_Association_Box, Token_Ptr);
 
          Box_Present := True;
          Set_Box_Present (Assoc_Node);

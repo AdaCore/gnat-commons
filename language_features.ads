@@ -28,7 +28,15 @@
 --  modes in which the feature is available: the earliest Ada version that
 --  offers it, the Flare version it was introduced in, if any, and whether
 --  pedantic Flare takes it away. Those three fields place a feature in one of
---  three categories:
+--  four categories:
+--
+--    * A feature of a particular Ada version. It is available from that
+--      version on, selected by the matching -gnat2005, -gnat2012 or
+--      -gnat2022 switch or by the corresponding configuration pragma, and
+--      available in a Flare unit as well, since a Flare unit is compiled in
+--      Ada 2022 mode. Such a feature is not part of the Flare language in
+--      its own right: Flare inherits it from the Ada version it is based on
+--      rather than introducing it, so its Flare version is No_Flare.
 --
 --    * A GNAT extension that Flare does not include. It is enabled by -gnatX
 --      or -gnatX0 and rejected in a Flare unit. The GNAT language extensions
@@ -66,11 +74,11 @@
 --
 --  Two subprograms consult the registry. Is_Enabled answers whether a
 --  feature is available in the unit being compiled, and is meant for the
---  places that silently accept or reject a construct.
---  Errout.Error_Msg_Feature answers the same question and posts an
---  error tailored to the current mode when the answer is no; it is meant for
---  the places that diagnose a construct. Both must agree, which is why the
---  classification lives here rather than at the point of use.
+--  places that silently accept or reject a construct. Errout.Error_Msg_Feature
+--  answers the same question and posts an error tailored to the current mode
+--  when the answer is no; it is meant for the places that diagnose a
+--  construct. Both must agree, which is why the classification lives here
+--  rather than at the point of use.
 
 with Lib;
 with Opt;   use Opt;
@@ -80,10 +88,38 @@ package Language_Features is
 
    type Feature_Id is
 
+      --  Features of particular Ada versions. Each of these is available from
+      --  the Ada version recorded for it on, and in a Flare unit as well,
+      --  since a Flare unit is compiled in Ada 2022 mode.
+
+      --  Ada 2005
+
+     (Feature_Abstract_Interface,
+      Feature_Access_Definition_In_Formal_Object,
+      Feature_Access_To_Constant,
+      Feature_Access_To_Subprogram,
+      Feature_Aggregate_Box,
+      Feature_Anonymous_Access_Result,
+      Feature_Anonymous_Access_Types,
+      Feature_Component_Association_Box,
+      Feature_Extended_Return_Statement,
+      Feature_Formal_Abstract_Subprogram,
+      Feature_Limited_Derived_Type,
+      Feature_Limited_With,
+      Feature_Null_Default_Subprogram,
+      Feature_Null_Procedure,
+      Feature_Overriding_Indicator,
+      Feature_Partial_Parameterization,
+      Feature_Private_With,
+      Feature_Protected_Interface,
+      Feature_String_Expression_In_Raise,
+      Feature_Synchronized_Derived_Type,
+      Feature_Task_Interface,
+
       --  Features of the Flare language. Each of these appears in the list of
       --  features of Flare 0.1 given by the Flare RFC.
 
-     (Feature_At_Attribute,
+      Feature_At_Attribute,
       Feature_Constructors,
       Feature_Constructor_Make,
       Feature_Continue_Statement,
@@ -140,17 +176,23 @@ package Language_Features is
       --  attribute through a % insertion has its own entry here, so that no
       --  caller has to set Error_Msg_Name_1 beforehand. The text may still
       --  contain the ' escape, which protects a letter from being taken for
-      --  the start of a reserved word. Left empty for a feature that is never
-      --  diagnosed, only queried.
+      --  the start of a reserved word, and it may open with one of the
+      --  message-level flags of Errout: | for a non-serious error, so that
+      --  compilation carries on past it, or ! for a message that is never
+      --  suppressed. Such a flag governs the designation line only, not the
+      --  continuation that names the mode to select. Left empty for a feature
+      --  that is never diagnosed, only queried.
 
       Ada_Since : Ada_Version_Type;
-      --  The earliest Ada version that offers the feature. The GNAT language
-      --  extensions sit at the top of that scale, above Ada 2022, so
-      --  Ada_With_Core_Extensions denotes a curated extension, enabled by
-      --  -gnatX or -gnatX0, and Ada_With_All_Extensions an experimental one,
-      --  enabled by -gnatX0 only. Ada_83 is for a capability every Ada mode
-      --  offers, which is in the registry only because pedantic Flare takes
-      --  it away.
+      --  The earliest Ada version that offers the feature. Ada_2005,
+      --  Ada_2012 and Ada_2022 denote a feature of that version of Ada. The
+      --  GNAT language extensions sit at the top of the same scale, above
+      --  Ada 2022, so Ada_With_Core_Extensions denotes a curated extension,
+      --  enabled by -gnatX or -gnatX0, and Ada_With_All_Extensions an
+      --  experimental one, enabled by -gnatX0 only. Ada_83 is for a
+      --  capability every Ada mode offers, which is in the registry only
+      --  because pedantic Flare takes it away. Ada_95 is unused: no feature
+      --  of that version is gated here.
 
       Flare_Since : Flare_Version_Type;
       --  The first Flare version the feature is part of, or No_Flare if the
@@ -169,16 +211,165 @@ package Language_Features is
           or else Feature_Descriptor.Flare_Since = No_Flare)
        and then
        (Feature_Descriptor.Ada_Since /= Ada_83
-          or else Feature_Descriptor.Disabled_In_Pedantic_Flare);
+          or else Feature_Descriptor.Disabled_In_Pedantic_Flare)
+       and then
+       (Feature_Descriptor.Flare_Since = No_Flare
+          or else
+            Feature_Descriptor.Ada_Since >= Ada_With_Core_Extensions);
    --  A feature that pedantic Flare both offers and takes away could never be
    --  written, and one offered by Ada 83, and therefore by every Ada mode, is
-   --  in the registry only because pedantic Flare takes it away.
+   --  in the registry only because pedantic Flare takes it away. A feature of
+   --  the Flare language has to be a GNAT extension as well, for the reason
+   --  given above; in particular a feature of a given Ada version is not one
+   --  of them, since Flare inherits it from the Ada version it is based on.
 
    Feature_Table : constant array (Feature_Id) of Feature_Descriptor :=
 
-     --  Features of the Flare language
+     --  Features of Ada 2005
 
-     (Feature_At_Attribute =>
+     (Feature_Abstract_Interface =>
+        (Name                       => new String'("abstract interface"),
+         Ada_Since                  => Ada_2005,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Access_Definition_In_Formal_Object =>
+        (Name                       =>
+           new String'("access definition in formal object declaration"),
+         Ada_Since                  => Ada_2005,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Access_To_Constant =>
+        (Name                       => new String'("access-to-constant"),
+         Ada_Since                  => Ada_2005,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Access_To_Subprogram =>
+        (Name                       => new String'("access-to-subprogram"),
+         Ada_Since                  => Ada_2005,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      --  Feature_Aggregate_Box and Feature_Component_Association_Box are the
+      --  same construct, the box of an aggregate, diagnosed at two places in
+      --  the parser that name it differently. They are separate entries
+      --  because the registry holds one designation per entry.
+
+      Feature_Aggregate_Box =>
+        (Name                       => new String'("'<'> in aggregate"),
+         Ada_Since                  => Ada_2005,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Anonymous_Access_Result =>
+        (Name                       =>
+           new String'("anonymous access result type"),
+         Ada_Since                  => Ada_2005,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Anonymous_Access_Types =>
+        (Name                       =>
+           new String'("generalized use of anonymous access types"),
+         Ada_Since                  => Ada_2005,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Component_Association_Box =>
+        (Name                       =>
+           new String'("component association with '<'>"),
+         Ada_Since                  => Ada_2005,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Extended_Return_Statement =>
+        (Name                       =>
+           new String'("extended return statement"),
+         Ada_Since                  => Ada_2005,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Formal_Abstract_Subprogram =>
+        (Name                       =>
+           new String'("formal abstract subprogram"),
+         Ada_Since                  => Ada_2005,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Limited_Derived_Type =>
+        (Name                       => new String'("LIMITED in derived type"),
+         Ada_Since                  => Ada_2005,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Limited_With =>
+        (Name                       => new String'("`LIMITED WITH`"),
+         Ada_Since                  => Ada_2005,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Null_Default_Subprogram =>
+        (Name                       => new String'("null default subprogram"),
+         Ada_Since                  => Ada_2005,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Null_Procedure =>
+        (Name                       => new String'("null procedure"),
+         Ada_Since                  => Ada_2005,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Overriding_Indicator =>
+        (Name                       => new String'("overriding indicator"),
+         Ada_Since                  => Ada_2005,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Partial_Parameterization =>
+        (Name                       =>
+           new String'("partial parameterization of formal package"),
+         Ada_Since                  => Ada_2005,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Private_With =>
+        (Name                       => new String'("`PRIVATE WITH`"),
+         Ada_Since                  => Ada_2005,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Protected_Interface =>
+        (Name                       => new String'("protected interface"),
+         Ada_Since                  => Ada_2005,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_String_Expression_In_Raise =>
+        (Name                       =>
+           new String'("string expression in raise"),
+         Ada_Since                  => Ada_2005,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Synchronized_Derived_Type =>
+        (Name                       =>
+           new String'("SYNCHRONIZED in derived type"),
+         Ada_Since                  => Ada_2005,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Task_Interface =>
+        (Name                       => new String'("task interface"),
+         Ada_Since                  => Ada_2005,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      --  Features of the Flare language
+
+      Feature_At_Attribute =>
         (Name                       => new String'("attribute At"),
          Ada_Since                  => Ada_With_All_Extensions,
          Flare_Since                => Flare_0_1,

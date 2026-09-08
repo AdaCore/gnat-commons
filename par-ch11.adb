@@ -233,7 +233,7 @@ package body Ch11 is
       end if;
 
       if Token = Tok_With then
-         Error_Msg_Ada_2005_Extension ("string expression in raise");
+         Error_Msg_Feature (Feature_String_Expression_In_Raise, Token_Ptr);
 
          Scan; -- past WITH
          Set_Expression (Raise_Node, P_Expression);

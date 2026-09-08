@@ -929,6 +929,30 @@ package body Errout is
       Descr : Feature_Descriptor renames Feature_Table (Feature);
       Name  : String renames Descr.Name.all;
 
+      procedure Error_Msg_Ada_Version (Year : String);
+      --  Post the diagnostic of a feature of the Ada version designated by
+      --  Year, the four digits that name it both in the message and in the
+      --  switch that selects it.
+
+      ---------------------------
+      -- Error_Msg_Ada_Version --
+      ---------------------------
+
+      procedure Error_Msg_Ada_Version (Year : String) is
+      begin
+         Error_Msg (Name & " is an Ada " & Year & " feature", Loc);
+
+         if No (Ada_Version_Pragma) then
+            Error_Msg
+              ("\unit must be compiled with -gnat" & Year & " switch", Loc);
+         else
+            Error_Msg_Sloc := Sloc (Ada_Version_Pragma);
+            Error_Msg ("\incompatible with Ada version set#", Loc);
+         end if;
+      end Error_Msg_Ada_Version;
+
+   --  Start of processing for Error_Msg_Feature
+
    begin
       if Is_Enabled (Feature) then
          return;
@@ -951,7 +975,9 @@ package body Errout is
 
       --  In a Flare unit the GNAT extension switches are beside the point.
       --  Either the feature is not part of the Flare language at all, or it
-      --  belongs to a Flare version more recent than the requested one.
+      --  belongs to a Flare version more recent than the requested one. Note
+      --  that a feature of a particular Ada version never gets here: a Flare
+      --  unit is compiled in Ada 2022 mode, so the Ada axis alone grants it.
 
       if Opt.Flare_Version /= No_Flare then
          if Descr.Flare_Since = No_Flare then
@@ -970,51 +996,58 @@ package body Errout is
          return;
       end if;
 
-      Error_Msg (Name & " is a 'G'N'A'T-specific extension", Loc);
+      --  A regular Ada unit that has not asked for the Ada version, or the
+      --  GNAT extension level, the feature needs. Name what it offers and how
+      --  to select it.
 
-      if No (Ada_Version_Pragma) then
-         if Descr.Ada_Since = Ada_With_Core_Extensions then
-            Error_Msg
-              ("\unit must be compiled with -gnatX '[or -gnatX0'] " &
-               "or use pragma Extensions_Allowed (On) '[or All_Extensions']",
-               Loc);
-         else
-            Error_Msg
-              ("\unit must be compiled with -gnatX0 " &
-               "or use pragma Extensions_Allowed (All_Extensions)", Loc);
-         end if;
-      else
-         Error_Msg_Sloc := Sloc (Ada_Version_Pragma);
-         Error_Msg ("\incompatible with Ada version set#", Loc);
-         if Descr.Ada_Since = Ada_With_Core_Extensions then
-            Error_Msg
-              ("\must use pragma Extensions_Allowed (On)" &
-                 " '[or All_Extensions']", Loc);
-         else
-            Error_Msg
-              ("\must use pragma Extensions_Allowed (All_Extensions)", Loc);
-         end if;
-      end if;
+      case Descr.Ada_Since is
+         when Ada_2005 =>
+            Error_Msg_Ada_Version ("2005");
+
+         when Ada_2012 =>
+            Error_Msg_Ada_Version ("2012");
+
+         when Ada_2022 =>
+            Error_Msg_Ada_Version ("2022");
+
+         when Ada_With_Core_Extensions | Ada_With_All_Extensions =>
+            Error_Msg (Name & " is a 'G'N'A'T-specific extension", Loc);
+
+            if No (Ada_Version_Pragma) then
+               if Descr.Ada_Since = Ada_With_Core_Extensions then
+                  Error_Msg
+                    ("\unit must be compiled with -gnatX '[or -gnatX0'] " &
+                     "or use pragma Extensions_Allowed (On) " &
+                     "'[or All_Extensions']",
+                     Loc);
+               else
+                  Error_Msg
+                    ("\unit must be compiled with -gnatX0 " &
+                     "or use pragma Extensions_Allowed (All_Extensions)", Loc);
+               end if;
+            else
+               Error_Msg_Sloc := Sloc (Ada_Version_Pragma);
+               Error_Msg ("\incompatible with Ada version set#", Loc);
+               if Descr.Ada_Since = Ada_With_Core_Extensions then
+                  Error_Msg
+                    ("\must use pragma Extensions_Allowed (On)" &
+                       " '[or All_Extensions']", Loc);
+               else
+                  Error_Msg
+                    ("\must use pragma Extensions_Allowed (All_Extensions)",
+                     Loc);
+               end if;
+            end if;
+
+         when Ada_83 | Ada_95 =>
+
+            --  Ada 83 is only ever the Ada version of a capability that
+            --  pedantic Flare takes away, and such a feature is either
+            --  enabled or diagnosed above. No feature needs Ada 95.
+
+            raise Program_Error;
+      end case;
    end Error_Msg_Feature;
-
-   ----------------------------------
-   -- Error_Msg_Ada_2005_Extension --
-   ----------------------------------
-
-   procedure Error_Msg_Ada_2005_Extension (Extension : String) is
-      Loc : constant Source_Ptr := Token_Ptr;
-   begin
-      if Ada_Version < Ada_2005 then
-         Error_Msg (Extension & " is an Ada 2005 extension", Loc);
-
-         if No (Ada_Version_Pragma) then
-            Error_Msg ("\unit must be compiled with -gnat05 switch", Loc);
-         else
-            Error_Msg_Sloc := Sloc (Ada_Version_Pragma);
-            Error_Msg ("\incompatible with Ada version set#", Loc);
-         end if;
-      end if;
-   end Error_Msg_Ada_2005_Extension;
 
    --------------------------------
    -- Error_Msg_Ada_2012_Feature --
