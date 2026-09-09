@@ -18950,10 +18950,12 @@ package body Sem_Ch3 is
                               | N_Task_Type_Declaration
                               | N_Protected_Type_Declaration
            and then
-             (Ada_Version < Ada_2012
-               or else not Is_Incomplete_Type (Prev)
-               or else Nkind (N) not in N_Private_Type_Declaration
-                                      | N_Private_Extension_Declaration)
+             not (Ada_Version >= Ada_2012
+                  and then Is_Incomplete_Type (Prev)
+                  and then
+                    Nkind (N)
+                    in N_Private_Type_Declaration
+                     | N_Private_Extension_Declaration)
          then
             Error_Msg_Sloc := Sloc (Prev);
             Error_Msg_NE ("invalid completion of }", Id, Prev);
@@ -18974,9 +18976,10 @@ package body Sem_Ch3 is
          --  Case of full declaration of incomplete type
 
          elsif Ekind (Prev) = E_Incomplete_Type
-           and then (Ada_Version < Ada_2012
-                      or else No (Full_View (Prev))
-                      or else not Is_Private_Type (Full_View (Prev)))
+           and then
+             not (Ada_Version >= Ada_2012
+                  and then Present (Full_View (Prev))
+                  and then Is_Private_Type (Full_View (Prev)))
          then
             --  Indicate that the incomplete declaration has a matching full
             --  declaration. The defining occurrence of the incomplete
