@@ -825,6 +825,7 @@ package Gen_IL.Fields is
       Itype_Printed,
       Kill_Elaboration_Checks,
       Known_To_Have_Preelab_Init,
+      Label_Reference,
       Last_Aggregate_Assignment,
       Last_Assignment,
       Last_Entity,

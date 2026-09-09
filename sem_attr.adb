@@ -3963,6 +3963,28 @@ package body Sem_Attr is
          end;
 
          declare
+            Target_Label    : constant Entity_Id := Entity (E1);
+            First_Reference : constant Node_Id :=
+              Original_Node (Label_Reference (Target_Label));
+            --  We look at the Original_Node, because a GOTO WHEN statement
+            --  might have been already expanded.
+         begin
+            if No (First_Reference) then
+               Set_Label_Reference (Target_Label, N);
+            elsif Nkind (First_Reference) = N_Attribute_Reference then
+               null;
+            elsif Nkind (First_Reference)
+                    in N_Goto_Statement | N_Goto_When_Statement
+            then
+               Error_Msg_Sloc := Sloc (First_Reference);
+               Error_Msg_N
+                 ("label is already referenced by goto statement#", N);
+            else
+               raise Program_Error;
+            end if;
+         end;
+
+         declare
             function Check_Goto (Stmt : Node_Id) return Traverse_Result;
             --  Detect goto statements that "jump over" the attribute label
 

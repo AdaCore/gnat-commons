@@ -1932,6 +1932,26 @@ package body Sem_Ch5 is
          return;
       end if;
 
+      declare
+         First_Reference : constant Node_Id :=
+           Original_Node (Label_Reference (Label_Ent));
+         --  We look at the Original_Node, because a GOTO WHEN statement might
+         --  have been already expanded.
+      begin
+         if No (First_Reference) then
+            Set_Label_Reference (Label_Ent, N);
+         elsif Nkind (First_Reference)
+                in N_Goto_Statement | N_Goto_When_Statement
+         then
+            null;
+         elsif Nkind (First_Reference) = N_Attribute_Reference then
+            Error_Msg_Sloc := Sloc (First_Reference);
+            Error_Msg_N ("label is already referenced by attribute At #", N);
+         else
+            raise Program_Error;
+         end if;
+      end;
+
       Finally_Legality_Check : declare
          LCA : constant Union_Id :=
            Lowest_Common_Ancestor (N, Label_Construct (Parent (Label_Ent)));

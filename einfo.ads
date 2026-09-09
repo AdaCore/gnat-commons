@@ -3659,6 +3659,13 @@ package Einfo is
 --       initialization, it may or may not be set if the type does have
 --       preelaborable initialization.
 
+--    Label_Reference
+--       Defined in labels. Set when the label is being referenced for the
+--       first time, either by a (conditional) goto statement or by an
+--       attribute At. All subsequent references will be required to be of the
+--       same kind (i.e. a single label cannot be used both for gotos and
+--       attributes At).
+
 --    Last_Aggregate_Assignment
 --       Applies to controlled constants and variables initialized by an
 --       aggregate. Points to the last statement associated with the expansion
