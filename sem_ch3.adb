@@ -18938,7 +18938,8 @@ package body Sem_Ch3 is
 
          if not Is_Incomplete_Or_Private_Type (Prev) then
             Enter_Name (Id);
-            New_Id := Id;
+            return Id;
+         end if;
 
          --  Check invalid completion of private or incomplete type. The
          --  completion of an incomplete view must be a non-incomplete type
@@ -18946,9 +18947,10 @@ package body Sem_Ch3 is
          --  must be a full type declaration (RM 7.3 (4)). Before Ada 2012, a
          --  full type declaration is needed in the two cases.
 
-         elsif Nkind (N) not in N_Full_Type_Declaration
-                              | N_Task_Type_Declaration
-                              | N_Protected_Type_Declaration
+         if Nkind (N)
+            not in N_Full_Type_Declaration
+                 | N_Task_Type_Declaration
+                 | N_Protected_Type_Declaration
            and then
              not (Ada_Version >= Ada_2012
                   and then Is_Incomplete_Type (Prev)
