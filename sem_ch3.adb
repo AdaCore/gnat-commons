@@ -18932,11 +18932,14 @@ package body Sem_Ch3 is
       else
          Prev_Par := Parent (Prev);
 
-         --  Error if not incomplete/private case except if previous
-         --  declaration is implicit, etc. Enter_Name will emit error if
-         --  appropriate.
+         --  If Prev is not an incomplete or partial view of a first subtype,
+         --  there is no possible valid completion for it. We call Enter_Name
+         --  which will emit an error except in special cases like when Prev is
+         --  an implicit package renaming created by a generic instantiation.
 
-         if not Is_Incomplete_Or_Private_Type (Prev) then
+         if not (Is_Incomplete_Or_Private_Type (Prev)
+                 and then Is_First_Subtype (Prev))
+         then
             Enter_Name (Id);
             return Id;
          end if;
