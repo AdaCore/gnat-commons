@@ -671,6 +671,31 @@ package body Switch.M is
                         Ptr := Ptr + 1;
                      end if;
 
+                  --  -gnat_flare, -gnat_flare_extensions
+
+                  --  The underscore introduces a switch whose name is a
+                  --  word, so the rest of the switch string is the name
+
+                  when '_' =>
+                     if Switch_Chars (Ptr .. Max) = "_flare"
+                          or else
+                        Switch_Chars (Ptr .. Max) = "_flare_extensions"
+                     then
+                        Last_Stored := First_Stored + (Max - Ptr);
+                        Storing (First_Stored .. Last_Stored) :=
+                          Switch_Chars (Ptr .. Max);
+                        Add_Switch_Component
+                          (Storing (Storing'First .. Last_Stored));
+                        Ptr := Max + 1;
+
+                     else
+
+                        --  Invalid switch
+
+                        Last := 0;
+                        return;
+                     end if;
+
                   --  Not a valid switch
 
                   when others =>

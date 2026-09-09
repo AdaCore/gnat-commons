@@ -74,6 +74,17 @@ package body Lib is
    --  the corresponding top-level unit should be returned instead of a
    --  subunit, in the case of a subunit.
 
+   procedure Set_Flare_Mode
+     (Version  : Opt.Flare_Version_Type;
+      Pedantic : Boolean;
+      Prag     : Node_Id;
+      U        : Unit_Number_Type);
+   --  Common implementation of Set_Flare_Mode_From_Pragma and
+   --  Set_Flare_Mode_From_Switch. Apply the Flare mode given by Version and
+   --  Pedantic to the configuration switches, and record it on unit U when
+   --  that is not No_Unit. Prag is the Flare pragma that selected the mode,
+   --  or Empty when it comes from a switch.
+
    --------------------------------------------
    -- Access Functions for Unit Table Fields --
    --------------------------------------------
@@ -247,14 +258,15 @@ package body Lib is
       Units.Table (U).Flare_Pedantic := B;
    end Set_Flare_Pedantic;
 
-   --------------------------------
-   -- Set_Flare_Mode_From_Pragma --
-   --------------------------------
+   --------------------
+   -- Set_Flare_Mode --
+   --------------------
 
-   procedure Set_Flare_Mode_From_Pragma
-     (Prag    : Node_Id;
-      Prag_Id : Snames.Pragma_Id;
-      U       : Unit_Number_Type)
+   procedure Set_Flare_Mode
+     (Version  : Opt.Flare_Version_Type;
+      Pedantic : Boolean;
+      Prag     : Node_Id;
+      U        : Unit_Number_Type)
    is
    begin
       --  Flare is based on the Ada 2022 language subset supported by GNAT,
@@ -264,20 +276,21 @@ package body Lib is
       --  involved, which is what makes the extensions that are not Flare
       --  features rejected in a Flare unit.
 
-      Ada_Version          := Ada_2022;
-      Ada_Version_Explicit := Ada_2022;
+      --  Ada 2022 is a floor here rather than an assignment. The GNAT
+      --  extension levels sit above Ada 2022 on the same scale, and adding
+      --  them to a Flare unit is allowed, just as pragma Extensions_Allowed
+      --  (On) and (All_Extensions) are; the registry keeps the extensions
+      --  that are not Flare features out of a Flare unit on the Flare axis
+      --  instead. Assigning would make the effect of -gnatX and -gnatX0
+      --  depend on whether they precede or follow the Flare switch.
+
+      Ada_Version          := Ada_Version_Type'Max (Ada_Version, Ada_2022);
+      Ada_Version_Explicit :=
+        Ada_Version_Type'Max (Ada_Version_Explicit, Ada_2022);
       Ada_Version_Pragma   := Prag;
 
-      --  The version-less pragmas resolve to the most recent version known
-      --  to the compiler.
-
-      if Prag_Id in Pragma_Flare | Pragma_Flare_Extensions then
-         Opt.Flare_Version := Flare_Version_Newest;
-      else
-         Opt.Flare_Version := Flare_0_1;
-      end if;
-
-      Opt.Flare_Pedantic   := Prag_Id in Pragma_Flare | Pragma_Flare_0_1;
+      Opt.Flare_Version    := Version;
+      Opt.Flare_Pedantic   := Pedantic;
       Flare_Version_Pragma := Prag;
 
       --  Record the Flare state on the unit as well, for the cross-unit
@@ -289,7 +302,51 @@ package body Lib is
          Set_Flare_Version  (U, Opt.Flare_Version);
          Set_Flare_Pedantic (U, Opt.Flare_Pedantic);
       end if;
+   end Set_Flare_Mode;
+
+   --------------------------------
+   -- Set_Flare_Mode_From_Pragma --
+   --------------------------------
+
+   procedure Set_Flare_Mode_From_Pragma
+     (Prag    : Node_Id;
+      Prag_Id : Snames.Pragma_Id;
+      U       : Unit_Number_Type)
+   is
+      --  The version-less pragmas resolve to the most recent version known
+      --  to the compiler.
+
+      Version : constant Opt.Flare_Version_Type :=
+        (if Prag_Id in Pragma_Flare | Pragma_Flare_Extensions
+         then Flare_Version_Newest
+         else Flare_0_1);
+
+   begin
+      Set_Flare_Mode
+        (Version  => Version,
+         Pedantic => Prag_Id in Pragma_Flare | Pragma_Flare_0_1,
+         Prag     => Prag,
+         U        => U);
    end Set_Flare_Mode_From_Pragma;
+
+   --------------------------------
+   -- Set_Flare_Mode_From_Switch --
+   --------------------------------
+
+   procedure Set_Flare_Mode_From_Switch (Pedantic : Boolean) is
+   begin
+      --  Like the version-less pragmas, the switches select the most recent
+      --  Flare version known to the compiler. No unit exists when a switch
+      --  is scanned, so nothing is recorded in the units table here; the
+      --  Flare state of each unit is normalized from the configuration
+      --  switches by Sem_Ch10.Check_Flare_Rules.
+
+      Set_Flare_Mode
+        (Version  => Flare_Version_Newest,
+         Pedantic => Pedantic,
+         Prag     => Empty,
+         U        => No_Unit);
+   end Set_Flare_Mode_From_Switch;
 
    procedure Set_Flare_Version
      (U : Unit_Number_Type; V : Opt.Flare_Version_Type)

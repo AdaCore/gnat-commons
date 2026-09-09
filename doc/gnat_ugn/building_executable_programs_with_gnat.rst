@@ -1453,6 +1453,18 @@ Alphabetical List of All Switches
   and handle its associated semantic checks, even in Ada 95 mode.
 
 
+.. index:: -gnat_flare  (gcc)
+
+:switch:`-gnat_flare`
+  Compile in pedantic Flare mode (:ref:`Compiling_Flare_Units`).
+
+
+.. index:: -gnat_flare_extensions  (gcc)
+
+:switch:`-gnat_flare_extensions`
+  Compile in Flare extensions mode (:ref:`Compiling_Flare_Units`).
+
+
 .. index:: -gnata  (gcc)
 
 :switch:`-gnata`
@@ -5710,6 +5722,53 @@ indicate Ada 83 compatibility mode.
   extensions enabled by this switch, see the GNAT reference manual
   ``Pragma Extensions_Allowed`` and the description of that pragma's
   "On" (as opposed to "All") argument.
+
+
+.. _Compiling_Flare_Units:
+
+Compiling Flare Units
+---------------------
+
+Flare is a separate language, defined on top of the Ada 2022 subset that
+GNAT supports. It comes in two modes. Flare extensions mode adds the Flare
+capabilities to Ada and takes nothing away, so Ada code keeps its meaning.
+Pedantic Flare is a subset language: it adds the same capabilities and also
+withdraws some that Ada offers, which is why a construct legal in Ada may be
+rejected there.
+
+A unit is normally placed in one of the two modes by an activation pragma,
+either in the unit itself or in a configuration pragma file. The two
+switches below place every unit of a compilation in a mode instead, the way
+:switch:`-gnat2022` selects an Ada version for a whole compilation. An
+activation pragma overrides the switch for the units it applies to, as an
+``Ada_2022`` pragma overrides :switch:`-gnat2022`.
+
+.. index:: -gnat_flare  (gcc)
+.. index:: Flare
+.. index:: Pedantic Flare mode
+
+:switch:`-gnat_flare` (Pedantic Flare mode)
+  This switch directs the compiler to compile in pedantic Flare mode, and is
+  the counterpart of the version-less ``Flare`` pragma. Like that pragma, it
+  selects the most recent version of Flare the compiler supports.
+
+.. index:: -gnat_flare_extensions  (gcc)
+.. index:: Flare
+.. index:: Flare extensions mode
+
+:switch:`-gnat_flare_extensions` (Flare extensions mode)
+  This switch directs the compiler to compile in Flare extensions mode, and
+  is the counterpart of the version-less ``Flare_Extensions`` pragma. Like
+  that pragma, it selects the most recent version of Flare the compiler
+  supports.
+
+Both switches imply Ada 2022, the version of Ada that Flare is defined on
+top of, so they may not be combined with an Ada version switch selecting an
+earlier version. They may be combined with :switch:`-gnatX` and
+:switch:`-gnatX0`: the GNAT language extensions that are not Flare
+capabilities are rejected in a Flare unit unless one of those switches asks
+for them, and the capabilities pedantic Flare withdraws stay withdrawn even
+when it does.
 
 
 .. _Character_Set_Control:

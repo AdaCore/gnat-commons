@@ -1660,6 +1660,28 @@ package body Switch.C is
                Ada_Version_Pragma   := Empty;
                Ptr := Ptr + 4;
 
+            --  -gnat_flare, -gnat_flare_extensions (Flare language modes)
+
+            --  The underscore introduces a switch whose name is a word
+            --  rather than a letter, so the whole of the rest of the switch
+            --  string is the name and the scan of the string ends here. The
+            --  Flare switches are the counterpart of the version-less
+            --  activation pragmas Flare and Flare_Extensions, and select the
+            --  most recent Flare version the compiler knows.
+
+            when '_' =>
+               if Switch_Chars (Ptr .. Max) = "_flare" then
+                  Set_Flare_Mode_From_Switch (Pedantic => True);
+
+               elsif Switch_Chars (Ptr .. Max) = "_flare_extensions" then
+                  Set_Flare_Mode_From_Switch (Pedantic => False);
+
+               else
+                  Bad_Switch ("-gnat" & Switch_Chars (Ptr .. Max));
+               end if;
+
+               Ptr := Max + 1;
+
             --  Switch cancellation, currently only -gnat-p is allowed.
             --  All we do here is the error checking, since the actual
             --  processing for switch cancellation is done by calls to

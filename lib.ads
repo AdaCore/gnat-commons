@@ -526,6 +526,18 @@ package Lib is
    --  gated in the parser depend on it, and when analyzing, which is why
    --  this is shared between Par.Prag and Sem_Prag.Analyze_Pragma.
 
+   procedure Set_Flare_Mode_From_Switch (Pedantic : Boolean);
+   --  Apply the Flare activation switch -gnat_flare, when Pedantic is True,
+   --  or -gnat_flare_extensions, when it is False, to the configuration
+   --  switches. Like the version-less pragmas, both select the most recent
+   --  Flare version known to the compiler. Nothing is recorded in the units
+   --  table: no unit exists when a switch is scanned, and the Flare state a
+   --  switch gives a unit reaches the table through the configuration
+   --  switches when Sem_Ch10.Check_Flare_Rules normalizes it. A Flare pragma
+   --  written in a unit, or in a configuration pragma file, overrides the
+   --  switch for the units it applies to, as an Ada version pragma overrides
+   --  an Ada version switch.
+
    function Compilation_Switches_Last return Nat;
    --  Return the count of stored compilation switches
 

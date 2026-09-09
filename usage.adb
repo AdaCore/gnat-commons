@@ -755,6 +755,12 @@ begin
       Write_Line ("Ada 2022 mode");
    end if;
 
+   --  Lines for the Flare language mode switches. Their names are longer
+   --  than Write_Switch_Char can lay out, so the lines are written whole.
+
+   Write_Line ("  -gnat_flare            Pedantic Flare mode");
+   Write_Line ("  -gnat_flare_extensions Flare extensions mode");
+
    --  Line for -gnat-p switch
 
    Write_Switch_Char ("-p");

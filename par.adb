@@ -1821,6 +1821,24 @@ begin
                end if;
             end;
 
+            --  Record the Flare mode of the unit just parsed, so that the
+            --  units table describes every parsed unit and not only those
+            --  that carry a Flare pragma of their own. A unit reached through
+            --  a limited with clause is loaded and parsed but never analyzed,
+            --  so Sem_Ch10.Check_Flare_Rules never gets to normalize its
+            --  entry, and this is the only point at which a mode it inherited
+            --  from the command line or from a configuration pragma file
+            --  becomes known to the cross-unit legality checks.
+            --
+            --  This is done once the unit is parsed rather than before,
+            --  because the configuration pragmas of the unit itself are what
+            --  settle its mode.
+
+            if not Subunit and then Current_Source_Unit /= No_Unit then
+               Set_Flare_Version  (Current_Source_Unit, Opt.Flare_Version);
+               Set_Flare_Pedantic (Current_Source_Unit, Opt.Flare_Pedantic);
+            end if;
+
             --  All done if at end of file
 
             exit when Token = Tok_EOF;
