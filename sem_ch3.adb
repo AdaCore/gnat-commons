@@ -18973,7 +18973,7 @@ package body Sem_Ch3 is
                return Prev;
             end if;
 
-         --  Case of full declaration of incomplete type
+         --  Case of completion of incomplete type
 
          elsif Ekind (Prev) = E_Incomplete_Type
            and then
@@ -18981,10 +18981,10 @@ package body Sem_Ch3 is
                   and then Present (Full_View (Prev))
                   and then Is_Private_Type (Full_View (Prev)))
          then
-            --  Indicate that the incomplete declaration has a matching full
-            --  declaration. The defining occurrence of the incomplete
-            --  declaration remains the visible one, and the procedure
-            --  Get_Full_View dereferences it whenever the type is used.
+            --  Indicate that the incomplete declaration has a completion. The
+            --  defining occurrence of the incomplete declaration remains the
+            --  visible one, and the procedure Get_Full_View dereferences it
+            --  whenever the type is used.
 
             if Present (Full_View (Prev)) then
                Error_Msg_NE ("invalid redeclaration of }", Id, Prev);
