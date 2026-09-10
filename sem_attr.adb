@@ -3984,6 +3984,19 @@ package body Sem_Attr is
             end if;
          end;
 
+         --  The prefix must denote an object
+
+         if not Is_Object_Reference (P) then
+            Error_Attr_P ("prefix of attribute % must denote an object");
+         end if;
+
+         --  The prefix cannot be of a limited type because expansion must
+         --  create a constant initialized by the evaluated prefix.
+
+         if Is_Inherently_Limited_Type (P_Type) then
+            Error_Attr_P ("prefix of attribute % cannot be limited");
+         end if;
+
          declare
             function Check_Goto (Stmt : Node_Id) return Traverse_Result;
             --  Detect goto statements that "jump over" the attribute label
@@ -5592,11 +5605,10 @@ package body Sem_Attr is
             Error_Attr_P ("prefix of attribute % must denote an object");
          end if;
 
-         --  The prefix cannot be of a limited type because the expansion of
-         --  Loop_Entry must create a constant initialized by the evaluated
-         --  prefix.
+         --  The prefix cannot be of a limited type because expansion must
+         --  create a constant initialized by the evaluated prefix.
 
-         if Is_Inherently_Limited_Type (Etype (P)) then
+         if Is_Inherently_Limited_Type (P_Type) then
             Error_Attr_P ("prefix of attribute % cannot be limited");
          end if;
 
