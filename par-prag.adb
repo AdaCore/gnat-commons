@@ -354,18 +354,14 @@ begin
       ------------
 
       when Pragma_Ada_83 =>
-         Ada_Version := Ada_83;
-         Ada_Version_Explicit := Ada_83;
-         Ada_Version_Pragma := Pragma_Node;
+         Select_Ada_Version (Ada_83, Pragma_Node);
 
       ------------
       -- Ada_95 --
       ------------
 
       when Pragma_Ada_95 =>
-         Ada_Version := Ada_95;
-         Ada_Version_Explicit := Ada_95;
-         Ada_Version_Pragma := Pragma_Node;
+         Select_Ada_Version (Ada_95, Pragma_Node);
 
       ---------------------
       -- Ada_05/Ada_2005 --
@@ -375,9 +371,7 @@ begin
          | Pragma_Ada_2005
       =>
          if Arg_Count = 0 then
-            Ada_Version := Ada_2005;
-            Ada_Version_Explicit := Ada_2005;
-            Ada_Version_Pragma := Pragma_Node;
+            Select_Ada_Version (Ada_2005, Pragma_Node);
          end if;
 
       ---------------------
@@ -388,9 +382,7 @@ begin
          | Pragma_Ada_2012
       =>
          if Arg_Count = 0 then
-            Ada_Version := Ada_2012;
-            Ada_Version_Explicit := Ada_2012;
-            Ada_Version_Pragma := Pragma_Node;
+            Select_Ada_Version (Ada_2012, Pragma_Node);
          end if;
 
       --------------
@@ -399,9 +391,7 @@ begin
 
       when Pragma_Ada_2022 =>
          if Arg_Count = 0 then
-            Ada_Version := Ada_2022;
-            Ada_Version_Explicit := Ada_2022;
-            Ada_Version_Pragma := Pragma_Node;
+            Select_Ada_Version (Ada_2022, Pragma_Node);
          end if;
 
       -----------
@@ -434,11 +424,29 @@ begin
          Check_Arg_Is_On_Or_Off (Arg1, All_Extensions_OK_Too => True);
 
          if Chars (Expression (Arg1)) = Name_On then
-            Ada_Version := Ada_With_Core_Extensions;
+            GNAT_Extensions := Core_Extensions;
          elsif Chars (Expression (Arg1)) = Name_All_Extensions then
-            Ada_Version := Ada_With_All_Extensions;
+            GNAT_Extensions := All_Extensions;
          else
-            Ada_Version := Ada_Version_Explicit;
+            GNAT_Extensions := No_Extensions;
+         end if;
+
+         --  The extensions are defined on top of Ada 2022, the most recent
+         --  version GNAT supports, so turning them on selects it. Turning
+         --  them off leaves the Ada version alone: the pragma is about the
+         --  extensions, and the version is a separate axis.
+
+         if GNAT_Extensions /= No_Extensions then
+            Ada_Version := Ada_2022;
+
+            --  The Ada version is no longer the one an Ada_XX pragma
+            --  selected, so point at this pragma instead when a feature is
+            --  reported as unavailable: it is what established the language
+            --  mode in effect, and what is missing at this point can only be
+            --  a higher extension level. Errout words the continuation to
+            --  say so rather than naming an Ada version.
+
+            Ada_Version_Pragma := Pragma_Node;
          end if;
 
       ------------------

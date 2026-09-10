@@ -1000,6 +1000,58 @@ package body Errout is
       --  GNAT extension level, the feature needs. Name what it offers and how
       --  to select it.
 
+      --  A GNAT extension is diagnosed on the extension axis rather than the
+      --  Ada one: the Ada version it records is the one the extensions are
+      --  defined on top of, so naming it would recommend the wrong switch.
+
+      if Descr.Extensions_Level /= No_Extensions then
+         Error_Msg (Name & " is a 'G'N'A'T-specific extension", Loc);
+
+         if No (Ada_Version_Pragma) then
+            if Descr.Extensions_Level = Core_Extensions then
+               Error_Msg
+                 ("\unit must be compiled with -gnatX '[or -gnatX0'] " &
+                  "or use pragma Extensions_Allowed (On) " &
+                  "'[or All_Extensions']",
+                  Loc);
+            else
+               Error_Msg
+                 ("\unit must be compiled with -gnatX0 " &
+                  "or use pragma Extensions_Allowed (All_Extensions)", Loc);
+            end if;
+         else
+            Error_Msg_Sloc := Sloc (Ada_Version_Pragma);
+
+            --  The pragma that set the language mode may be an
+            --  Extensions_Allowed pragma rather than an Ada_XX one, since
+            --  turning the extensions on selects the Ada version they are
+            --  defined on top of. Say which it was: calling the former an
+            --  Ada version setting would misdescribe it, and the extension
+            --  level it chose is the reason the feature is out of reach.
+
+            if Chars (Pragma_Identifier (Ada_Version_Pragma)) =
+                 Name_Extensions_Allowed
+            then
+               Error_Msg
+                 ("\incompatible with the extensions selected#", Loc);
+            else
+               Error_Msg ("\incompatible with Ada version set#", Loc);
+            end if;
+
+            if Descr.Extensions_Level = Core_Extensions then
+               Error_Msg
+                 ("\must use pragma Extensions_Allowed (On)" &
+                    " '[or All_Extensions']", Loc);
+            else
+               Error_Msg
+                 ("\must use pragma Extensions_Allowed (All_Extensions)",
+                  Loc);
+            end if;
+         end if;
+
+         return;
+      end if;
+
       case Descr.Ada_Since is
          when Ada_2005 =>
             Error_Msg_Ada_Version ("2005");
@@ -1009,35 +1061,6 @@ package body Errout is
 
          when Ada_2022 =>
             Error_Msg_Ada_Version ("2022");
-
-         when Ada_With_Core_Extensions | Ada_With_All_Extensions =>
-            Error_Msg (Name & " is a 'G'N'A'T-specific extension", Loc);
-
-            if No (Ada_Version_Pragma) then
-               if Descr.Ada_Since = Ada_With_Core_Extensions then
-                  Error_Msg
-                    ("\unit must be compiled with -gnatX '[or -gnatX0'] " &
-                     "or use pragma Extensions_Allowed (On) " &
-                     "'[or All_Extensions']",
-                     Loc);
-               else
-                  Error_Msg
-                    ("\unit must be compiled with -gnatX0 " &
-                     "or use pragma Extensions_Allowed (All_Extensions)", Loc);
-               end if;
-            else
-               Error_Msg_Sloc := Sloc (Ada_Version_Pragma);
-               Error_Msg ("\incompatible with Ada version set#", Loc);
-               if Descr.Ada_Since = Ada_With_Core_Extensions then
-                  Error_Msg
-                    ("\must use pragma Extensions_Allowed (On)" &
-                       " '[or All_Extensions']", Loc);
-               else
-                  Error_Msg
-                    ("\must use pragma Extensions_Allowed (All_Extensions)",
-                     Loc);
-               end if;
-            end if;
 
          when Ada_83 | Ada_95 =>
 

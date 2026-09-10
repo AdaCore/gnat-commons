@@ -56,7 +56,7 @@ package Exp_Put_Image is
    --  To_String attribute reference for Typ is legal. Currently approximated
    --  as: the type is not declared in a predefined unit. The proper
    --  implementation will consult a flag set at freeze time when
-   --  Ada_Version_Explicit = Ada_With_All_Extensions.
+   --  GNAT_Extensions_Explicit = All_Extensions.
 
    function Type_Uses_Formatter (Typ : Entity_Id) return Boolean;
    --  True if Typ's own predefined To_String primitive (already built, or
@@ -192,7 +192,7 @@ package Exp_Put_Image is
    --  involved in Put_Image and To_String. We need to do this explicitly,
    --  fairly early during compilation, because otherwise it happens during
    --  freezing, which triggers visibility bugs in generic instantiations.
-   --  When Ada_Version_Explicit = Ada_With_All_Extensions, also calls
+   --  When GNAT_Extensions_Explicit = All_Extensions, also calls
    --  RTE (RE_Root_Formatter_Type) to preload Ada.Strings.Text_Formatters.
 
 end Exp_Put_Image;

@@ -43,6 +43,25 @@ package body Opt is
       return Exception_Mechanism = Back_End_ZCX;
    end ZCX_Exceptions;
 
+   ------------------------
+   -- Select_Ada_Version --
+   ------------------------
+
+   procedure Select_Ada_Version
+     (Version : Ada_Version_Type;
+      Prag    : Node_Id := Empty)
+   is
+   begin
+      Ada_Version              := Version;
+      Ada_Version_Explicit     := Version;
+      Ada_Version_Pragma       := Prag;
+      GNAT_Extensions          := No_Extensions;
+      GNAT_Extensions_Explicit := No_Extensions;
+      Flare_Version            := No_Flare;
+      Flare_Pedantic           := False;
+      Flare_Version_Pragma     := Empty;
+   end Select_Ada_Version;
+
    ------------------------------
    -- Register_Config_Switches --
    ------------------------------
@@ -66,6 +85,8 @@ package body Opt is
       Flare_Version_Config                  := Flare_Version;
       Flare_Pedantic_Config                 := Flare_Pedantic;
       Flare_Version_Pragma_Config           := Flare_Version_Pragma;
+      GNAT_Extensions_Config                := GNAT_Extensions;
+      GNAT_Extensions_Explicit_Config       := GNAT_Extensions_Explicit;
       Implicit_Dispatching_Config           := Implicit_Dispatching;
       Initialize_Scalars_Config             := Initialize_Scalars;
       No_Component_Reordering_Config        := No_Component_Reordering;
@@ -109,6 +130,8 @@ package body Opt is
       Flare_Version                  := Save.Flare_Version;
       Flare_Pedantic                 := Save.Flare_Pedantic;
       Flare_Version_Pragma           := Save.Flare_Version_Pragma;
+      GNAT_Extensions                := Save.GNAT_Extensions;
+      GNAT_Extensions_Explicit       := Save.GNAT_Extensions_Explicit;
       Implicit_Dispatching           := Save.Implicit_Dispatching;
       Initialize_Scalars             := Save.Initialize_Scalars;
       No_Component_Reordering        := Save.No_Component_Reordering;
@@ -148,6 +171,8 @@ package body Opt is
          Flare_Version                  => Flare_Version,
          Flare_Pedantic                 => Flare_Pedantic,
          Flare_Version_Pragma           => Flare_Version_Pragma,
+         GNAT_Extensions                => GNAT_Extensions,
+         GNAT_Extensions_Explicit       => GNAT_Extensions_Explicit,
          Implicit_Dispatching           => Implicit_Dispatching,
          Initialize_Scalars             => Initialize_Scalars,
          No_Component_Reordering        => No_Component_Reordering,
@@ -187,6 +212,7 @@ package body Opt is
          Flare_Version               := No_Flare;
          Flare_Pedantic              := False;
          Flare_Version_Pragma        := Empty;
+         GNAT_Extensions             := GNAT_Extensions_Runtime;
          External_Name_Exp_Casing    := As_Is;
          External_Name_Imp_Casing    := Lowercase;
          Implicit_Dispatching        := False;
@@ -246,6 +272,8 @@ package body Opt is
          Flare_Version               := Flare_Version_Config;
          Flare_Pedantic              := Flare_Pedantic_Config;
          Flare_Version_Pragma        := Flare_Version_Pragma_Config;
+         GNAT_Extensions             := GNAT_Extensions_Config;
+         GNAT_Extensions_Explicit    := GNAT_Extensions_Explicit_Config;
          Implicit_Dispatching        := Implicit_Dispatching_Config;
          Initialize_Scalars          := Initialize_Scalars_Config;
          No_Component_Reordering     := No_Component_Reordering_Config;

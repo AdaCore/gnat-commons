@@ -247,7 +247,8 @@ package body Lib.Load is
          Unit_Name              => Spec_Name,
          Version                => 0,
          OA_Setting             => 'O',
-         Ada_Version            => Ada_Version_Default);
+         Ada_Version            => Ada_Version_Default,
+         GNAT_Extensions        => No_Extensions);
 
       Init_Unit_Name (Unum, Spec_Name);
 
@@ -397,7 +398,8 @@ package body Lib.Load is
             Unit_Name              => No_Unit_Name,
             Version                => Version,
             OA_Setting             => 'O',
-            Ada_Version            => Ada_Version_Default);
+            Ada_Version            => Ada_Version_Default,
+            GNAT_Extensions        => No_Extensions);
       end if;
    end Load_Main_Source;
 
@@ -783,7 +785,8 @@ package body Lib.Load is
                Unit_Name              => Uname_Actual,
                Version                => Source_Checksum (Src_Ind),
                OA_Setting             => 'O',
-               Ada_Version            => Ada_Version_Default);
+               Ada_Version            => Ada_Version_Default,
+               GNAT_Extensions        => No_Extensions);
 
             --  Parse the new unit
 

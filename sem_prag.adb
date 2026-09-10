@@ -14217,9 +14217,7 @@ package body Sem_Prag is
 
             --  Now set Ada 83 mode
 
-            Ada_Version          := Ada_83;
-            Ada_Version_Explicit := Ada_83;
-            Ada_Version_Pragma   := N;
+            Select_Ada_Version (Ada_83, N);
 
          ------------
          -- Ada_95 --
@@ -14249,9 +14247,7 @@ package body Sem_Prag is
 
             --  Now set Ada 95 mode
 
-            Ada_Version          := Ada_95;
-            Ada_Version_Explicit := Ada_95;
-            Ada_Version_Pragma   := N;
+            Select_Ada_Version (Ada_95, N);
 
          ---------------------
          -- Ada_05/Ada_2005 --
@@ -14309,9 +14305,7 @@ package body Sem_Prag is
 
                --  Now set appropriate Ada mode
 
-               Ada_Version          := Ada_2005;
-               Ada_Version_Explicit := Ada_2005;
-               Ada_Version_Pragma   := N;
+               Select_Ada_Version (Ada_2005, N);
             end if;
          end;
 
@@ -14372,9 +14366,7 @@ package body Sem_Prag is
 
                --  Now set appropriate Ada mode
 
-               Ada_Version          := Ada_2012;
-               Ada_Version_Explicit := Ada_2012;
-               Ada_Version_Pragma   := N;
+               Select_Ada_Version (Ada_2012, N);
             end if;
          end;
 
@@ -14433,9 +14425,7 @@ package body Sem_Prag is
 
                --  Now set appropriate Ada mode
 
-               Ada_Version          := Ada_2022;
-               Ada_Version_Explicit := Ada_2022;
-               Ada_Version_Pragma   := N;
+               Select_Ada_Version (Ada_2022, N);
             end if;
          end;
 
@@ -19321,10 +19311,10 @@ package body Sem_Prag is
               (Arg1, (Name_On, Name_Off, Name_All_Extensions));
 
             if Chars (Get_Pragma_Arg (Arg1)) = Name_On then
-               Ada_Version := Ada_With_Core_Extensions;
+               GNAT_Extensions := Core_Extensions;
 
             elsif Chars (Get_Pragma_Arg (Arg1)) = Name_All_Extensions then
-               Ada_Version := Ada_With_All_Extensions;
+               GNAT_Extensions := All_Extensions;
 
             --  Turning the GNAT extensions off in a Flare unit would not turn
             --  the Flare features off, since a Flare pragma enables those on
@@ -19339,8 +19329,25 @@ package body Sem_Prag is
                   & "Flare unit", N);
 
             else
-               Ada_Version := Ada_Version_Explicit;
-               Ada_Version_Pragma := Empty;
+               GNAT_Extensions := No_Extensions;
+            end if;
+
+            --  The extensions are defined on top of Ada 2022, the most
+            --  recent version GNAT supports, so turning them on selects it.
+            --  Turning them off leaves the Ada version alone: the pragma is
+            --  about the extensions, and the version is a separate axis.
+
+            if GNAT_Extensions /= No_Extensions then
+               Ada_Version := Ada_2022;
+
+               --  The Ada version is no longer the one an Ada_XX pragma
+               --  selected, so point at this pragma instead when a feature
+               --  is reported as unavailable: it is what established the
+               --  language mode in effect, and what is missing at this point
+               --  can only be a higher extension level. Errout words the
+               --  continuation to say so rather than naming an Ada version.
+
+               Ada_Version_Pragma := N;
             end if;
 
          ------------------------

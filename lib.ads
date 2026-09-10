@@ -506,6 +506,8 @@ package Lib is
    procedure Set_Main_Priority    (U : Unit_Number_Type; P : Int);
    procedure Set_OA_Setting       (U : Unit_Number_Type; C : Character);
    procedure Set_Unit_Ada_Version (U : Unit_Number_Type; V : Ada_Version_Type);
+   procedure Set_Unit_GNAT_Extensions
+     (U : Unit_Number_Type; E : Opt.GNAT_Extensions_Type);
    procedure Set_Unit_Name        (U : Unit_Number_Type; N : Unit_Name_Type);
    --  Set value of named field for given units table entry. Note that we
    --  do not have an entry for each possible field, since some of the fields
@@ -810,6 +812,14 @@ package Lib is
    --  fully analyzed, in memory, by the time it can be referenced this
    --  way, so no ALI file needs to exist or be consulted.
 
+   function Unit_GNAT_Extensions
+     (U : Unit_Number_Type) return Opt.GNAT_Extensions_Type;
+   --  Returns the level of the GNAT language extensions that unit U was
+   --  analyzed with, captured at the same point and meant for the same
+   --  cross-unit queries as Unit_Ada_Version above. The two together are the
+   --  Ada half of U's language mode; Flare_Version and Flare_Pedantic are
+   --  the Flare half.
+
    procedure Unlock;
    --  Unlock internal tables, in cases where the back end needs to modify them
 
@@ -903,9 +913,11 @@ private
    pragma Inline (Set_No_Elab_Code_All);
    pragma Inline (Set_OA_Setting);
    pragma Inline (Set_Unit_Ada_Version);
+   pragma Inline (Set_Unit_GNAT_Extensions);
    pragma Inline (Set_Unit_Name);
    pragma Inline (Source_Index);
    pragma Inline (Unit_Ada_Version);
+   pragma Inline (Unit_GNAT_Extensions);
    pragma Inline (Unit_File_Name);
    pragma Inline (Unit_Name);
 
@@ -943,6 +955,7 @@ private
       Is_Predefined_Unit     : Boolean;
 
       Ada_Version            : Ada_Version_Type;
+      GNAT_Extensions        : Opt.GNAT_Extensions_Type;
    end record;
 
    package Units is new Table.Table (

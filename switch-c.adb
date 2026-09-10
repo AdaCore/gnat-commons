@@ -934,9 +934,7 @@ package body Switch.C is
                System_Extend_Unit := Empty;
                Warning_Mode := Treat_As_Error;
                Style_Check_Main := True;
-               Ada_Version          := Ada_2012;
-               Ada_Version_Explicit := Ada_2012;
-               Ada_Version_Pragma   := Empty;
+               Select_Ada_Version (Ada_2012);
 
                --  Set default warnings and style checks for -gnatg
 
@@ -1457,12 +1455,20 @@ package body Switch.C is
                   --  -gnatX0 (all language extensions)
 
                   Ptr := Ptr + 1;
-                  Ada_Version := Ada_With_All_Extensions;
+                  GNAT_Extensions := All_Extensions;
                else
-                  Ada_Version := Ada_With_Core_Extensions;
+                  GNAT_Extensions := Core_Extensions;
                end if;
 
-               Ada_Version_Explicit := Ada_Version;
+               GNAT_Extensions_Explicit := GNAT_Extensions;
+
+               --  The extensions are defined on top of Ada 2022, the most
+               --  recent version of Ada GNAT supports, so that is the Ada
+               --  mode they come with. Revisit this when a later version is
+               --  supported.
+
+               Ada_Version          := Ada_2022;
+               Ada_Version_Explicit := Ada_2022;
                Ada_Version_Pragma   := Empty;
 
             --  -gnaty (style checks)
@@ -1576,9 +1582,7 @@ package body Switch.C is
                   Bad_Switch ("-gnat8" & Switch_Chars (Ptr .. Max));
                else
                   Ptr := Ptr + 1;
-                  Ada_Version          := Ada_83;
-                  Ada_Version_Explicit := Ada_83;
-                  Ada_Version_Pragma   := Empty;
+                  Select_Ada_Version (Ada_83);
                end if;
 
             --  -gnat95
@@ -1594,9 +1598,7 @@ package body Switch.C is
                   Bad_Switch ("-gnat9" & Switch_Chars (Ptr .. Max));
                else
                   Ptr := Ptr + 1;
-                  Ada_Version          := Ada_95;
-                  Ada_Version_Explicit := Ada_95;
-                  Ada_Version_Pragma   := Empty;
+                  Select_Ada_Version (Ada_95);
                end if;
 
             --  -gnat05
@@ -1612,9 +1614,7 @@ package body Switch.C is
                   Bad_Switch ("-gnat0" & Switch_Chars (Ptr .. Max));
                else
                   Ptr := Ptr + 1;
-                  Ada_Version          := Ada_2005;
-                  Ada_Version_Explicit := Ada_2005;
-                  Ada_Version_Pragma   := Empty;
+                  Select_Ada_Version (Ada_2005);
                end if;
 
             --  -gnat12
@@ -1630,9 +1630,7 @@ package body Switch.C is
                   Bad_Switch ("-gnat1" & Switch_Chars (Ptr .. Max));
                else
                   Ptr := Ptr + 1;
-                  Ada_Version          := Ada_2012;
-                  Ada_Version_Explicit := Ada_2012;
-                  Ada_Version_Pragma   := Empty;
+                  Select_Ada_Version (Ada_2012);
                end if;
 
             --  -gnat2005 and -gnat2012
@@ -1642,22 +1640,20 @@ package body Switch.C is
                   Bad_Switch ("-gnat" & Switch_Chars (Ptr .. Max));
 
                elsif Switch_Chars (Ptr .. Ptr + 3) = "2005" then
-                  Ada_Version := Ada_2005;
+                  Select_Ada_Version (Ada_2005);
 
                elsif Switch_Chars (Ptr .. Ptr + 3) = "2012" then
-                  Ada_Version := Ada_2012;
+                  Select_Ada_Version (Ada_2012);
 
                elsif Switch_Chars (Ptr .. Ptr + 3) = "2020"
                  or else Switch_Chars (Ptr .. Ptr + 3) = "2022"
                then
-                  Ada_Version := Ada_2022;
+                  Select_Ada_Version (Ada_2022);
 
                else
                   Bad_Switch ("-gnat" & Switch_Chars (Ptr .. Ptr + 3));
                end if;
 
-               Ada_Version_Explicit := Ada_Version;
-               Ada_Version_Pragma   := Empty;
                Ptr := Ptr + 4;
 
             --  -gnat_flare, -gnat_flare_extensions (Flare language modes)

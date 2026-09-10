@@ -26,23 +26,25 @@
 --  This package is the registry of the language features that are not part of
 --  every language mode GNAT supports. For each such feature it records the
 --  modes in which the feature is available: the earliest Ada version that
---  offers it, the Flare version it was introduced in, if any, and whether
---  pedantic Flare takes it away. Those three fields place a feature in one of
---  four categories:
+--  offers it, the level of the GNAT language extensions it needs, if any, the
+--  Flare version it was introduced in, if any, and whether pedantic Flare
+--  takes it away. Those four fields place a feature in one of four
+--  categories:
 --
 --    * A feature of a particular Ada version. It is available from that
 --      version on, selected by the matching -gnat2005, -gnat2012 or
 --      -gnat2022 switch or by the corresponding configuration pragma, and
 --      available in a Flare unit as well, since a Flare unit is compiled in
---      Ada 2022 mode. Such a feature is not part of the Flare language in
---      its own right: Flare inherits it from the Ada version it is based on
---      rather than introducing it, so its Flare version is No_Flare.
+--      Ada 2022 mode. Such a feature needs no GNAT extensions and is not part
+--      of the Flare language in its own right: Flare inherits it from the Ada
+--      version it is based on rather than introducing it, so its Flare
+--      version is No_Flare.
 --
 --    * A GNAT extension that Flare does not include. It is enabled by -gnatX
---      or -gnatX0 and rejected in a Flare unit. The GNAT language extensions
---      sit at the top of the Ada version scale, above Ada 2022, so an
---      extension is a feature whose earliest Ada version is one of those two
---      levels.
+--      or -gnatX0 and rejected in a Flare unit. The extensions are defined on
+--      top of Ada 2022, so such a feature records Ada_2022 on the Ada axis as
+--      well as the extension level it needs; the two are required together,
+--      which is what the extension switches select together.
 --
 --    * A Flare extension. It is a feature of Flare from some version on, and
 --      it must also be a GNAT extension: Flare extensions mode is Ada plus
@@ -64,8 +66,8 @@
 --      categories above, the veto is not a matter of a switch that was not
 --      given, so it is diagnosed by naming the mode that rejects the feature
 --      rather than a mode that would enable it. It is also independent of the
---      Ada version the feature needs, since a pedantic unit may still turn
---      the GNAT extensions on, and an extension Flare must forbid has to stay
+--      two version axes, since a pedantic unit may still turn the GNAT
+--      extensions on, and an extension Flare must forbid has to stay
 --      forbidden when it does.
 --
 --  A feature that every mode offers would need no gate at all, and one that
@@ -227,14 +229,23 @@ package Language_Features is
 
       Ada_Since : Ada_Version_Type;
       --  The earliest Ada version that offers the feature. Ada_2005,
-      --  Ada_2012 and Ada_2022 denote a feature of that version of Ada. The
-      --  GNAT language extensions sit at the top of the same scale, above
-      --  Ada 2022, so Ada_With_Core_Extensions denotes a curated extension,
-      --  enabled by -gnatX or -gnatX0, and Ada_With_All_Extensions an
-      --  experimental one, enabled by -gnatX0 only. Ada_83 is for a
-      --  capability every Ada mode offers, which is in the registry only
-      --  because pedantic Flare takes it away. Ada_95 is unused: no feature
-      --  of that version is gated here.
+      --  Ada_2012 and Ada_2022 denote a feature of that version of Ada.
+      --  Ada_83 is for a capability every Ada mode offers, which is in the
+      --  registry only because pedantic Flare takes it away. Ada_95 is
+      --  unused: no feature of that version is gated here. A GNAT extension
+      --  records Ada_2022, the Ada version the extensions are defined on top
+      --  of, and names the level it needs in Extensions_Level below; the two
+      --  are required together.
+
+      Extensions_Level : GNAT_Extensions_Type;
+      --  The level of the GNAT language extensions the feature needs, or
+      --  No_Extensions when it is not a GNAT extension at all.
+      --  Core_Extensions denotes a curated extension, enabled by -gnatX or
+      --  -gnatX0, and All_Extensions an experimental one, enabled by -gnatX0
+      --  only. Named a level, rather than following the Ada_Since and
+      --  Flare_Since fields above, because the extension levels are ordered
+      --  by how much they permit and not by when they appeared: there is no
+      --  point in time a feature is available since here.
 
       Flare_Since : Flare_Version_Type;
       --  The first Flare version the feature is part of, or No_Flare if the
@@ -244,9 +255,9 @@ package Language_Features is
       --  True for a feature that pedantic Flare takes away. It is tested
       --  ahead of the two version axes, since no switch lifts it, and
       --  diagnosed on its own by Errout.Error_Msg_Feature. Deliberately
-      --  independent of Ada_Since: a pedantic unit may still turn the GNAT
-      --  extensions on, and an extension Flare must forbid has to stay
-      --  forbidden when it does.
+      --  independent of the two version axes: a pedantic unit may still turn
+      --  the GNAT extensions on, and an extension Flare must forbid has to
+      --  stay forbidden when it does.
    end record
      with Predicate =>
        (not Feature_Descriptor.Disabled_In_Pedantic_Flare
@@ -256,14 +267,18 @@ package Language_Features is
           or else Feature_Descriptor.Disabled_In_Pedantic_Flare)
        and then
        (Feature_Descriptor.Flare_Since = No_Flare
-          or else
-            Feature_Descriptor.Ada_Since >= Ada_With_Core_Extensions);
+          or else Feature_Descriptor.Extensions_Level /= No_Extensions)
+       and then
+       (Feature_Descriptor.Extensions_Level = No_Extensions
+          or else Feature_Descriptor.Ada_Since = Ada_2022);
    --  A feature that pedantic Flare both offers and takes away could never be
    --  written, and one offered by Ada 83, and therefore by every Ada mode, is
    --  in the registry only because pedantic Flare takes it away. A feature of
    --  the Flare language has to be a GNAT extension as well, for the reason
    --  given above; in particular a feature of a given Ada version is not one
-   --  of them, since Flare inherits it from the Ada version it is based on.
+   --  of them, since Flare inherits it from the Ada version it is based on. A
+   --  GNAT extension records the Ada version the extensions are defined on
+   --  top of, so that the Ada axis states the whole of what it needs.
 
    Feature_Table : constant array (Feature_Id) of Feature_Descriptor :=
 
@@ -272,6 +287,7 @@ package Language_Features is
      (Feature_Abstract_Interface =>
         (Name                       => new String'("abstract interface"),
          Ada_Since                  => Ada_2005,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
@@ -279,18 +295,21 @@ package Language_Features is
         (Name                       =>
            new String'("access definition in formal object declaration"),
          Ada_Since                  => Ada_2005,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Access_To_Constant =>
         (Name                       => new String'("access-to-constant"),
          Ada_Since                  => Ada_2005,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Access_To_Subprogram =>
         (Name                       => new String'("access-to-subprogram"),
          Ada_Since                  => Ada_2005,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
@@ -302,6 +321,7 @@ package Language_Features is
       Feature_Aggregate_Box =>
         (Name                       => new String'("'<'> in aggregate"),
          Ada_Since                  => Ada_2005,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
@@ -309,6 +329,7 @@ package Language_Features is
         (Name                       =>
            new String'("anonymous access result type"),
          Ada_Since                  => Ada_2005,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
@@ -316,6 +337,7 @@ package Language_Features is
         (Name                       =>
            new String'("generalized use of anonymous access types"),
          Ada_Since                  => Ada_2005,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
@@ -323,6 +345,7 @@ package Language_Features is
         (Name                       =>
            new String'("component association with '<'>"),
          Ada_Since                  => Ada_2005,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
@@ -330,6 +353,7 @@ package Language_Features is
         (Name                       =>
            new String'("extended return statement"),
          Ada_Since                  => Ada_2005,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
@@ -337,36 +361,42 @@ package Language_Features is
         (Name                       =>
            new String'("formal abstract subprogram"),
          Ada_Since                  => Ada_2005,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Limited_Derived_Type =>
         (Name                       => new String'("LIMITED in derived type"),
          Ada_Since                  => Ada_2005,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Limited_With =>
         (Name                       => new String'("`LIMITED WITH`"),
          Ada_Since                  => Ada_2005,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Null_Default_Subprogram =>
         (Name                       => new String'("null default subprogram"),
          Ada_Since                  => Ada_2005,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Null_Procedure =>
         (Name                       => new String'("null procedure"),
          Ada_Since                  => Ada_2005,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Overriding_Indicator =>
         (Name                       => new String'("overriding indicator"),
          Ada_Since                  => Ada_2005,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
@@ -374,18 +404,21 @@ package Language_Features is
         (Name                       =>
            new String'("partial parameterization of formal package"),
          Ada_Since                  => Ada_2005,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Private_With =>
         (Name                       => new String'("`PRIVATE WITH`"),
          Ada_Since                  => Ada_2005,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Protected_Interface =>
         (Name                       => new String'("protected interface"),
          Ada_Since                  => Ada_2005,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
@@ -393,6 +426,7 @@ package Language_Features is
         (Name                       =>
            new String'("string expression in raise"),
          Ada_Since                  => Ada_2005,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
@@ -400,12 +434,14 @@ package Language_Features is
         (Name                       =>
            new String'("SYNCHRONIZED in derived type"),
          Ada_Since                  => Ada_2005,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Task_Interface =>
         (Name                       => new String'("task interface"),
          Ada_Since                  => Ada_2005,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
@@ -414,84 +450,98 @@ package Language_Features is
       Feature_Aliased_Parameter =>
         (Name                       => new String'("ALIASED parameter"),
          Ada_Since                  => Ada_2012,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Aspect_Specification =>
         (Name                       => new String'("|aspect specification"),
          Ada_Since                  => Ada_2012,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Case_Expression =>
         (Name                       => new String'("|case expression"),
          Ada_Since                  => Ada_2012,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Container_Iterator =>
         (Name                       => new String'("container iterator"),
          Ada_Since                  => Ada_2012,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Expression_Function =>
         (Name                       => new String'("!expression function"),
          Ada_Since                  => Ada_2012,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Formal_Incomplete_Type =>
         (Name                       => new String'("formal incomplete type"),
          Ada_Since                  => Ada_2012,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_If_Expression =>
         (Name                       => new String'("|if expression"),
          Ada_Since                  => Ada_2012,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Iterator =>
         (Name                       => new String'("iterator"),
          Ada_Since                  => Ada_2012,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Object_Image =>
         (Name                       => new String'("|Object''Image"),
          Ada_Since                  => Ada_2012,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Quantified_Expression =>
         (Name                       => new String'("quantified expression"),
          Ada_Since                  => Ada_2012,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Raise_Expression =>
         (Name                       => new String'("raise expression"),
          Ada_Since                  => Ada_2012,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Set_Notation =>
         (Name                       => new String'("set notation"),
          Ada_Since                  => Ada_2012,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Subpool_Specification =>
         (Name                       => new String'("|subpool specification"),
          Ada_Since                  => Ada_2012,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Use_All_Type =>
         (Name                       => new String'("|`USE ALL TYPE`"),
          Ada_Since                  => Ada_2012,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
@@ -501,12 +551,14 @@ package Language_Features is
         (Name                       =>
            new String'("access definition in loop parameter"),
          Ada_Since                  => Ada_2022,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Aggregate_Aspect =>
         (Name                       => new String'("aspect Aggregate"),
          Ada_Since                  => Ada_2022,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
@@ -514,6 +566,7 @@ package Language_Features is
         (Name                       =>
            new String'("!aggregates as expression function"),
          Ada_Since                  => Ada_2022,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
@@ -521,24 +574,28 @@ package Language_Features is
         (Name                       =>
            new String'("aspect on formal parameter"),
          Ada_Since                  => Ada_2022,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Declare_Expression =>
         (Name                       => new String'("declare expression"),
          Ada_Since                  => Ada_2022,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Default_For_Formal_Type =>
         (Name                       => new String'("default for formal type"),
          Ada_Since                  => Ada_2022,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Delta_Aggregate =>
         (Name                       => new String'("delta aggregate"),
          Ada_Since                  => Ada_2022,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
@@ -546,6 +603,7 @@ package Language_Features is
         (Name                       =>
            new String'("formal type with aspect specification"),
          Ada_Since                  => Ada_2022,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
@@ -553,36 +611,42 @@ package Language_Features is
         (Name                       =>
            new String'("aspect ""Full_Access_Only"""),
          Ada_Since                  => Ada_2022,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Iterated_Component =>
         (Name                       => new String'("iterated component"),
          Ada_Since                  => Ada_2022,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Iterated_Element =>
         (Name                       => new String'("iterated element"),
          Ada_Since                  => Ada_2022,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Iterator_Filter =>
         (Name                       => new String'("iterator filter"),
          Ada_Since                  => Ada_2022,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_No_Return_Function =>
         (Name                       => new String'("No_Return function"),
          Ada_Since                  => Ada_2022,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Nonscalar_Image =>
         (Name                       => new String'("nonscalar ''Image"),
          Ada_Since                  => Ada_2022,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
@@ -590,6 +654,7 @@ package Language_Features is
         (Name                       =>
            new String'("object renaming without subtype"),
          Ada_Since                  => Ada_2022,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
@@ -597,6 +662,7 @@ package Language_Features is
         (Name                       =>
            new String'("pre/postcondition on access-to-subprogram"),
          Ada_Since                  => Ada_2022,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
@@ -604,18 +670,21 @@ package Language_Features is
         (Name                       =>
            new String'("pre/postcondition on formal subprogram"),
          Ada_Since                  => Ada_2022,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Reduce_Attribute =>
         (Name                       => new String'("Reduce attribute"),
          Ada_Since                  => Ada_2022,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Stable_Properties_Aspect =>
         (Name                       => new String'("aspect Stable_Properties"),
          Ada_Since                  => Ada_2022,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
@@ -626,18 +695,21 @@ package Language_Features is
       Feature_Static_Aspect =>
         (Name                       => new String'("aspect ""Static"""),
          Ada_Since                  => Ada_2022,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Target_Name =>
         (Name                       => new String'("target name"),
          Ada_Since                  => Ada_2022,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Value_In_Renaming =>
         (Name                       => new String'("value in renaming"),
          Ada_Since                  => Ada_2022,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
@@ -645,7 +717,8 @@ package Language_Features is
 
       Feature_At_Attribute =>
         (Name                       => new String'("attribute At"),
-         Ada_Since                  => Ada_With_All_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => All_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
@@ -658,53 +731,61 @@ package Language_Features is
 
       Feature_Constructors =>
         (Name                       => new String'(""),
-         Ada_Since                  => Ada_With_Core_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => Core_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Constructor_Make =>
         (Name                       => new String'("attribute ""Make"""),
-         Ada_Since                  => Ada_With_All_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => All_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Continue_Statement =>
         (Name                       => new String'("continue"),
-         Ada_Since                  => Ada_With_All_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => All_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Deep_Delta_Aggregate =>
         (Name                       => new String'("deep delta aggregate"),
-         Ada_Since                  => Ada_With_Core_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => Core_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Default_Dispatching_Calls =>
         (Name                       =>
            new String'("pragma ""Default_Dispatching_Calls"""),
-         Ada_Since                  => Ada_With_All_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => All_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Direct_Attribute_Definition =>
         (Name                       =>
            new String'("direct attribute definition"),
-         Ada_Since                  => Ada_With_All_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => All_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Expression_Default =>
         (Name                       =>
            new String'("expression default for formal subprograms"),
-         Ada_Since                  => Ada_With_Core_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => Core_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_External_Initialization =>
         (Name                       =>
            new String'("External_Initialization aspect"),
-         Ada_Since                  => Ada_With_All_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => All_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
@@ -714,100 +795,116 @@ package Language_Features is
 
       Feature_Finalizable =>
         (Name                       => new String'("aspect ""Finalizable"""),
-         Ada_Since                  => Ada_With_Core_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => Core_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Finally_Statement =>
         (Name                       => new String'("the finally construct"),
-         Ada_Since                  => Ada_With_All_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => All_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_First_Controlling_Parameter =>
         (Name                       =>
            new String'("'First_'Controlling_'Parameter"),
-         Ada_Since                  => Ada_With_Core_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => Core_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Fixed_Lower_Bound =>
         (Name                       => new String'("fixed-lower-bound array"),
-         Ada_Since                  => Ada_With_Core_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => Core_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Goto_When =>
         (Name                       => new String'("goto when statement"),
-         Ada_Since                  => Ada_With_All_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => All_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Initialize_Aspect =>
         (Name                       => new String'("aspect ""Initialize"""),
-         Ada_Since                  => Ada_With_All_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => All_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Local_Declarations =>
         (Name                       =>
            new String'("declarations mixed with statements"),
-         Ada_Since                  => Ada_With_Core_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => Core_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Mutably_Tagged =>
         (Name                       => new String'("attribute size class"),
-         Ada_Since                  => Ada_With_All_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => All_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Raise_When =>
         (Name                       => new String'("raise when statement"),
-         Ada_Since                  => Ada_With_All_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => All_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Return_When =>
         (Name                       => new String'("return when statement"),
-         Ada_Since                  => Ada_With_All_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => All_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_String_Interpolation =>
         (Name                       => new String'("interpolated string"),
-         Ada_Since                  => Ada_With_Core_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => Core_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Structural_Instantiation =>
         (Name                       => new String'(""),
-         Ada_Since                  => Ada_With_All_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => All_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Super_Aspect =>
         (Name                       => new String'("aspect ""Super"""),
-         Ada_Since                  => Ada_With_All_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => All_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Super_Attribute =>
         (Name                       => new String'("attribute ""Super"""),
-         Ada_Since                  => Ada_With_All_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => All_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_To_String =>
         (Name                       => new String'("attribute ""To_String"""),
-         Ada_Since                  => Ada_With_All_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => All_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Type_Inference =>
         (Name                       =>
            new String'("type inference of generic parameters"),
-         Ada_Since                  => Ada_With_All_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => All_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
@@ -816,7 +913,8 @@ package Language_Features is
 
       Feature_Unsigned_Base_Range =>
         (Name                       => new String'("'Unsigned_'Base_'Range"),
-         Ada_Since                  => Ada_With_Core_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => Core_Extensions,
          Flare_Since                => Flare_0_1,
          Disabled_In_Pedantic_Flare => False),
 
@@ -829,27 +927,31 @@ package Language_Features is
 
       Feature_Case_Pattern_Box =>
         (Name                       => new String'("identifier within box"),
-         Ada_Since                  => Ada_With_Core_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => Core_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Case_Pattern_Is =>
         (Name                       =>
            new String'("IS following component association"),
-         Ada_Since                  => Ada_With_Core_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => Core_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Constrained_Generic =>
         (Name                       => new String'(""),
-         Ada_Since                  => Ada_With_All_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => All_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Designated_Storage_Model =>
         (Name                       =>
            new String'("aspect ""Designated_Storage_Model"""),
-         Ada_Since                  => Ada_With_All_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => All_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
@@ -860,33 +962,38 @@ package Language_Features is
 
       Feature_General_Case_Statement =>
         (Name                       => new String'(""),
-         Ada_Since                  => Ada_With_All_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => All_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Implicit_With =>
         (Name                       => new String'(""),
-         Ada_Since                  => Ada_With_All_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => All_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Prefixed_View =>
         (Name                       => new String'(""),
-         Ada_Since                  => Ada_With_Core_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => Core_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Static_Intrinsic =>
         (Name                       =>
            new String'("aspect ""Static"" on intrinsic function"),
-         Ada_Since                  => Ada_With_Core_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => Core_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
       Feature_Storage_Model_Type =>
         (Name                       =>
            new String'("aspect ""Storage_Model_Type"""),
-         Ada_Since                  => Ada_With_All_Extensions,
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => All_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => False),
 
@@ -903,6 +1010,7 @@ package Language_Features is
         (Name                       =>
            new String'("restriction ""No_Dynamic_Accessibility_Checks"""),
          Ada_Since                  => Ada_83,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => True),
 
@@ -926,6 +1034,7 @@ package Language_Features is
         (Name                       =>
            new String'("short-circuit control form"),
          Ada_Since                  => Ada_83,
+         Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
          Disabled_In_Pedantic_Flare => True));
 
@@ -949,22 +1058,29 @@ package Language_Features is
    --  Same, for the unit being compiled
 
    function Is_Enabled_In_Mode
-     (Feature  : Feature_Id;
-      Ada_Mode : Ada_Version_Type;
-      Flare    : Flare_Version_Type;
-      Pedantic : Boolean) return Boolean
+     (Feature    : Feature_Id;
+      Ada_Mode   : Ada_Version_Type;
+      Extensions : GNAT_Extensions_Type;
+      Flare      : Flare_Version_Type;
+      Pedantic   : Boolean) return Boolean
    is
      (not Is_Disabled_By_Pedantic_Flare (Feature, Flare, Pedantic)
       and then
-        (Ada_Mode >= Feature_Table (Feature).Ada_Since
+        ((Ada_Mode >= Feature_Table (Feature).Ada_Since
+            and then Extensions >= Feature_Table (Feature).Extensions_Level)
            or else
              (Feature_Table (Feature).Flare_Since /= No_Flare
                 and then Flare >= Feature_Table (Feature).Flare_Since)));
    --  True if a unit compiled in the given language mode offers Feature,
-   --  either because the Ada version that offers it is in effect, the GNAT
-   --  extension levels being the top of that scale, or because the Flare
-   --  version the unit requested offers it; and unless pedantic Flare takes
-   --  it away. Note that the Flare axis needs the guard the Ada one does not:
+   --  either because the Ada version that offers it is in effect together
+   --  with the extension level it needs, or because the Flare version the
+   --  unit requested offers it; and unless pedantic Flare takes it away. The
+   --  Ada version and the extension level are one grant, conjoined: an
+   --  extension is defined on top of Ada 2022 and needs both halves, while a
+   --  feature of an Ada version needs no extensions, so the second half is
+   --  trivially met for it. The Flare version is the alternative grant, which
+   --  is what makes a Flare unit offer the Flare features without the
+   --  extension switches, and it needs the guard the other two do not:
    --  No_Flare stands both for a unit that is not a Flare unit and for a
    --  feature that is not part of Flare, and those two must not match.
    --  This is the one place the rule is written; the two functions below
@@ -973,7 +1089,11 @@ package Language_Features is
 
    function Is_Enabled (Feature : Feature_Id) return Boolean is
      (Is_Enabled_In_Mode
-        (Feature, Ada_Version, Opt.Flare_Version, Opt.Flare_Pedantic));
+        (Feature,
+         Ada_Version,
+         Opt.GNAT_Extensions,
+         Opt.Flare_Version,
+         Opt.Flare_Pedantic));
    --  True if Feature is available in the unit being compiled, according to
    --  the configuration switches in effect.
 
@@ -984,6 +1104,7 @@ package Language_Features is
      (Is_Enabled_In_Mode
         (Feature,
          Lib.Unit_Ada_Version (U),
+         Lib.Unit_GNAT_Extensions (U),
          Lib.Flare_Version (U),
          Lib.Flare_Pedantic (U)));
    --  True if Feature was available in unit U, according to the language mode

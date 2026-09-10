@@ -5763,12 +5763,15 @@ activation pragma overrides the switch for the units it applies to, as an
   supports.
 
 Both switches imply Ada 2022, the version of Ada that Flare is defined on
-top of, so they may not be combined with an Ada version switch selecting an
-earlier version. They may be combined with :switch:`-gnatX` and
-:switch:`-gnatX0`: the GNAT language extensions that are not Flare
-capabilities are rejected in a Flare unit unless one of those switches asks
-for them, and the capabilities pedantic Flare withdraws stay withdrawn even
-when it does.
+top of. The last language switch wins, as it does among the Ada version
+switches themselves, so an Ada version switch given after one of these takes
+the Flare mode back and compiles in plain Ada; give the Flare switch last to
+have it apply. The Ada_XX pragmas take a Flare mode back in the same way.
+
+Either switch may be combined with :switch:`-gnatX` and :switch:`-gnatX0`,
+in any order: the GNAT language extensions that are not Flare capabilities
+are rejected in a Flare unit unless one of those switches asks for them, and
+the capabilities pedantic Flare withdraws stay withdrawn even when it does.
 
 
 .. _Character_Set_Control:

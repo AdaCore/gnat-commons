@@ -132,7 +132,8 @@ package body Lib.Writ is
          Version                => 0,
          Error_Location         => No_Location,
          OA_Setting             => 'O',
-         Ada_Version            => Ada_Version_Default);
+         Ada_Version            => Ada_Version_Default,
+         GNAT_Extensions        => No_Extensions);
    end Add_Preprocessing_Dependency;
 
    ------------------------------
@@ -192,7 +193,8 @@ package body Lib.Writ is
          Version                => 0,
          Error_Location         => No_Location,
          OA_Setting             => 'O',
-         Ada_Version            => Ada_Version_Default);
+         Ada_Version            => Ada_Version_Default,
+         GNAT_Extensions        => No_Extensions);
       Init_Unit_Name (Units.Last, System_Uname);
 
       --  Parse system.ads so that the checksum is set right. Style checks are

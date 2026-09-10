@@ -276,17 +276,14 @@ package body Lib is
       --  involved, which is what makes the extensions that are not Flare
       --  features rejected in a Flare unit.
 
-      --  Ada 2022 is a floor here rather than an assignment. The GNAT
-      --  extension levels sit above Ada 2022 on the same scale, and adding
-      --  them to a Flare unit is allowed, just as pragma Extensions_Allowed
-      --  (On) and (All_Extensions) are; the registry keeps the extensions
-      --  that are not Flare features out of a Flare unit on the Flare axis
-      --  instead. Assigning would make the effect of -gnatX and -gnatX0
-      --  depend on whether they precede or follow the Flare switch.
+      --  Ada 2022 is the most recent version of Ada GNAT supports, so
+      --  naming it here is the same as asking for the latest. Revisit this
+      --  when a later version is supported: whether Flare then moves on top
+      --  of that version, or stays defined on Ada 2022, is a question about
+      --  Flare rather than something to settle by arithmetic here.
 
-      Ada_Version          := Ada_Version_Type'Max (Ada_Version, Ada_2022);
-      Ada_Version_Explicit :=
-        Ada_Version_Type'Max (Ada_Version_Explicit, Ada_2022);
+      Ada_Version          := Ada_2022;
+      Ada_Version_Explicit := Ada_2022;
       Ada_Version_Pragma   := Prag;
 
       Opt.Flare_Version    := Version;
@@ -404,6 +401,13 @@ package body Lib is
    begin
       Units.Table (U).Ada_Version := V;
    end Set_Unit_Ada_Version;
+
+   procedure Set_Unit_GNAT_Extensions
+     (U : Unit_Number_Type; E : Opt.GNAT_Extensions_Type)
+   is
+   begin
+      Units.Table (U).GNAT_Extensions := E;
+   end Set_Unit_GNAT_Extensions;
 
    procedure Set_Unit_Name (U : Unit_Number_Type; N : Unit_Name_Type) is
       Old_N : constant Unit_Name_Type := Units.Table (U).Unit_Name;
@@ -1384,6 +1388,17 @@ package body Lib is
    begin
       return Units.Table (U).Ada_Version;
    end Unit_Ada_Version;
+
+   ---------------------------
+   -- Unit_GNAT_Extensions --
+   ---------------------------
+
+   function Unit_GNAT_Extensions
+     (U : Unit_Number_Type) return Opt.GNAT_Extensions_Type
+   is
+   begin
+      return Units.Table (U).GNAT_Extensions;
+   end Unit_GNAT_Extensions;
 
    ------------
    -- Unlock --

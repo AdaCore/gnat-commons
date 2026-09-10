@@ -68,8 +68,7 @@ package Opt is
    --  the default values.
 
    type Ada_Version_Type is
-     (Ada_83, Ada_95, Ada_2005, Ada_2012, Ada_2022,
-      Ada_With_Core_Extensions, Ada_With_All_Extensions);
+     (Ada_83, Ada_95, Ada_2005, Ada_2012, Ada_2022);
    pragma Ordered (Ada_Version_Type);
    pragma Convention (C, Ada_Version_Type);
    --  Versions of Ada for Ada_Version below. Note that these are ordered,
@@ -77,13 +76,16 @@ package Opt is
    --  Think twice before using "="; Ada_Version >= Ada_2012 is more likely
    --  what you want, because it will apply to future versions of the language.
    --
-   --  Note that Ada_With_All_Extensions should always be last since it should
-   --  always be a superset of the other Ada versions. Likewise, the
-   --  penultimate one should be Ada_With_Core_Extensions.
+   --  The GNAT language extensions used to be the top two values of this
+   --  type, so that a single ordered variable answered both what version of
+   --  Ada is in effect and whether the extensions are on. That worked while
+   --  the extensions were the one language mode built on top of the most
+   --  recent Ada version. They are not any more: Flare is another such mode,
+   --  and it takes some capabilities away as well as adding others, so the
+   --  modes no longer form a single chain. The extension level is therefore
+   --  its own axis, GNAT_Extensions below, as the Flare mode is its own axis
+   --  in Flare_Version.
    --
-   --  Use the ..._Extensions_Allowed functions below instead of referring
-   --  directly to Ada_With_..._Extensions.
-
    --  WARNING: There is a matching C declaration of this type in fe.h
 
    Ada_Version_Default : constant Ada_Version_Type := Ada_2012;
@@ -100,13 +102,46 @@ package Opt is
 
    --  WARNING: There is a matching C declaration of this variable in fe.h
 
+   type GNAT_Extensions_Type is
+     (No_Extensions, Core_Extensions, All_Extensions);
+   pragma Ordered (GNAT_Extensions_Type);
+   --  Levels of the GNAT language extensions for GNAT_Extensions below.
+   --  No_Extensions is plain Ada, Core_Extensions the curated extensions
+   --  selected by -gnatX or pragma Extensions_Allowed (On), and
+   --  All_Extensions those plus the experimental ones, selected by -gnatX0
+   --  or pragma Extensions_Allowed (All_Extensions). The values are ordered,
+   --  so that a test like GNAT_Extensions >= Core_Extensions is legitimate;
+   --  prefer the two functions below to comparing directly.
+
+   GNAT_Extensions : GNAT_Extensions_Type := No_Extensions;
+   --  GNAT
+   --  Level of the GNAT language extensions in effect for the unit being
+   --  compiled, as set by -gnatX and -gnatX0, by pragma Extensions_Allowed,
+   --  or implicitly (to GNAT_Extensions_Runtime) when a predefined or
+   --  internal file is compiled. The extensions are defined on top of
+   --  Ada 2022, so a mode above No_Extensions comes with Ada_Version at
+   --  Ada_2022 or later; each place that raises this raises that as well.
+
+   GNAT_Extensions_Explicit : GNAT_Extensions_Type := No_Extensions;
+   --  GNAT
+   --  Like GNAT_Extensions, but does not get set implicitly for predefined or
+   --  internal units, so it reflects the extension level explicitly selected
+   --  by a configuration pragma or a compiler switch. This is the counterpart
+   --  of Ada_Version_Explicit on the extension axis.
+
+   GNAT_Extensions_Runtime : constant GNAT_Extensions_Type := All_Extensions;
+   --  GNAT
+   --  Extension level the runtime is compiled with. Used to set
+   --  GNAT_Extensions (but not GNAT_Extensions_Explicit) when compiling
+   --  predefined or internal units.
+
    function All_Extensions_Allowed return Boolean is
-     (Ada_Version = Ada_With_All_Extensions);
+     (GNAT_Extensions = All_Extensions);
    --  True if GNAT specific language extensions are allowed. See GNAT RM for
    --  details.
 
    function Core_Extensions_Allowed return Boolean is
-     (Ada_Version >= Ada_With_Core_Extensions);
+     (GNAT_Extensions >= Core_Extensions);
    --  True if some but not all GNAT specific language extensions are allowed.
    --  See GNAT RM for details.
 
@@ -122,10 +157,36 @@ package Opt is
    --  remains set to Ada_Version_Default). This is used in the rare cases
    --  (notably pragma Obsolescent) where we want the explicit version set.
 
-   Ada_Version_Runtime : constant Ada_Version_Type := Ada_With_All_Extensions;
+   procedure Select_Ada_Version
+     (Version : Ada_Version_Type;
+      Prag    : Node_Id := Empty);
+   --  Select Version as the language mode in effect, as an Ada version switch
+   --  or one of the Ada_XX pragmas does; Prag is the pragma that selected it,
+   --  or Empty for a switch. Selecting a version of Ada selects plain Ada, so
+   --  this turns the GNAT language extensions and the Flare mode off as well.
+   --  The last language switch or pragma therefore wins: ask for a Flare mode
+   --  or for the extensions again, after a version selected here, to have
+   --  them alongside it.
+   --
+   --  A single ordered Ada_Version used to say the extension half of that by
+   --  construction, the extension levels sitting above every version of Ada
+   --  on it: naming a version put the variable below them. It never said the
+   --  Flare half, which is why a version pragma used to leave a Flare unit
+   --  compiled below the Ada 2022 subset Flare is defined on. Now that both
+   --  are axes of their own the rule has to be stated, and this is the one
+   --  place it is stated.
+   --
+   --  Note that this is not how a Flare pragma or switch, or an extension
+   --  switch, sets its own Ada mode: those require Ada 2022 as a floor rather
+   --  than selecting it, and leave the other axes alone, since adding
+   --  extensions to a Flare unit is allowed. See Lib.Set_Flare_Mode.
+
+   Ada_Version_Runtime : constant Ada_Version_Type := Ada_2022;
    --  GNAT
    --  Ada version used to compile the runtime. Used to set Ada_Version (but
    --  not Ada_Version_Explicit) when compiling predefined or internal units.
+   --  The runtime is compiled with all the GNAT extensions as well; that half
+   --  of its language mode is GNAT_Extensions_Runtime above.
 
    type Flare_Version_Type is (No_Flare, Flare_0_1);
    pragma Ordered (Flare_Version_Type);
@@ -1913,6 +1974,20 @@ package Opt is
    Flare_Version_Pragma_Config : Node_Id;
    --  This will be set nonempty if it is set by a configuration pragma
 
+   GNAT_Extensions_Config : GNAT_Extensions_Type;
+   --  GNAT
+   --  This is the value of the configuration switch for the level of the GNAT
+   --  language extensions, as possibly set by an Extensions_Allowed pragma in
+   --  a configuration pragma file. It is used to set the initial value of
+   --  GNAT_Extensions at the start of analysis of a unit. The setting of this
+   --  flag is ignored for internal and predefined units, which are always
+   --  compiled with all the extensions.
+
+   GNAT_Extensions_Explicit_Config : GNAT_Extensions_Type;
+   --  GNAT
+   --  This is set in the same manner as GNAT_Extensions_Config and gives the
+   --  initial value of GNAT_Extensions_Explicit for each unit.
+
    Implicit_Dispatching_Config : Boolean;
    --  GNAT
    --  This is the value of the configuration switch that is set by the pragma
@@ -2128,6 +2203,8 @@ private
       Flare_Version                  : Flare_Version_Type;
       Flare_Pedantic                 : Boolean;
       Flare_Version_Pragma           : Node_Id;
+      GNAT_Extensions                : GNAT_Extensions_Type;
+      GNAT_Extensions_Explicit       : GNAT_Extensions_Type;
       Implicit_Dispatching           : Boolean;
       Initialize_Scalars             : Boolean;
       No_Component_Reordering        : Boolean;

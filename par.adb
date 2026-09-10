@@ -1832,7 +1832,8 @@ begin
             --
             --  This is done once the unit is parsed rather than before,
             --  because the configuration pragmas of the unit itself are what
-            --  settle its mode.
+            --  settle its mode: a Flare pragma selects one, and an Ada
+            --  version pragma takes it back again, the last of them winning.
 
             if not Subunit and then Current_Source_Unit /= No_Unit then
                Set_Flare_Version  (Current_Source_Unit, Opt.Flare_Version);

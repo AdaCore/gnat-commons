@@ -94,10 +94,15 @@ package body ALI.Util is
    -----------------------
 
    function Get_File_Checksum (Fname : File_Name_Type) return Word is
-      Full_Name           : File_Name_Type;
-      Source_Index        : Source_File_Index;
-      Ada_Version_Current : Ada_Version_Type;
-      Internal_Unit       : constant Boolean := Is_Internal_File_Name (Fname);
+      Full_Name               : File_Name_Type;
+      Source_Index            : Source_File_Index;
+      Ada_Version_Current     : Ada_Version_Type;
+      GNAT_Extensions_Current : GNAT_Extensions_Type;
+      Flare_Version_Current   : Flare_Version_Type;
+      Flare_Pedantic_Current  : Boolean;
+      Flare_Pragma_Current    : Node_Id;
+      Internal_Unit           : constant Boolean :=
+                                  Is_Internal_File_Name (Fname);
 
    begin
       Full_Name := Find_File (Fname, Osint.Source);
@@ -118,13 +123,28 @@ package body ALI.Util is
 
       Scanner.Initialize_Scanner (Source_Index);
 
-      --  The runtime files are precompiled with an implicitly defined Ada
-      --  version that we set here to improve the parsing required to compute
-      --  the checksum.
+      --  The runtime files are precompiled with an implicitly defined
+      --  language mode that we set here to improve the parsing required to
+      --  compute the checksum. Set the whole of it: the scanner asks
+      --  Language_Features.Is_Enabled whether a lexical feature is
+      --  available, and that answer depends on the Ada version, on the
+      --  extension level and on the Flare mode alike, so leaving any of the
+      --  three at the value of the unit being compiled would tokenize a
+      --  runtime source in a mode it was not written in. The runtime is
+      --  compiled with all the GNAT extensions and with Flare disabled.
 
       if Internal_Unit then
-         Ada_Version_Current := Ada_Version;
-         Ada_Version := Ada_Version_Runtime;
+         Ada_Version_Current     := Ada_Version;
+         GNAT_Extensions_Current := GNAT_Extensions;
+         Flare_Version_Current   := Flare_Version;
+         Flare_Pedantic_Current  := Flare_Pedantic;
+         Flare_Pragma_Current    := Flare_Version_Pragma;
+
+         Ada_Version          := Ada_Version_Runtime;
+         GNAT_Extensions      := GNAT_Extensions_Runtime;
+         Flare_Version        := No_Flare;
+         Flare_Pedantic       := False;
+         Flare_Version_Pragma := Empty;
       end if;
 
       --  Scan the complete file to compute its checksum
@@ -134,10 +154,14 @@ package body ALI.Util is
          exit when Token = Tok_EOF;
       end loop;
 
-      --  Restore the Ada version if we changed it
+      --  Restore the language mode if we changed it
 
       if Internal_Unit then
-         Ada_Version := Ada_Version_Current;
+         Ada_Version          := Ada_Version_Current;
+         GNAT_Extensions      := GNAT_Extensions_Current;
+         Flare_Version        := Flare_Version_Current;
+         Flare_Pedantic       := Flare_Pedantic_Current;
+         Flare_Version_Pragma := Flare_Pragma_Current;
       end if;
 
       return Scans.Checksum;

@@ -145,23 +145,6 @@ procedure Gnat1drv is
    --  Start of processing for Adjust_Global_Switches
 
    begin
-      --  Flare is defined on top of the Ada 2022 subset GNAT supports. The
-      --  last of the Ada version and extension switches wins, since they
-      --  share Ada_Version, but a Flare switch is an axis of its own that a
-      --  later -gnat12 does not take back, leaving a Flare unit below the
-      --  version it is built on. -gnatX and -gnatX0 never lower the version,
-      --  so they are not caught here.
-      --
-      --  ??? Letting the last language switch win here as well, so that a
-      --  later Ada version switch simply turned Flare off, may be the better
-      --  rule.
-
-      if Opt.Flare_Version /= No_Flare and then Ada_Version < Ada_2022 then
-         Osint.Fail
-           ("a Flare switch cannot be combined with an Ada version switch "
-            & "before Ada 2022");
-      end if;
-
       --  -gnatd_U disables prepending error messages with "error:"
 
       if Debug_Flag_Underscore_UU then
