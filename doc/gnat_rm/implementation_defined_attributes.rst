@@ -672,7 +672,7 @@ Attribute Loop_Index
 .. index:: Loop_Index
 
 For the syntax and semantics of this attribute, see the SPARK 2014 Reference
-Manual, section TBD.
+Manual, section 5.5.3.2.
 
 Attribute Machine_Size
 ======================
