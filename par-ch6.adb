@@ -421,13 +421,17 @@ package body Ch6 is
                Inst_Node := New_Node (N_Procedure_Instantiation, Fproc_Sloc);
             end if;
 
-            --  A constructor cannot be an instantiation
+            --  An attribute subprogram cannot be an instantiation
 
-            if Nkind (Name_Node) = N_Attribute_Reference
-              and then Attribute_Name (Name_Node) = Name_Constructor
-            then
-               Error_Msg_N
-                 ("instantiation not allowed for constructors", Name_Node);
+            if Nkind (Name_Node) = N_Attribute_Reference then
+               if Attribute_Name (Name_Node) = Name_Constructor then
+                  Error_Msg_N
+                    ("instantiation not allowed for constructors", Name_Node);
+               else
+                  Error_Msg_N
+                    ("instantiation not allowed for attribute subprograms",
+                     Name_Node);
+               end if;
             end if;
 
             Set_Defining_Unit_Name (Inst_Node, Name_Node);
