@@ -1332,6 +1332,11 @@ package body Sem_Disp is
       elsif Is_Access_To_Subprogram_Wrapper (Subp) then
          return;
 
+      --  Constructors are not dispatching operations
+
+      elsif Is_Constructor (Subp) then
+         return;
+
       --  Inequality operators whose result type is Boolean are not dispatching
       --  operations because they are always implicitly declared as giving the
       --  complementary result of the sibling equality operator (RM 6.6(5-6)).
