@@ -4004,6 +4004,17 @@ package body Sem_Aggr is
    begin
       pragma Assert (Nkind (Asp) = N_Aggregate);
 
+      --  Constructors are not implemented for aggregates
+
+      if Needs_Construction (Base_Type (Typ))
+        and then Comes_From_Source (N)
+      then
+         Error_Msg_NE
+           ("aggregate not allowed for &, since it has a constructor",
+            N, Typ);
+         return;
+      end if;
+
       Set_Etype (N, Typ);
       Parse_Aspect_Aggregate (Asp,
         Empty_Subp, Add_Named_Subp, Add_Unnamed_Subp,
@@ -4340,6 +4351,17 @@ package body Sem_Aggr is
 
       if not Is_Composite_Type (Typ) then
          Error_Msg_N ("not a composite type", N);
+      end if;
+
+      --  Constructors are not implemented for aggregates
+
+      if Needs_Construction (Base_Type (Typ))
+        and then Comes_From_Source (N)
+      then
+         Error_Msg_NE
+           ("aggregate not allowed for &, since it has a constructor",
+            N, Typ);
+         return;
       end if;
 
       Analyze_And_Resolve (Base, Typ);
@@ -6163,6 +6185,18 @@ package body Sem_Aggr is
    --  Start of processing for Resolve_Record_Aggregate
 
    begin
+      --  Constructors are not implemented for aggregates
+
+      if Needs_Construction (Base_Type (Typ))
+        and then Comes_From_Source (N)
+        and then not Is_Constructor_Init_Aggregate (N)
+      then
+         Error_Msg_NE
+           ("aggregate not allowed for &, since it has a constructor",
+            N, Typ);
+         return;
+      end if;
+
       --  A record aggregate is restricted in SPARK:
 
       --    Each named association can have only a single choice.

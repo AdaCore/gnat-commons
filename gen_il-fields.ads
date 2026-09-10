@@ -238,6 +238,7 @@ package Gen_IL.Fields is
       Is_Checked_Ghost_Pragma,
       Is_Component_Left_Opnd,
       Is_Component_Right_Opnd,
+      Is_Constructor_Init_Aggregate,
       Is_Controlling_Actual,
       Is_Declaration_Level_Node,
       Is_Delayed_Aspect,

@@ -408,7 +408,8 @@ begin -- Gen_IL.Gen.Gen_Nodes
         Sm (Entity_Or_Associated_Node, Node_Id), -- just Associated_Node
         Sm (Compile_Time_Known_Aggregate, Flag),
         Sm (Expansion_Delayed, Flag),
-        Sm (Has_Self_Reference, Flag)));
+        Sm (Has_Self_Reference, Flag),
+        Sm (Is_Constructor_Init_Aggregate, Flag)));
 
    Cc (N_Allocator, N_Subexpr,
        (Sy (Subpool_Handle_Name, Node_Id, Default_Empty),
@@ -439,7 +440,8 @@ begin -- Gen_IL.Gen.Gen_Nodes
         Sy (Null_Record_Present, Flag),
         Sm (Entity_Or_Associated_Node, Node_Id), -- just Associated_Node
         Sm (Expansion_Delayed, Flag),
-        Sm (Has_Self_Reference, Flag)));
+        Sm (Has_Self_Reference, Flag),
+        Sm (Is_Constructor_Init_Aggregate, Flag)));
 
    Cc (N_Raise_Expression, N_Subexpr,
        (Sy (Name, Node_Id, Default_Empty),

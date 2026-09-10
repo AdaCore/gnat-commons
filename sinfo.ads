@@ -1534,6 +1534,10 @@ package Sinfo is
    --    operand is of the component type of the result. Used in resolving
    --    concatenation nodes in instances.
 
+   --  Is_Constructor_Init_Aggregate
+   --    Present in N_Aggregate and N_Extension_Aggregate. Set on the
+   --    aggregate that spells the Initialize aspect of a constructor.
+
    --  Is_Controlling_Actual
    --    This flag is set on an expression that is a controlling argument in
    --    a dispatching call. It is off in all other cases. See Sem_Disp for
@@ -4057,6 +4061,7 @@ package Sinfo is
       --  Compile_Time_Known_Aggregate
       --  Expansion_Delayed
       --  Has_Self_Reference
+      --  Is_Constructor_Init_Aggregate
       --  Is_Homogeneous_Aggregate
       --  Is_Parenthesis_Aggregate
       --  plus fields for expression
@@ -4162,6 +4167,7 @@ package Sinfo is
       --  Null_Record_Present
       --  Expansion_Delayed
       --  Has_Self_Reference
+      --  Is_Constructor_Init_Aggregate
       --  plus fields for expression
 
       --------------------------

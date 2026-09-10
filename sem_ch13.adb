@@ -5049,6 +5049,14 @@ package body Sem_Ch13 is
                begin
                   Expander_Active := False;
 
+                  --  Exempt this aggregate from the temporary rule rejecting
+                  --  aggregates of by-constructor types. Marking the source
+                  --  aggregate rather than the copy is deliberate -- the
+                  --  copy inherits the flag, and it is the copy that has no
+                  --  context left to recognize it by.
+
+                  Set_Is_Constructor_Init_Aggregate (Expression (Aspect));
+
                   Dummy := Make_Expression_With_Actions (Loc,
                     Actions => Empty_List,
                     Expression => New_Copy_Tree (Expression (Aspect)));
