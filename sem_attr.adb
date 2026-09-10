@@ -4072,6 +4072,21 @@ package body Sem_Attr is
                   Error_Msg_Sloc := Sloc (Entity (E1));
                   Error_Msg_NE ("!& is not visible at #", N, Entity (Ref));
 
+               --  Legality checks about nested attributes are not yet
+               --  implemented; reject them here to avoid confusing errors
+               --  and crashes.
+
+               elsif Is_Attribute_Loop_Entry (Ref) then
+                  Error_Msg_N
+                    ("''Loop_Entry in prefix of attribute ''At " &
+                     "is not yet supported", Ref);
+
+               elsif Nkind (Ref) = N_Attribute_Reference
+                 and then Attribute_Name (Ref) = Name_At
+               then
+                  Error_Msg_N
+                    ("nested attribute ''At is not yet supported", Ref);
+
                --  Prefix shall not contain a 'Loop_Entry reference without an
                --  explicit loop name.
 
