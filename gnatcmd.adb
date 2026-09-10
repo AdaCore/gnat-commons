@@ -251,6 +251,11 @@ procedure GNATCmd is
    begin
       Output_Version;
       New_Line;
+      Put_Line
+        ("NOTE: This is a deprecated tool that is no longer supported.");
+      Put_Line
+        ("It will be removed in release 27. Please use gprbuild instead.");
+      New_Line;
       Put_Line ("To list Ada build switches use " & Ada_Help_Switch);
       New_Line;
       Put_Line ("List of available commands");
