@@ -77,6 +77,13 @@ GCC back end.  If there are no output operands, then this argument may
 either be omitted, or explicitly given as ``No_Output_Operands``.
 :ref:`Machine_Code_Insertions`
 
+Attribute At
+============
+.. index:: At
+
+For the syntax and semantics of this attribute, see the SPARK 2014 Reference
+Manual, section 4.1.4.1.
+
 Attribute Atomic_Always_Lock_Free
 =================================
 .. index:: Atomic_Always_Lock_Free
