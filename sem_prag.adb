@@ -19803,18 +19803,12 @@ package body Sem_Prag is
             Check_Arg_Count (0);
             Check_Valid_Configuration_Pragma;
 
-            --  At most one Flare pragma may apply to a given compilation
-            --  unit. A Flare pragma from a configuration pragma file acts as
-            --  a tool default and is overridden by a pragma given for the
-            --  unit itself, so only complain about a previous pragma from
-            --  the same source unit.
-
-            if Present (Flare_Version_Pragma)
-              and then In_Same_Source_Unit (Flare_Version_Pragma, N)
-            then
-               Duplication_Error (Prag => N, Prev => Flare_Version_Pragma);
-               raise Pragma_Exit;
-            end if;
+            --  Several of these pragmas may apply to a compilation unit, the
+            --  last one to apply deciding its mode, as the last of the Ada
+            --  version pragmas decides the version of Ada. A pragma from a
+            --  configuration pragma file applies before one placed on the
+            --  unit itself, so a unit overrides such a tool default simply
+            --  by carrying a pragma of its own.
 
             Set_Flare_Mode_From_Pragma (N, Prag_Id, Current_Sem_Unit);
 

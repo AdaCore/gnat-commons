@@ -852,9 +852,19 @@ package body Sem_Ch10 is
 
          function Flare_Error_Node return Node_Id is
          begin
+            --  The Flare state may come from a configuration pragma file or
+            --  from a switch rather than from a pragma on the unit, so it is
+            --  a pragma written in the source file of the unit that makes it
+            --  the offending construct. Note that comparing source files is
+            --  what tells these apart: a location in a configuration pragma
+            --  file belongs to no unit, and Get_Source_Unit answers Main_Unit
+            --  for it, so the unit being compiled would appear to carry a
+            --  pragma of its own whenever it is the main unit.
+
             if Present (Opt.Flare_Version_Pragma)
-              and then In_Same_Source_Unit
-                         (Opt.Flare_Version_Pragma, Unit_Node)
+              and then Get_Source_File_Index
+                         (Sloc (Opt.Flare_Version_Pragma)) =
+                       Get_Source_File_Index (Sloc (Unit_Node))
             then
                return Opt.Flare_Version_Pragma;
             else

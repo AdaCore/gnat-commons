@@ -5743,6 +5743,12 @@ switches below place every unit of a compilation in a mode instead, the way
 activation pragma overrides the switch for the units it applies to, as an
 ``Ada_2022`` pragma overrides :switch:`-gnat2022`.
 
+An activation pragma in a configuration pragma file is a default of the same
+kind as those switches: it applies to every unit compiled with that file, and
+a unit that carries an activation pragma of its own is in the mode that pragma
+asks for instead. Where several activation pragmas apply to a unit, the last
+one wins, as the last language switch does.
+
 .. index:: -gnat_flare  (gcc)
 .. index:: Flare
 .. index:: Pedantic Flare mode
