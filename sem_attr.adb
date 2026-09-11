@@ -4096,6 +4096,13 @@ package body Sem_Attr is
                   Error_Msg_N
                     ("''Loop_Entry in attribute ''At " &
                      "must have explicit loop name", Ref);
+
+               --  Target name (@) is not allowed in the prefix
+
+               elsif Nkind (Ref) = N_Target_Name then
+                  Error_Msg_N
+                    ("target name not allowed in prefix of attribute ''At",
+                     Ref);
                end if;
 
                return OK;
