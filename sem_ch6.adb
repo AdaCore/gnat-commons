@@ -5701,6 +5701,17 @@ package body Sem_Ch6 is
                   Set_Needs_Construction (Base_Type (Prefix_E));
                   Set_Is_Constructor (Designator);
 
+                  --  A limited type has no assignment and no copy, so it
+                  --  has no by-copy constructor either.
+
+                  if Is_Limited_Type (Prefix_E)
+                    and then Is_Copy_Constructor (Designator)
+                  then
+                     Error_Msg_NE
+                       ("limited type& has no by-copy constructor",
+                        Designator, Prefix_E);
+                  end if;
+
                   --  A predicate on a subtype of this type is rejected where
                   --  the predicate aspect is analyzed, but only if the type
                   --  needs construction by then. A subtype declared before

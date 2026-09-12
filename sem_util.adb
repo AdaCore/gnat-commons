@@ -7140,6 +7140,44 @@ package body Sem_Util is
       return Is_Class_Wide_Type (Typ) or else Needs_Finalization (Typ);
    end CW_Or_Needs_Finalization;
 
+   ------------------------------
+   -- Declared_In_Visible_Part --
+   ------------------------------
+
+   function Declared_In_Visible_Part
+     (Pkg_Id : Entity_Id;
+      E      : Entity_Id) return Boolean
+   is
+      First_Priv : Entity_Id;
+      Vis_Id     : Entity_Id;
+
+   begin
+      pragma Assert (Is_Package_Or_Generic_Package (Pkg_Id));
+
+      --  An entity declared in the body of Pkg_Id is chained after those of
+      --  its specification, and when Pkg_Id has no private part there is no
+      --  First_Private_Entity for the loop below to stop at. Such an entity
+      --  is not in the visible part whatever the chain looks like, so it is
+      --  rejected here rather than searched for.
+
+      if Declared_In_Package_Body (E) then
+         return False;
+      end if;
+
+      First_Priv := First_Private_Entity (Pkg_Id);
+      Vis_Id     := First_Entity (Pkg_Id);
+
+      while Present (Vis_Id) and then Vis_Id /= First_Priv loop
+         if Vis_Id = E then
+            return True;
+         end if;
+
+         Next_Entity (Vis_Id);
+      end loop;
+
+      return False;
+   end Declared_In_Visible_Part;
+
    ---------------------------------------
    -- Declares_Constructor_In_Same_View --
    ---------------------------------------

@@ -5754,9 +5754,7 @@ package body Sem_Ch13 is
 
                elsif Paren_Count (Expr) = 0 then
                   Error_Msg_N
-                    ("parentheses missing for constructor parameter " &
-                     "list ",
-                     N);
+                    ("parentheses missing for constructor parameter list", N);
 
                elsif Analyze_Parameter_Expressions then
                   Analyze (Expr);

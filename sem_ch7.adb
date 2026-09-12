@@ -1314,6 +1314,14 @@ package body Sem_Ch7 is
       --  verify that a non-abstract counterpart exists in the private part
       --  of the package, and emit an error for each that lacks one.
 
+      procedure Inspect_Hidden_Private_Constructors (Pkg_Id : Entity_Id);
+      --  Emit an error for each constructor declared in the private part of
+      --  package Id that the public view of its type conceals. Two ways:
+      --  the public view declares no constructor at all, so no constructor
+      --  may be added; or it does, so a client is promised the default
+      --  parameterless and by-copy constructors and neither may be
+      --  replaced here.
+
       procedure Inspect_Components_Needing_Construction (Pkg_Id : Entity_Id);
       --  For each record type declared in package Id that does not require
       --  a constructor, report an error on components that have a type that
@@ -1491,6 +1499,222 @@ package body Sem_Ch7 is
             Next_Entity (Vis_E);
          end loop;
       end Inspect_Abstract_Constructors_Completion;
+
+      -------------------------------------------
+      -- Inspect_Hidden_Private_Constructors --
+      -------------------------------------------
+
+      procedure Inspect_Hidden_Private_Constructors (Pkg_Id : Entity_Id) is
+         First_Priv : constant Entity_Id := First_Private_Entity (Pkg_Id);
+
+         procedure Check_Public_View_Constructors
+           (Typ               : Entity_Id;
+            Has_Constructor   : out Boolean;
+            Has_Parameterless : out Boolean);
+         --  Check what the public view of Typ promises a client: whether
+         --  a client can see that it is a type built by constructors, and
+         --  whether it provides a default parameterless constructor.
+
+         function Declared_In_Visible_Part
+           (E : Entity_Id) return Boolean;
+         --  True when E is an entity declared in the visible part of Pkg_Id
+
+         ------------------------------------
+         -- Check_Public_View_Constructors --
+         ------------------------------------
+
+         procedure Check_Public_View_Constructors
+           (Typ               : Entity_Id;
+            Has_Constructor   : out Boolean;
+            Has_Parameterless : out Boolean)
+         is
+            Curr_Typ  : Entity_Id := Typ;
+            Other_Typ : Entity_Id;
+            Scop      : Entity_Id;
+            Last_E    : Entity_Id;
+            Vis_E     : Entity_Id;
+
+         begin
+            Has_Constructor   := False;
+            Has_Parameterless := False;
+
+            loop
+               Scop := Scope (Curr_Typ);
+
+               --  A constructor is required to be declared in the same
+               --  scope as its type, which for a package means either part
+               --  of its specification or its body. How much of that scope
+               --  a client of Curr_Typ can see depends on where the scope
+               --  sits: a client of a package nested inside Scop sees all
+               --  of Scop, while a client of a package sees only its
+               --  visible part.
+
+               if Is_Package_Or_Generic_Package (Scop)
+                 and then not Scope_Within (Pkg_Id, Scop)
+               then
+                  Last_E := First_Private_Entity (Scop);
+               else
+                  Last_E := Empty;
+               end if;
+
+               --  Either view of Curr_Typ may be what a declaration's
+               --  formal names, since the two are exchanged once the full
+               --  type has been seen.
+
+               if Present (Full_View (Curr_Typ)) then
+                  Other_Typ := Full_View (Curr_Typ);
+               else
+                  Other_Typ := Incomplete_Or_Partial_View (Curr_Typ);
+               end if;
+
+               --  Check the entities a client of Curr_Typ can see
+
+               Vis_E := First_Entity (Scop);
+               while Present (Vis_E) and then Vis_E /= Last_E loop
+                  if Is_Constructor (Vis_E)
+                    and then Present (First_Formal (Vis_E))
+                    and then
+                      (Base_Type (Etype (First_Formal (Vis_E))) =
+                         Base_Type (Curr_Typ)
+                        or else
+                          (Present (Other_Typ)
+                            and then Base_Type (Etype (First_Formal (Vis_E)))
+                                       = Base_Type (Other_Typ)))
+                  then
+                     Has_Constructor := True;
+
+                     if Is_Parameterless_Constructor (Vis_E)
+                       and then not Is_Abstract_Subprogram (Vis_E)
+                     then
+                        Has_Parameterless := True;
+                     end if;
+                  end if;
+
+                  Next_Entity (Vis_E);
+               end loop;
+
+               --  The nearest ancestor that declares any constructor settles
+               --  both answers: an explicit constructor suppresses the
+               --  implicit parameterless one that would otherwise have been
+               --  inherited from further up.
+
+               exit when Has_Constructor;
+               exit when not Is_Derived_Type (Curr_Typ);
+
+               Curr_Typ := Etype (Curr_Typ);
+            end loop;
+         end Check_Public_View_Constructors;
+
+         -----------------------------
+         -- Declared_In_Visible_Part --
+         -----------------------------
+
+         function Declared_In_Visible_Part (E : Entity_Id) return Boolean is
+            Vis_E : Entity_Id := First_Entity (Pkg_Id);
+
+         begin
+            while Present (Vis_E) and then Vis_E /= First_Priv loop
+               if Vis_E = E then
+                  return True;
+               end if;
+
+               Next_Entity (Vis_E);
+            end loop;
+
+            return False;
+         end Declared_In_Visible_Part;
+
+         --  Local declarations
+
+         Has_Constructor   : Boolean;
+         Has_Parameterless : Boolean;
+         Priv_E            : Entity_Id;
+         Typ               : Entity_Id;
+         Vis_Typ           : Entity_Id;
+
+      --  Start of processing for Inspect_Hidden_Private_Constructors
+
+      begin
+         --  An instance was checked when its generic declaration
+         --  was analyzed.
+
+         if In_Instance then
+            return;
+         end if;
+
+         Priv_E := First_Priv;
+         while Present (Priv_E) loop
+            if Is_Constructor (Priv_E)
+              and then Comes_From_Source (Priv_E)
+              and then Present (First_Formal (Priv_E))
+            then
+               Typ := Etype (First_Formal (Priv_E));
+
+               --  The view a client sees is the partial view when the type
+               --  is private, and the type itself when it is declared in the
+               --  visible part.
+
+               Vis_Typ := Incomplete_Or_Partial_View (Typ);
+
+               if No (Vis_Typ)
+                 and then Declared_In_Visible_Part (Typ)
+               then
+                  Vis_Typ := Typ;
+               end if;
+
+               if Present (Vis_Typ) then
+
+                  Check_Public_View_Constructors
+                    (Vis_Typ, Has_Constructor, Has_Parameterless);
+
+                  --  Constructors are never primitives, so they never
+                  --  override an inherited operation and this attribute is
+                  --  normally Empty. It is when the only legal homograph a
+                  --  constructor may have is a declaration in the private
+                  --  part completing a constructor made abstract in the
+                  --  visible part.
+
+                  if Present (Overridden_Operation (Priv_E)) then
+                     null;
+
+                  elsif not Has_Constructor then
+                     Error_Msg_NE
+                       ("constructor cannot be declared in the private "
+                        & "part, since the public view of & has no "
+                        & "constructors",
+                        Priv_E, Typ);
+
+                  --  The public view is by-constructor, so a client may
+                  --  already rely on its default constructors. Declaring
+                  --  that same constructor in the private part would
+                  --  replace what the view promised, invisibly.
+
+                  else
+                     if not Is_Limited_Type (Vis_Typ)
+                       and then Is_Copy_Constructor (Priv_E)
+                     then
+                        Error_Msg_NE
+                          ("copy constructor cannot be declared in the "
+                           & "private part, since the public view of & "
+                           & "provides the default copy constructor",
+                           Priv_E, Typ);
+
+                     elsif Is_Parameterless_Constructor (Priv_E)
+                       and then Has_Parameterless
+                     then
+                        Error_Msg_NE
+                          ("parameterless constructor cannot be declared "
+                           & "in the private part, since the public view "
+                           & "of & provides the default constructor",
+                           Priv_E, Typ);
+                     end if;
+                  end if;
+               end if;
+            end if;
+
+            Next_Entity (Priv_E);
+         end loop;
+      end Inspect_Hidden_Private_Constructors;
 
       ---------------------------------------------
       -- Inspect_Components_Needing_Construction --
@@ -1985,6 +2209,7 @@ package body Sem_Ch7 is
 
       if Is_Enabled (Feature_Constructors) then
          Inspect_Abstract_Constructors_Completion (Id);
+         Inspect_Hidden_Private_Constructors (Id);
          Inspect_Components_Needing_Construction (Id);
       end if;
 

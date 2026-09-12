@@ -698,6 +698,11 @@ package Sem_Util is
    --  as Needs_Finalization except with pragma Restrictions (No_Finalization),
    --  in which case we know that class-wide objects do not need finalization.
 
+   function Declared_In_Visible_Part
+     (Pkg_Id : Entity_Id;
+      E      : Entity_Id) return Boolean;
+   --  True when entity E is declared in the visible part of package Pkg_Id
+
    function Declares_Constructor_In_Same_View
      (Typ : Entity_Id; Allow_Removed : Boolean := False) return Boolean;
    --  Return True if Typ has some user-defined constructor declared in the
