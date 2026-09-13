@@ -4147,6 +4147,12 @@ package body Sem_Attr is
             end if;
          end;
 
+         --  Resolve the prefix, like what we do for 'Loop_Entry. Specfically,
+         --  this is needed in GNATprove mode, where otherwise the prefix would
+         --  never be resolved.
+
+         Preanalyze_And_Resolve (P);
+
       -----------------------------
       -- Atomic_Always_Lock_Free --
       -----------------------------
