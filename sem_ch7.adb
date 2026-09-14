@@ -1515,10 +1515,6 @@ package body Sem_Ch7 is
          --  a client can see that it is a type built by constructors, and
          --  whether it provides a default parameterless constructor.
 
-         function Declared_In_Visible_Part
-           (E : Entity_Id) return Boolean;
-         --  True when E is an entity declared in the visible part of Pkg_Id
-
          ------------------------------------
          -- Check_Public_View_Constructors --
          ------------------------------------
@@ -1605,25 +1601,6 @@ package body Sem_Ch7 is
             end loop;
          end Check_Public_View_Constructors;
 
-         -----------------------------
-         -- Declared_In_Visible_Part --
-         -----------------------------
-
-         function Declared_In_Visible_Part (E : Entity_Id) return Boolean is
-            Vis_E : Entity_Id := First_Entity (Pkg_Id);
-
-         begin
-            while Present (Vis_E) and then Vis_E /= First_Priv loop
-               if Vis_E = E then
-                  return True;
-               end if;
-
-               Next_Entity (Vis_E);
-            end loop;
-
-            return False;
-         end Declared_In_Visible_Part;
-
          --  Local declarations
 
          Has_Constructor   : Boolean;
@@ -1657,7 +1634,7 @@ package body Sem_Ch7 is
                Vis_Typ := Incomplete_Or_Partial_View (Typ);
 
                if No (Vis_Typ)
-                 and then Declared_In_Visible_Part (Typ)
+                 and then Declared_In_Visible_Part (Pkg_Id, Typ)
                then
                   Vis_Typ := Typ;
                end if;
