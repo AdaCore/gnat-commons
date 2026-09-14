@@ -3962,6 +3962,8 @@ package body Sem_Attr is
             end loop;
          end;
 
+         --  Ensure that label has not been already referenced by GOTO
+
          declare
             Target_Label    : constant Entity_Id := Entity (E1);
             First_Reference : constant Node_Id :=

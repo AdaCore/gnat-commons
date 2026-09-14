@@ -59,6 +59,7 @@ with Sem_Res;        use Sem_Res;
 with Sem_Type;       use Sem_Type;
 with Sem_Util;       use Sem_Util;
 with Sem_Warn;       use Sem_Warn;
+with Sinput;         use Sinput;
 with Snames;         use Snames;
 with Stand;          use Stand;
 with Sinfo.Nodes;    use Sinfo.Nodes;
@@ -1932,13 +1933,23 @@ package body Sem_Ch5 is
          return;
       end if;
 
+      --  Ensure that label has not been already referenced by attribute At
+
       declare
          First_Reference : constant Node_Id :=
            Original_Node (Label_Reference (Label_Ent));
          --  We look at the Original_Node, because a GOTO WHEN statement might
          --  have been already expanded.
       begin
-         if No (First_Reference) then
+         --  Ignore GOTO coming from a rewritten RETURN statement inside
+         --  inlined subprogram call. It cannot be referenced by any 'At
+         --  attribute.
+
+         if Nkind (Original_Node (N)) = N_Simple_Return_Statement then
+            pragma Assert
+              (not Comes_From_Source (N)
+               and then Comes_From_Inlined_Body (Sloc (N)));
+         elsif No (First_Reference) then
             Set_Label_Reference (Label_Ent, N);
          elsif Nkind (First_Reference)
                 in N_Goto_Statement | N_Goto_When_Statement
