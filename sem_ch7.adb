@@ -1505,7 +1505,19 @@ package body Sem_Ch7 is
       -------------------------------------------
 
       procedure Inspect_Hidden_Private_Constructors (Pkg_Id : Entity_Id) is
-         First_Priv : constant Entity_Id := First_Private_Entity (Pkg_Id);
+         First_Priv          : constant Entity_Id :=
+                                 First_Private_Entity (Pkg_Id);
+         Is_Public_Child_Pkg : constant Boolean :=
+                                 Is_Child_Unit (Pkg_Id)
+                                   and then not
+                                 Private_Present
+                                   (Parent (Unit_Declaration_Node (Pkg_Id)));
+         --  Whether Pkg_Id is a public child unit. Used to decide how much
+         --  of its parent a client of Pkg_Id can see (see the boundary
+         --  computed in Check_Public_View_Constructors below). The test is
+         --  per unit rather than Is_Private_Descendant, which is inherited
+         --  from the parent and is therefore True for a public child of a
+         --  private package.
 
          procedure Check_Public_View_Constructors
            (Typ               : Entity_Id;
@@ -1544,9 +1556,15 @@ package body Sem_Ch7 is
                --  sits: a client of a package nested inside Scop sees all
                --  of Scop, while a client of a package sees only its
                --  visible part.
+               --
+               --  Child packages need the extra test because a public child
+               --  package is within the scope of its ancestors; however, an
+               --  arbitrary client of the child package must not see the
+               --  private entities of its parents.
 
                if Is_Package_Or_Generic_Package (Scop)
-                 and then not Scope_Within (Pkg_Id, Scop)
+                 and then (Is_Public_Child_Pkg
+                            or else not Scope_Within (Pkg_Id, Scop))
                then
                   Last_E := First_Private_Entity (Scop);
                else
@@ -2181,8 +2199,8 @@ package body Sem_Ch7 is
          Set_First_Private_Entity (Id, Next_Entity (L));
       end if;
 
-      --  An abstract constructor declared in the visible part requires a
-      --  matching concrete constructor in the private part.
+      --  Check the constructor rules that can only be verified once the
+      --  whole package specification has been analyzed.
 
       if Is_Enabled (Feature_Constructors) then
          Inspect_Abstract_Constructors_Completion (Id);

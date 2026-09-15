@@ -5648,19 +5648,14 @@ package body Sem_Ch6 is
                elsif Parent_Kind (N) = N_Abstract_Subprogram_Declaration
                  and then
                    (In_Private_Part (Current_Scope)
-                      or else
-                    Parent_Kind (Enclosing_Package_Or_Subprogram (Designator))
-                      /= N_Package_Specification)
+                      or else not Is_Package_Or_Generic_Package
+                                    (Enclosing_Package_Or_Subprogram
+                                       (Designator)))
                then
                   Error_Msg_N
                     ("abstract constructor must be defined in "
-                     & "the public part of a package", Designator);
-
-               elsif Parent_Kind (Enclosing_Package_Or_Subprogram (Designator))
-                 /= N_Package_Specification
-               then
-                  Error_Msg_N
-                    ("& is required to be a primitive operation", Designator);
+                     & "the visible part of a package or generic package",
+                     Designator);
 
                --  Constructors are not implemented for untagged types
 

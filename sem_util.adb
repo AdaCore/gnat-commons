@@ -5563,7 +5563,11 @@ package body Sem_Util is
    is
       B_Typ     : constant Entity_Id := Base_Type (Typ);
       Typ_Scope : constant Entity_Id := Scope (B_Typ);
-      Boundary  : constant Entity_Id := First_Private_Entity (Typ_Scope);
+      Boundary  : constant Entity_Id :=
+                    (if Is_Package_Or_Generic_Package (Typ_Scope)
+                       or else Is_Concurrent_Type (Typ_Scope)
+                     then First_Private_Entity (Typ_Scope)
+                     else Empty);
       Cursor    : Entity_Id;
 
       function Is_Available_Constructor (E : Entity_Id) return Boolean is
