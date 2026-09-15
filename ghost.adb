@@ -827,8 +827,8 @@ package body Ghost is
          Applic_Policy    : Ghost_Mode_Type := Ghost_Config.Ghost_Mode;
          Asp_Entity       : Entity_Id := Empty;
          Asp_Entity_Level : Entity_Id := Empty;
-         Subp             : Entity_Id;
-         Subp_Level       : Entity_Id;
+         Subp             : Entity_Id := Empty;
+         Subp_Level       : Entity_Id := Empty;
 
       --  Start of processing for Check_Ghost_Policy
 
