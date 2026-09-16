@@ -33084,6 +33084,7 @@ package body Sem_Util is
                         | Pragma_Post
                         | Pragma_Postcondition
                         | Pragma_Post_Class
+                        | Pragma_Program_Exit
                         | Pragma_Refined_Post
                         | Pragma_Test_Case);
 
