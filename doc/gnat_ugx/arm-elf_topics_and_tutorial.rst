@@ -184,7 +184,7 @@ to perform this modification.
   and the install bin directory is on the PATH environment variable. To
   complete the setup of the developer tools, the drivers and tools needed
   to interact with the debug probe included in the Discovery Kits need to
-  be install as described in the following sections.
+  be installed as described in the following sections.
 
 .. only:: GPL
 
@@ -238,7 +238,7 @@ and has the following layout:
          \--> st-stm32f4-rcc.ads
 
 If you have installed GNAT in a shared location you may first need to copy
-the example to a directory that you have write access to (e.g. in you home
+the example to a directory that you have write access to (e.g. in your home
 directory).
 
 The example has a typical project layout, capturing the sources for the project
@@ -348,7 +348,7 @@ board or via the ``Debugger Console`` with the command:
 
   monitor reset
 
-The debugging session can be exited via the :file:`Debug/Terminate` menu or
+The debugging session can be exited via the :file:`Debug/Terminate` menu or by
 issuing the :file:`quit` command in the ``Debugger Console``.
 
 .. _Debugging_Walkthrough:
@@ -448,16 +448,16 @@ be ``double``.
 
 You can step through the statements of the program by pressing the step or next
 statement buttons on the GNAT Studio toolbar or by entering the :file:`s` :file:`n`
-commands into ``Debugger Console``. ``Step`` (s) cause the debugger to stop at a
+commands into ``Debugger Console``. ``Step`` (s) will cause the debugger to stop at a
 new line of source code, while ``Next`` (n) will cause the debugger to step
 over subprogram calls. Try using these commands now and notice how the editor
 highlights the current position of the program.
 
-We will now change how long one of the LEDs on the board stay on for.
+We will now change how long one of the LEDs on the board stays on for.
 First delete the breakpoints we created by selecting the breakpoints in the
 ``Breakpoints`` view and pressing the minus button on the view's toolbar. Next,
 open :file:`lights.ads` and go to line 45. This task object declaration creates
-a task that flashes the user LED ``PG13``. Change the ``On_Time`` discriminate
+a task that flashes the user LED ``PG13``. Change the ``On_Time`` discriminant
 of the task to 75. Build the application again using the build button on the
 toolbar. Once the program has been built, we now need to load the updated
 program onto the microcontroller. Go back to the ``Debugger Console`` view
@@ -467,7 +467,7 @@ and enter at the GDB prompt:
 
   load
 
-If the program has been successfully downloaded the console will print
+If the program has been successfully downloaded the console will print:
 
 ::
 
@@ -488,7 +488,7 @@ following:
   monitor reset
   c
 
-Notice now that LED PG13 stay on for longer. To conclude the walkthrough, exit
+Notice now that LED PG13 stays on for longer. To conclude the walkthrough, exit
 GNAT Studio's debugging session by either typing :file:`quit` in the ``Debugger Console``
 or by using the :file:`Debug/Terminate` menu item.
 
@@ -631,7 +631,7 @@ Using ``st-util`` involves manually invoking it on the command line, without
 parameters, in a command shell. You must invoke it *before* GDB connects to the
 board, *each time* a connection is to be made. This includes the case in which
 a previous invocation and connection has terminated, because terminating the
-debugger session disconnects the gdb-server that 'st-util' provides.
+debugger session disconnects the gdb-server that ``st-util`` provides.
 
 Note that if you just want to download your application to the board and let it
 run immediately, without debugging it, you can do so with another utility named
@@ -752,9 +752,9 @@ Here are some recommendations when you encounter unexpected behavior:
   ST Micro web page above by selecting the 'STSW-LINK004' part number.
   Selecting 'STSW-LINK004' will present a file named :file:`stsw-link004.zip`
   for download. Unzip and install it.  Put the binaries on the host system
-  path.  Then, before calling *st-util*, each time after first
+  path.  Then, before calling ``st-util``, each time after first
   applying power to the board, invoke the following on the command line:
-  *st-link_cli -c*
+  ``st-link_cli -c``
 
   If the firmware is the problem this can allow the board and :file:`st-util`
   to work together properly.

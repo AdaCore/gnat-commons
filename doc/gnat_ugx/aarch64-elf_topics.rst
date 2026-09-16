@@ -24,7 +24,7 @@ Run-time support is provided for the following processor families:
 For these processor families, pre-built run-time libraries are provided that
 represent subsets of the Ada language appropriate for the intended application
 domain and capabilities of the processors. Due to the range of individual
-processors within these families and the different configurations options
+processors within these families and the different configuration options
 available for a particular processor, these pre-built libraries target a
 specific processor or developer board.
 
@@ -36,7 +36,7 @@ Platform. The following pre-built run-time libraries are available:
 * light-tasking-zynqmp
 * embedded-zynqmp
 
-These runtime supports the running on the quad cortex-A53 SMP APU block of the
+These runtimes support running on the quad cortex-A53 SMP APU block of the
 UltraScale+ MPSoC:
 
 * boot from Exception Level 3-1: the boot process is configuring the various
@@ -44,8 +44,8 @@ UltraScale+ MPSoC:
 * MMU: the mmu configuration is expecting 2GB of DDRAM and configures the
   memory access in 32-bit mode.
 * SMP: the four cores are supported by the runtime in SMP mode.
-* Interrupts: 16 level of interrupt priority are supported, and thus nested
-  interruptions are supported as well. Finally, the use of the FPU is always
+* Interrupts: 16 levels of interrupt priority are supported, and thus nested
+  interrupts are supported as well. Finally, the use of the FPU is always
   supported, in tasks and in interrupt handlers.
 
 Getting Started with the UltraZed and GNAT
@@ -240,11 +240,11 @@ in an unexpected data exception during initialization.
 
 If a custom linker script is used these pages need to be added. Otherwise the
 MMU will place these pages inside the stack and BSS sections causing an
-exception when initializing the memory.
+exception when initializing memory.
 
 Note: as a Helix Virtualization Platform bare metal guest the application
 cannot access addresses lower than 0x100000 and the DDR region needs to be
-adapted to guest configuration on the hypervisor.
+adapted to a guest configuration on the hypervisor.
 
 Boot
 ====
@@ -310,7 +310,7 @@ enable the HDBG flag without changing your Ada application. Modifying
 :file:`psu_unit.tcl` also ensures your application does not ship with
 the HDBG enabled.
 
-To enable the HDBG flag, find the following line in :file:`psu_unit.tcl``:
+To enable the HDBG flag, find the following line in :file:`psu_unit.tcl`:
 
 ::
 
