@@ -13334,19 +13334,29 @@ package body Sem_Ch12 is
       then
          --  Generate body for function, for use in the instance
 
-         declare
-            Stmt : constant Node_Id :=
-              Make_Simple_Return_Statement (Loc,
-                Relocate_Node (Expression (Formal)));
-         begin
+         --  In GNATprove mode create body as an expression function, so that
+         --  proof can pick the expression as an implicit postcondition.
+
+         if GNATprove_Mode then
             Decl_Node :=
-              Make_Subprogram_Body (Loc,
-                Specification              => New_Spec,
-                Declarations               => New_List,
-                Handled_Statement_Sequence =>
-                  Make_Handled_Sequence_Of_Statements (Loc,
-                    Statements => New_List (Stmt)));
-         end;
+              Make_Expression_Function (Loc,
+                Specification => New_Spec,
+                Expression    => Relocate_Node (Expression (Formal)));
+         else
+            declare
+               Stmt : constant Node_Id :=
+                 Make_Simple_Return_Statement (Loc,
+                   Relocate_Node (Expression (Formal)));
+            begin
+               Decl_Node :=
+                 Make_Subprogram_Body (Loc,
+                   Specification              => New_Spec,
+                   Declarations               => New_List,
+                   Handled_Statement_Sequence =>
+                     Make_Handled_Sequence_Of_Statements (Loc,
+                       Statements => New_List (Stmt)));
+            end;
+         end if;
 
          --  RM 12.6 (16.2/2): Like a null procedure default, the function
          --  has convention Intrinsic.
