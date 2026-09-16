@@ -13335,12 +13335,10 @@ package body Sem_Ch12 is
          --  Generate body for function, for use in the instance
 
          declare
-            Expr : constant Node_Id := New_Copy (Expression (Formal));
-            Stmt : constant Node_Id := Make_Simple_Return_Statement (Loc);
+            Stmt : constant Node_Id :=
+              Make_Simple_Return_Statement (Loc,
+                Relocate_Node (Expression (Formal)));
          begin
-            Set_Sloc (Expr, Loc);
-            Set_Expression (Stmt, Expr);
-
             Decl_Node :=
               Make_Subprogram_Body (Loc,
                 Specification              => New_Spec,
