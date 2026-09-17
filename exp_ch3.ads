@@ -196,15 +196,20 @@ package Exp_Ch3 is
    --  variable positions of Target are initialized.
 
    type Initialization_Mode is
-     (Full_Init, Full_Init_Except_Tag, Early_Init_Only, Late_Init_Only);
+     (Full_Init,
+      Full_Init_Except_Tag,
+      Early_Init_Only,
+      Late_Init_Only,
+      Discriminant_Init_Only);
    --  The initialization routine for a tagged type is passed in a
    --  formal parameter of this type, indicating what initialization
    --  is to be performed. This parameter defaults to Full_Init in all
    --  cases except when the init proc of a type extension (let's call
    --  that type T2) calls the init proc of its parent (let's call that
-   --  type T1). In that case, one of the other 3 values will
-   --  be passed in. In all three of those cases, the Tag component has
-   --  already been initialized before the call and is therefore not to be
+   --  type T1). In that case, one of the other values will be passed in.
+
+   --  In all 4 of those cases, the Tag component has already been
+   --  initialized before the call and is therefore not to be
    --  modified. T2's init proc will either call T1's init proc
    --  once (with Full_Init_Except_Tag as the parameter value) or twice
    --  (first with Early_Init_Only, then later with Late_Init_Only),
@@ -214,9 +219,13 @@ package Exp_Ch3 is
    --  then performs that deferred initialization. Full_Init_Except_Tag is
    --  also used for ancestor initialization in an in-place aggregate
    --  assignment, where the existing object's tags must be preserved.
+
+   --  T2's init proc can also call T1's init proc with the special value
+   --  Discriminant_Init_Only so that only discriminants are initialized.
+
    --  Strictly speaking, the formal parameter subtype is actually Natural
-   --  but calls will only pass in values corresponding to literals
-   --  of this enumeration type.
+   --  but calls will only pass in values corresponding to literals of this
+   --  enumeration type.
 
    function Make_Mode_Literal
      (Loc : Source_Ptr; Mode : Initialization_Mode) return Node_Id

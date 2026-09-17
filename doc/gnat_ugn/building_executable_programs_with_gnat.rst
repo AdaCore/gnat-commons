@@ -1387,6 +1387,19 @@ Alphabetical List of All Switches
   per-subprogram basis. See :ref:`Static_Stack_Usage_Analysis` for details.
 
 
+.. index:: -fzero-init-padding-bits=all
+
+:switch:`-fzero-init-padding-bits=all`
+  Makes the compiler generate code that zeroes the padding bits potentially
+  present in record types when an object is initialized with an aggregate,
+  or defaut-initialized when components of the record types are declared with
+  a default value. This is done for record aggregates, extension aggregates,
+  and array aggregates whose ultimate component is a record type, but neither
+  for delta nor for container aggregates. In addition, this ensures that the
+  padding bits are not unzeroed when an object is assigned such an aggregate
+  after its initialization.
+
+
 .. index:: -g  (gcc)
 
 :switch:`-g`

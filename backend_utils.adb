@@ -80,6 +80,13 @@ package body Backend_Utils is
       then
          Opt.SARIF_Output := True;
 
+      --  Back end switch -fdump-scos, which exists primarily for C,
+      --  is also accepted for Ada as a synonym of -gnateS.
+
+      elsif Switch_Chars (First .. Last) = "fdump-scos" then
+         Opt.Generate_SCO := True;
+         Opt.Generate_SCO_Instance_Table := True;
+
       --  Back-end switch -fno-inline also sets the front end flags to entirely
       --  inhibit all inlining. So we store it and set the appropriate
       --  flags.
@@ -95,6 +102,12 @@ package body Backend_Utils is
 
       elsif Switch_Chars (First .. Last) = "fpreserve-control-flow" then
          Opt.Suppress_Control_Flow_Optimizations := True;
+
+      --  Back end switch -fzero-init-padding-bits=all also sets the front end
+      --  flag that activates zero-initialization of padding bits.
+
+      elsif Switch_Chars (First .. Last) = "fzero-init-padding-bits=all" then
+         Opt.Zero_Init_Padding_Bits := True;
 
       elsif Switch_Chars (First .. Last) = "S" then
          Generate_Asm := True;

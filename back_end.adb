@@ -268,23 +268,12 @@ package body Back_End is
          --  Store any other GCC switches. Also do special processing for some
          --  specific switches that the Ada front-end knows about.
 
-         else
+         elsif not Scan_Common_Back_End_Switch (Switch_Chars) then
 
-            if not Scan_Common_Back_End_Switch (Switch_Chars) then
+            --  Store compilation switch, as Scan_Common_Back_End_Switch
+            --  only stores switches it recognizes.
 
-               --  Store compilation switch, as Scan_Common_Back_End_Switch
-               --  only stores switches it recognizes.
-
-               Store_Compilation_Switch (Switch_Chars);
-
-               --  Back end switch -fdump-scos, which exists primarily for C,
-               --  is also accepted for Ada as a synonym of -gnateS.
-
-               if Switch_Chars (First .. Last) = "fdump-scos" then
-                  Opt.Generate_SCO := True;
-                  Opt.Generate_SCO_Instance_Table := True;
-               end if;
-            end if;
+            Store_Compilation_Switch (Switch_Chars);
          end if;
       end Scan_Back_End_Switches;
 

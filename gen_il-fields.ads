@@ -814,6 +814,7 @@ package Gen_IL.Fields is
       Is_Underlying_Record_View,
       Is_Unsigned_Type,
       Is_Uplevel_Referenced_Entity,
+      Is_User_Init_Proc,
       Is_Valued_Procedure,
       Is_Visible_Formal,
       Is_Visible_Lib_Unit,

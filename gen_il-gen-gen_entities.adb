@@ -1090,6 +1090,7 @@ begin -- Gen_IL.Gen.Gen_Entities
         Sm (Is_Predicate_Function, Flag),
         Sm (Is_Primitive_Wrapper, Flag),
         Sm (Is_Private_Primitive, Flag),
+        Sm (Is_User_Init_Proc, Flag),
         Sm (Is_Valued_Procedure, Flag),
         Sm (Next_Inlined_Subprogram, Node_Id),
         Sm (Original_Protected_Subprogram, Node_Id),

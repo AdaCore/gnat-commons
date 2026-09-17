@@ -1939,6 +1939,11 @@ package Opt is
    --  Do no formatting (no title, no leading spaces, no empty lines) in
    --  auxiliary outputs (-e, -K, -l, -R).
 
+   Zero_Init_Padding_Bits : Boolean := False;
+   --  GNAT
+   --  Set True to activate zero-initialization of padding bits in record
+   --  aggregates and nonnull initialization procedures of record types.
+
    function Init_Or_Norm_Scalars return Boolean
    is (Initialize_Scalars or Normalize_Scalars);
    --  A convenience shortcut for a common expression
