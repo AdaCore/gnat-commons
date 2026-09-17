@@ -122,14 +122,17 @@ package body Exp_Aggr is
    --  of a statically allocated dispatch table.
 
    function Late_Expansion
-     (N      : Node_Id;
-      Typ    : Entity_Id;
-      Target : Node_Id) return List_Id;
+     (N        : Node_Id;
+      Typ      : Entity_Id;
+      Target   : Node_Id;
+      Top_Init : Boolean := False) return List_Id;
    --  This routine implements top-down expansion of nested aggregates. In
    --  doing so, it avoids the generation of temporaries at each level. N is
    --  a nested record or array aggregate with the Expansion_Delayed flag.
    --  Typ is the expected type of the aggregate. Target is a (duplicatable)
    --  expression that will hold the result of the aggregate expansion.
+   --  Top_Init is True if N is used to initialize the whole enclosing object
+   --  referenced by Target.
 
    function Make_OK_Assignment_Statement
      (Sloc       : Source_Ptr;
@@ -177,14 +180,16 @@ package body Exp_Aggr is
    ------------------------------------------------------
 
    function Build_Record_Aggr_Code
-     (N   : Node_Id;
-      Typ : Entity_Id;
-      Lhs : Node_Id) return List_Id;
+     (N        : Node_Id;
+      Typ      : Entity_Id;
+      Lhs      : Node_Id;
+      Top_Init : Boolean := False) return List_Id;
    --  N is an N_Aggregate or an N_Extension_Aggregate. Typ is the type of the
    --  aggregate. Lhs is an expression containing the location on which the
-   --  component by component assignments will take place. Returns the list of
-   --  assignments plus all other adjustments needed for tagged and controlled
-   --  types.
+   --  component by component assignments will take place. Top_Init is True if
+   --  N is used to initialize the whole enclosing object referenced by Lhs.
+   --  Returns the list of assignments plus all other adjustments needed for
+   --  tagged and controlled types.
 
    procedure Convert_To_Assignments (N : Node_Id; Typ : Entity_Id);
    --  Transform a record aggregate into a sequence of assignments performed
@@ -260,11 +265,12 @@ package body Exp_Aggr is
    --  by the backend. If this is the case, True is returned.
 
    function Build_Array_Aggr_Code
-     (N       : Node_Id;
-      Ctype   : Entity_Id;
-      Index   : Node_Id;
-      Into    : Node_Id;
-      Indexes : List_Id := No_List) return List_Id;
+     (N        : Node_Id;
+      Ctype    : Entity_Id;
+      Index    : Node_Id;
+      Into     : Node_Id;
+      Top_Init : Boolean := False;
+      Indexes  : List_Id := No_List) return List_Id;
    --  This recursive routine returns a list of statements containing the
    --  loops and assignments that are needed for the expansion of the array
    --  aggregate N.
@@ -279,6 +285,9 @@ package body Exp_Aggr is
    --    Into is the target expression into which we are copying the aggregate.
    --    Note that this node may not have been analyzed yet, and so the Etype
    --    field may not be set.
+   --
+   --    Top_Init is True if N is used to initialize the whole enclosing object
+   --    referenced by Into.
    --
    --    Indexes is the current list of expressions used to index the object we
    --    are writing into.
@@ -994,11 +1003,12 @@ package body Exp_Aggr is
    --             end loop;
 
    function Build_Array_Aggr_Code
-     (N       : Node_Id;
-      Ctype   : Entity_Id;
-      Index   : Node_Id;
-      Into    : Node_Id;
-      Indexes : List_Id := No_List) return List_Id
+     (N        : Node_Id;
+      Ctype    : Entity_Id;
+      Index    : Node_Id;
+      Into     : Node_Id;
+      Top_Init : Boolean := False;
+      Indexes  : List_Id := No_List) return List_Id
    is
       Loc          : constant Source_Ptr := Sloc (N);
       Typ          : constant Entity_Id  := Etype (N);
@@ -1072,12 +1082,18 @@ package body Exp_Aggr is
       function Local_Compile_Time_Known_Value (E : Node_Id) return Boolean;
       function Local_Expr_Value               (E : Node_Id) return Uint;
       --  These two Local routines are used to replace the corresponding ones
-      --  in sem_eval because while processing the bounds of an aggregate with
+      --  in Sem_Eval because while processing the bounds of an aggregate with
       --  discrete choices whose index type is an enumeration, we build static
       --  expressions not recognized by Compile_Time_Known_Value as such since
       --  they have not yet been analyzed and resolved. All the expressions in
       --  question are things like Index_Base_Name'Val (Const) which we can
       --  easily recognize as being constant.
+
+      function Ultimate_Component_Type (Typ : Entity_Id) return Entity_Id is
+        (if Is_Array_Type (Typ)
+         then Ultimate_Component_Type (Component_Type (Typ))
+         else Typ);
+      --  Return the ultimate component type of Typ if it is an array type
 
       ---------
       -- Add --
@@ -1309,11 +1325,11 @@ package body Exp_Aggr is
             return
               Add_Loop_Actions (
                 Build_Array_Aggr_Code
-                  (N           => Expr,
-                   Ctype       => Ctype,
-                   Index       => Next_Index (Index),
-                   Into        => Into,
-                   Indexes     => New_Indexes));
+                  (N       => Expr,
+                   Ctype   => Ctype,
+                   Index   => Next_Index (Index),
+                   Into    => Into,
+                   Indexes => New_Indexes));
          end if;
 
          --  If we get here then we are at a bottom-level (sub-)aggregate
@@ -1847,7 +1863,7 @@ package body Exp_Aggr is
       --  If the assignment can be done directly by the back end, then expand
       --  into an assignment statement.
 
-      if Present (Etype (N))
+      if Present (Typ)
         and then Aggr_Assignment_OK_For_Backend (N, Into)
       then
          declare
@@ -1932,6 +1948,15 @@ package body Exp_Aggr is
                 Name       => New_Copy_Tree (Into),
                 Expression => Unchecked_Convert_To (Typ, Zero)));
          end;
+
+      --  Similarly, if we have an array of records and are at top level, then
+      --  clear the storage to ensure that padding bits are properly cleared.
+
+      elsif Opt.Zero_Init_Padding_Bits
+        and then Top_Init
+        and then Is_Record_Type (Ultimate_Component_Type (Typ))
+      then
+         Append_To (New_Code, Clear_Storage (Loc, Typ, New_Copy_Tree (Into)));
       end if;
 
       --  If the component type contains tasks, we need to build a Master
@@ -2113,9 +2138,10 @@ package body Exp_Aggr is
    ----------------------------
 
    function Build_Record_Aggr_Code
-     (N   : Node_Id;
-      Typ : Entity_Id;
-      Lhs : Node_Id) return List_Id
+     (N        : Node_Id;
+      Typ      : Entity_Id;
+      Lhs      : Node_Id;
+      Top_Init : Boolean := False) return List_Id
    is
       Loc     : constant Source_Ptr := Sloc (N);
       L       : constant List_Id    := New_List;
@@ -2741,6 +2767,13 @@ package body Exp_Aggr is
          Target := Lhs;
       end if;
 
+      --  First, if we are at top level, then clear the storage to ensure that
+      --  padding bits are properly cleared.
+
+      if Opt.Zero_Init_Padding_Bits and then Top_Init then
+         Append_To (L, Clear_Storage (Loc, Typ, New_Copy_Tree (Target)));
+      end if;
+
       --  Deal with the ancestor part of extension aggregates or with the
       --  discriminants of the root type.
 
@@ -3273,7 +3306,7 @@ package body Exp_Aggr is
 
                      Append_List_To (L,
                        Late_Expansion (Expr_Q, Comp_Type,
-                         New_Occurrence_Of (TmpE, Loc)));
+                         New_Occurrence_Of (TmpE, Loc), Top_Init => True));
 
                      --  Slide
 
@@ -3489,21 +3522,14 @@ package body Exp_Aggr is
         Unchecked_Convert_To (Typ,
           Make_Explicit_Dereference (Loc, New_Occurrence_Of (Temp, Loc)));
 
+      Stmts : constant List_Id :=
+        Late_Expansion (Aggr, Typ, Occ, Top_Init => True);
+
    begin
-      if Has_Default_Init_Comps (Aggr) then
-         declare
-            Stmts : constant List_Id := Late_Expansion (Aggr, Typ, Occ);
-
-         begin
-            if Has_Task (Typ) then
-               Insert_Action (N, Build_Task_Allocate_Block (Aggr, Stmts));
-            else
-               Insert_Actions (N, Stmts);
-            end if;
-         end;
-
+      if Has_Task (Typ) then
+         Insert_Action (N, Build_Task_Allocate_Block (Aggr, Stmts));
       else
-         Insert_Actions (N, Late_Expansion (Aggr, Typ, Occ));
+         Insert_Actions (N, Stmts);
       end if;
    end Convert_Aggr_In_Allocator;
 
@@ -3639,7 +3665,7 @@ package body Exp_Aggr is
 
       Occ := New_Occurrence_Of (Obj, Loc);
       Set_Assignment_OK (Occ);
-      Stmts := Late_Expansion (Aggr, Typ, Occ);
+      Stmts := Late_Expansion (Aggr, Typ, Occ, Top_Init => True);
 
       Insert_Actions_After (N, Stmts);
 
@@ -4165,7 +4191,8 @@ package body Exp_Aggr is
          Insert_Action (N, Instr);
 
          Target_Expr := New_Occurrence_Of (Temp, Loc);
-         Aggr_Code   := Build_Record_Aggr_Code (N, Full_Typ, Target_Expr);
+         Aggr_Code :=
+           Build_Record_Aggr_Code (N, Full_Typ, Target_Expr, Top_Init => True);
 
          --  Save the last assignment statement associated with the aggregate
          --  when building a controlled object. This reference is utilized by
@@ -6280,10 +6307,11 @@ package body Exp_Aggr is
 
          Aggr_Code :=
            Build_Array_Aggr_Code
-             (N     => N,
-              Ctype => Ctyp,
-              Index => First_Index (Typ),
-              Into  => Target);
+             (N        => N,
+              Ctype    => Ctyp,
+              Index    => First_Index (Typ),
+              Into     => Target,
+              Top_Init => not Maybe_In_Place_OK);
 
          --  Save the last assignment statement associated with the aggregate
          --  when building a controlled object. This reference is utilized by
@@ -8891,9 +8919,10 @@ package body Exp_Aggr is
    --------------------
 
    function Late_Expansion
-     (N      : Node_Id;
-      Typ    : Entity_Id;
-      Target : Node_Id) return List_Id
+     (N        : Node_Id;
+      Typ      : Entity_Id;
+      Target   : Node_Id;
+      Top_Init : Boolean   := False) return List_Id
    is
       Aggr_Code : List_Id;
 
@@ -8901,13 +8930,19 @@ package body Exp_Aggr is
       if Is_Array_Type (Typ) then
          Aggr_Code :=
            Build_Array_Aggr_Code
-             (N     => N,
-              Ctype => Component_Type (Typ),
-              Index => First_Index (Typ),
-              Into  => Target);
+             (N        => N,
+              Ctype    => Component_Type (Typ),
+              Index    => First_Index (Typ),
+              Into     => Target,
+              Top_Init => Top_Init);
 
       else
-         Aggr_Code := Build_Record_Aggr_Code (N, Typ, Target);
+         Aggr_Code :=
+           Build_Record_Aggr_Code
+             (N        => N,
+              Typ      => Typ,
+              Lhs      => Target,
+              Top_Init => Top_Init);
       end if;
 
       --  Save the last assignment statement associated with the aggregate

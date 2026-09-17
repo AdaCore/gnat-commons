@@ -3168,13 +3168,19 @@ package Einfo is
 --       tests for static subtypes greatly simplified.
 
 --    Is_Null_Init_Proc
---       Defined in procedure entities. Set for generated init proc procedures
---       (used to initialize composite types), if the code for the procedure
---       is null (i.e. is a return and nothing else). Such null initialization
+--       Defined in procedure entities. Set for Init_Proc procedures created
+--       to initialize composite types, if the code for the procedure does
+--       nothing (i.e. is a return and nothing else). Such null initialization
 --       procedures are generated in case some client is compiled using the
 --       Initialize_Scalars pragma, generating a call to this null procedure,
 --       but there is no need to call such procedures within a compilation
 --       unit, and this flag is used to suppress such calls.
+
+--    Is_User_Init_Proc
+--       Defined in procedure entities. Set for Init_Proc procedures created
+--       to initialize array and record types, if the code for the procedure
+--       initializes user-declared components, as opposed to discriminants or
+--       synthesized components like tags.
 
 --    Is_Null_State (synthesized)
 --       Applies to all entities, true for an abstract state declared with
@@ -6110,6 +6116,7 @@ package Einfo is
    --    Is_Private_Descendant
    --    Is_Private_Primitive                 (non-generic case only)
    --    Is_Pure
+   --    Is_User_Init_Proc
    --    Is_Wrapper
    --    Is_Valued_Procedure
    --    Is_Visible_Lib_Unit

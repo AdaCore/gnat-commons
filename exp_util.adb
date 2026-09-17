@@ -5243,6 +5243,66 @@ package body Exp_Util is
       end;
    end Check_Float_Op_Overflow;
 
+   -------------------
+   -- Clear_Storage --
+   -------------------
+
+   function Clear_Storage
+     (Loc    : Source_Ptr;
+      Typ    : Entity_Id;
+      Target : Node_Id) return Node_Id
+   is
+      Stmts : constant List_Id   := New_List;
+      Subt  : constant Entity_Id := Make_Temporary (Loc, 'S');
+
+      New_Target : Node_Id;
+
+   begin
+      --  We use Typ'Object_Size to compute the size of the storage to be
+      --  cleared, so we must be sure that Target has this size.
+
+      pragma Assert (Nkind (Target) not in N_Indexed_Component
+                                         | N_Selected_Component
+                                         | N_Slice);
+
+      Append_To (Stmts,
+        Make_Subtype_Declaration (Loc,
+          Defining_Identifier => Subt,
+          Subtype_Indication  =>
+            Make_Subtype_Indication (Loc,
+              Subtype_Mark =>
+                New_Occurrence_Of (RTE (RE_Storage_Array), Loc),
+              Constraint   =>
+                Make_Index_Or_Discriminant_Constraint (Loc,
+                  Constraints  => New_List (Make_Range (Loc,
+                    Low_Bound  => Make_Integer_Literal (Loc, 1),
+                    High_Bound =>
+                      Make_Op_Divide (Loc,
+                        Left_Opnd  =>
+                          Convert_To (RTE (RE_Storage_Offset),
+                            Make_Attribute_Reference (Loc,
+                              Prefix         => New_Occurrence_Of (Typ, Loc),
+                              Attribute_Name => Name_Object_Size)),
+                        Right_Opnd =>
+                          Make_Integer_Literal (Loc,
+                            System_Storage_Unit))))))));
+
+      New_Target := Unchecked_Convert_To (Subt, Target);
+      Set_Assignment_OK (New_Target);
+
+      Append_To (Stmts,
+        Make_Assignment_Statement (Loc,
+          Name       => New_Target,
+          Expression =>
+            Make_Aggregate (Loc,
+              Component_Associations => New_List (
+                Make_Component_Association (Loc,
+                  Choices    => New_List (Make_Others_Choice (Loc)),
+                  Expression => Make_Integer_Literal (Loc, 0))))));
+
+      return Make_Suppress_Block (Loc, Name_All_Checks, Stmts);
+   end Clear_Storage;
+
    ----------------------------------
    -- Component_May_Be_Bit_Aligned --
    ----------------------------------

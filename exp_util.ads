@@ -446,6 +446,14 @@ package Exp_Util is
    --  since for floating-point, abs, unary "-", and unary "+" can never
    --  case overflow.
 
+   function Clear_Storage
+     (Loc    : Source_Ptr;
+      Typ    : Entity_Id;
+      Target : Node_Id) return Node_Id;
+   --  Return a block statement that clears the storage allocated for an object
+   --  of Typ. Target is an expression that denotes the object to be cleared,
+   --  and this object may not be a direct component reference.
+
    function Component_May_Be_Bit_Aligned
      (Comp      : Entity_Id;
       For_Slice : Boolean := False) return Boolean;

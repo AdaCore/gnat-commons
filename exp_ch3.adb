@@ -226,12 +226,15 @@ package body Exp_Ch3 is
       function Late_Init_Condition
         (Loc : Source_Ptr;
          Init_Control_Formal : Entity_Id) return Node_Id;
-      --  These three functions each return a Boolean expression that
-      --  can be used to determine whether a given call to the initialization
-      --  expression for a tagged type should initialize (respectively)
-      --  the Tag component, the non-Tag components that do not require late
-      --  initialization, and the components that do require late
-      --  initialization.
+      function Discriminant_Init_Condition
+        (Loc : Source_Ptr;
+         Init_Control_Formal : Entity_Id) return Node_Id;
+      --  These functions build a Boolean expression that can be used to
+      --  determine whether a call to the initialization procedure for
+      --  a tagged type should initialize (respectively) the Tag component,
+      --  the non-Tag components that do not require late initialization,
+      --  the components that do require late initialization, or only the
+      --  discriminants.
 
    end Initialization_Control;
 
@@ -616,11 +619,10 @@ package body Exp_Ch3 is
    ---------------------------
 
    procedure Build_Array_Init_Proc (A_Type : Entity_Id; Nod : Node_Id) is
-      --  Obtain the corresponding mutably tagged type's parent subtype to
-      --  handle default initialization.
-
       Comp_Type : constant Entity_Id :=
         Get_Corresponding_Tagged_Type_If_Present (Component_Type (A_Type));
+      --  Obtain the corresponding mutably tagged type's parent subtype to
+      --  handle default initialization.
 
       Comp_Simple_Init : constant Boolean :=
         Needs_Simple_Initialization
@@ -861,10 +863,10 @@ package body Exp_Ch3 is
 
       --    1. The component type has an initialization procedure
       --    2. The component type needs simple initialization
-      --    3. Tasks are present
-      --    4. The type is marked as a public entity
+      --    3. The component type has tasks
+      --    4. The component type has a Default_Initialization_Condition
       --    5. The array type has a Default_Component_Value aspect
-      --    6. The array component type has a Default_Initialization_Condition
+      --    6. The array type is marked as a public entity
 
       --  The reason for the public entity test is to deal properly with the
       --  Initialize_Scalars pragma. This pragma can be set in the client and
@@ -883,8 +885,8 @@ package body Exp_Ch3 is
       Has_Default_Init := Has_Non_Null_Base_Init_Proc (Comp_Type)
                             or else Comp_Simple_Init
                             or else Has_Task (Comp_Type)
-                            or else Has_Default_Aspect (A_Type)
-                            or else Has_DIC (Comp_Type);
+                            or else Has_DIC (Comp_Type)
+                            or else Has_Default_Aspect (A_Type);
 
       if Has_Default_Init
         or else (not Restriction_Active (No_Initialize_Scalars)
@@ -956,6 +958,16 @@ package body Exp_Ch3 is
             Set_Warnings_Off (Defining_Identifier (First (Parameters)));
 
          else
+            --  Set the Is_User_Init_Proc flag on the Init_Proc appropriately
+
+            if (Has_Non_Null_Base_Init_Proc (Comp_Type)
+                 and then Is_User_Init_Proc (Base_Init_Proc (Comp_Type)))
+              or else Comp_Simple_Init
+              or else Has_Default_Aspect (A_Type)
+            then
+               Set_Is_User_Init_Proc (Proc_Id);
+            end if;
+
             --  Try to build a static aggregate to statically initialize
             --  objects of the type. This can only be done for constrained
             --  one-dimensional arrays with static bounds.
@@ -2864,13 +2876,26 @@ package body Exp_Ch3 is
       Proc_Id   : Entity_Id;
       Rec_Type  : Entity_Id;
 
-      Init_Control_Formal : Entity_Id := Empty; -- set in Build_Init_Statements
       Has_Late_Init_Comp  : Boolean := False;   -- set in Build_Init_Statements
+      Has_User_Init_Comp  : Boolean := False;   -- set in Build_Init_Statements
+      Init_Control_Formal : Entity_Id := Empty; -- set in Build_Init_Procedure
 
-      procedure Build_Discriminant_Assignments (Statement_List : List_Id);
-      --  If the record has discriminants, add assignment statements to
-      --  Statement_List to initialize the discriminant values from the
-      --  arguments of the initialization procedure.
+      function Build_Clear_Storage (Parent_IP_Call : Node_Id) return List_Id;
+      --  Build a list representing a sequence of statements which clears the
+      --  storage of the object. Parent_IP_Call, if present, is a call to
+      --  the initialization procedure of the parent type and will be added
+      --  to the sequence of statements.
+
+      function Build_Discriminant_Assignments return List_Id;
+      --  If the record has discriminants, build a list representing a sequence
+      --  of statements to initialize the discriminant values from the actual
+      --  parameters passed to the initialization procedure.
+
+      function Build_Tag_Assignments (Parent_IP_Call : Node_Id) return List_Id;
+      --  Build a list representing a sequence of statements which initialize
+      --  the tag(s) of the object. Parent_IP_Call, if present, is a call to
+      --  the initialization procedure of the parent type and will be added
+      --  to the sequence of statements.
 
       function Build_Init_Statements (Comp_List : Node_Id) return List_Id;
       --  Build a list representing a sequence of statements which initialize
@@ -2922,20 +2947,78 @@ package body Exp_Ch3 is
       --  other means.
 
       function Parent_Subtype_Renaming_Discrims return Boolean;
-      --  Returns True for base types N that rename discriminants, else False
+      --  Return True for derived untagged base types that rename discriminants
 
       function Requires_Init_Proc (Rec_Id : Entity_Id) return Boolean;
       --  Determine whether a record initialization procedure needs to be
       --  generated for the given record type.
 
+      -------------------------
+      -- Build_Clear_Storage --
+      -------------------------
+
+      function Build_Clear_Storage (Parent_IP_Call : Node_Id) return List_Id is
+         Stmts : constant List_Id := New_List;
+
+         use Initialization_Control;
+
+      begin
+         --  First, initialize the parent discriminants, if any
+
+         if Present (Parent_IP_Call) then
+            Append_To (Stmts, Parent_IP_Call);
+         end if;
+
+         --  Then, clear the storage, after building an actual subtype for the
+         --  _Init parameter if the type is discriminated. Note that we need to
+         --  pass No_Location to Clear_Storage, otherwise all the warnings that
+         --  attached to the type declaration are deleted...
+
+         if Has_Discriminants (Rec_Type)
+           and then not Is_Unchecked_Union (Rec_Type)
+         then
+            declare
+               Subt_Decl : constant Node_Id :=
+                 Build_Actual_Subtype
+                   (Rec_Type, Make_Identifier (Loc, Name_uInit));
+               Clear_Block : constant Node_Id :=
+                 Clear_Storage (No_Location,
+                   Defining_Identifier (Subt_Decl),
+                   Make_Identifier (Loc, Name_uInit));
+
+            begin
+               Prepend_To (Declarations (Clear_Block), Subt_Decl);
+               Append_List_To (Stmts, Build_Discriminant_Assignments);
+               Append_To (Stmts, Clear_Block);
+            end;
+
+         else
+            Append_To (Stmts,
+              Clear_Storage (No_Location,
+                Rec_Type, Make_Identifier (Loc, Name_uInit)));
+         end if;
+
+         --  Last, if the type is tagged, guard the entire sequence
+
+         if Is_Tagged_Type (Rec_Type) then
+            return New_List (
+              Make_If_Statement (Loc,
+                Condition       =>
+                  Tag_Init_Condition (Loc, Init_Control_Formal),
+                  Then_Statements => Stmts));
+         else
+            return Stmts;
+         end if;
+      end Build_Clear_Storage;
+
       ------------------------------------
       -- Build_Discriminant_Assignments --
       ------------------------------------
 
-      procedure Build_Discriminant_Assignments (Statement_List : List_Id) is
-         Is_Tagged : constant Boolean := Is_Tagged_Type (Rec_Type);
-         D         : Entity_Id;
-         D_Loc     : Source_Ptr;
+      function Build_Discriminant_Assignments return List_Id is
+         Stmts : constant List_Id := New_List;
+
+         D : Entity_Id;
 
       begin
          if Has_Discriminants (Rec_Type)
@@ -2949,28 +3032,243 @@ package body Exp_Ch3 is
                --  ancestor discriminant. This initialization will be done
                --  when initializing the _parent field of the derived record.
 
-               if Is_Tagged
+               if Is_Tagged_Type (Rec_Type)
                  and then Present (Corresponding_Discriminant (D))
                then
                   null;
 
                else
-                  D_Loc := Sloc (D);
-                  Append_List_To (Statement_List,
+                  Append_List_To (Stmts,
                     Build_Component_Assignment (Loc,
                       Prefix        => Make_Identifier (Loc, Name_uInit),
                       Prefix_Type   => Rec_Type,
                       Proc_Id       => Proc_Id,
                       Component_Id  => D,
                       Default_Expr  =>
-                        New_Occurrence_Of (Discriminal (D), D_Loc),
+                        New_Occurrence_Of (Discriminal (D), Sloc (D)),
                       Is_Incomplete => Has_Late_Init_Comp));
                end if;
 
                Next_Discriminant (D);
             end loop;
          end if;
+
+         return Stmts;
       end Build_Discriminant_Assignments;
+
+      ---------------------------
+      -- Build_Tag_Assignments --
+      ---------------------------
+
+      function Build_Tag_Assignments (Parent_IP_Call : Node_Id) return List_Id
+      is
+         Stmts : constant List_Id :=
+           (if Present (Parent_IP_Call)
+            then New_List (Parent_IP_Call)
+            else New_List);
+
+         Init_Tags_List : List_Id;
+
+         use Initialization_Control;
+
+      begin
+         --  The assignment corresponds to the code:
+
+         --     _Init._Tag := Typ'Tag;
+
+         --  Suppress the tag assignment when not Tagged_Type_Expansion because
+         --  tags are represented implicitly in objects. It is also suppressed
+         --  in case of CPP_Class types because in this case the tag is
+         --  initialized in the C++ side.
+
+         if Is_Tagged_Type (Rec_Type)
+           and then Tagged_Type_Expansion
+           and then not No_Run_Time_Mode
+         then
+            --  Case 1: Ada tagged types with no CPP ancestor. Set the tags of
+            --  the actual object and invoke the IP of the parent (in this
+            --  order). The tag must be initialized before the call to the IP
+            --  of the parent and the assignments to other components because
+            --  the initial value of the components may depend on the tag (eg.
+            --  through a dispatching operation on an access to the current
+            --  type). The tag assignment is not done when initializing the
+            --  parent component of a type extension, because in that case the
+            --  tag is set in the extension.
+
+            if not Is_CPP_Class (Root_Type (Rec_Type)) then
+
+               --  Initialize the primary tag component
+
+               Init_Tags_List := New_List (
+                 Make_Tag_Assignment_From_Type
+                   (Loc, Make_Identifier (Loc, Name_uInit), Rec_Type));
+
+               --  Ensure that Program_Error is raised if a mutably class-wide
+               --  abstract tagged type is initialized by default.
+
+               if Is_Abstract_Type (Rec_Type)
+                 and then Is_Mutably_Tagged_Type (Class_Wide_Type (Rec_Type))
+               then
+                  Append_To (Init_Tags_List,
+                    Make_Raise_Program_Error (Loc,
+                      Reason => PE_Abstract_Type_Component));
+               end if;
+
+               --  Ada 2005 (AI-251): Initialize the secondary tags components
+               --  located at fixed positions (tags whose position depends on
+               --  variable size components are initialized later ---see below)
+
+               if Ada_Version >= Ada_2005
+                 and then not Is_Interface (Rec_Type)
+                 and then Has_Interfaces (Rec_Type)
+               then
+                  declare
+                     Elab_Sec_DT_Stmts_List : constant List_Id := New_List;
+                     Elab_List              : List_Id          := New_List;
+
+                  begin
+                     Init_Secondary_Tags
+                       (Typ            => Rec_Type,
+                        Target         => Make_Identifier (Loc, Name_uInit),
+                        Init_Tags_List => Init_Tags_List,
+                        Stmts_List     => Elab_Sec_DT_Stmts_List,
+                        Fixed_Comps    => True,
+                        Variable_Comps => False);
+
+                     Elab_List := New_List (
+                       Make_If_Statement (Loc,
+                         Condition       =>
+                           Tag_Init_Condition (Loc, Init_Control_Formal),
+                         Then_Statements => Init_Tags_List));
+
+                     if Elab_Flag_Needed (Rec_Type) then
+                        Append_To (Elab_Sec_DT_Stmts_List,
+                          Make_Assignment_Statement (Loc,
+                            Name       =>
+                              New_Occurrence_Of
+                                (Access_Disp_Table_Elab_Flag (Rec_Type),
+                                 Loc),
+                            Expression =>
+                              New_Occurrence_Of (Standard_False, Loc)));
+
+                        Append_To (Elab_List,
+                          Make_If_Statement (Loc,
+                            Condition       =>
+                              New_Occurrence_Of
+                                (Access_Disp_Table_Elab_Flag (Rec_Type), Loc),
+                            Then_Statements => Elab_Sec_DT_Stmts_List));
+                     end if;
+
+                     Prepend_List_To (Stmts, Elab_List);
+                  end;
+
+               else
+                  Prepend_To (Stmts,
+                    Make_If_Statement (Loc,
+                      Condition =>
+                        Tag_Init_Condition (Loc, Init_Control_Formal),
+                      Then_Statements => Init_Tags_List));
+               end if;
+
+            --  Case 2: CPP type. The imported C++ constructor takes care of
+            --  tags initialization. No action needed here because the IP
+            --  is built by Set_CPP_Constructors; in this case the IP is a
+            --  wrapper that invokes the C++ constructor and copies the C++
+            --  tags locally. Done to inherit the C++ slots in Ada derivations
+            --  (see case 3).
+
+            elsif Is_CPP_Class (Rec_Type) then
+               pragma Assert (False);
+               null;
+
+            --  Case 3: Combined hierarchy containing C++ types and Ada tagged
+            --  type derivations. Derivations of imported C++ classes add a
+            --  complication, because we cannot inhibit tag setting in the
+            --  constructor for the parent. Hence we initialize the tag after
+            --  the call to the parent IP (that is, in reverse order compared
+            --  with pure Ada hierarchies ---see comment on case 1).
+
+            else
+               --  Initialize the primary tag
+
+               Init_Tags_List := New_List (
+                 Make_Tag_Assignment_From_Type
+                   (Loc, Make_Identifier (Loc, Name_uInit), Rec_Type));
+
+               --  Ada 2005 (AI-251): Initialize the secondary tags components
+               --  located at fixed positions (tags whose position depends on
+               --  variable size components are initialized later ---see below)
+
+               if Ada_Version >= Ada_2005
+                 and then not Is_Interface (Rec_Type)
+                 and then Has_Interfaces (Rec_Type)
+               then
+                  Init_Secondary_Tags
+                    (Typ            => Rec_Type,
+                     Target         => Make_Identifier (Loc, Name_uInit),
+                     Init_Tags_List => Init_Tags_List,
+                     Stmts_List     => Init_Tags_List,
+                     Fixed_Comps    => True,
+                     Variable_Comps => False);
+               end if;
+
+               --  Initialize the tag component after invocation of parent IP.
+
+               --  Generate:
+               --     parent_IP(_init.parent); // Invokes the C++ constructor
+               --     [ typIC; ]               // Inherit C++ slots from parent
+               --     init_tags
+
+               --  The IC routine copies the inherited slots of the C+ part
+               --  of the dispatch table from the parent and updates the
+               --  overridden C++ slots.
+
+               if CPP_Num_Prims (Rec_Type) > 0 then
+                  declare
+                     Init_DT : Entity_Id;
+
+                  begin
+                     Init_DT := CPP_Init_Proc (Rec_Type);
+                     pragma Assert (Present (Init_DT));
+
+                     Append_To (Stmts,
+                       Make_Procedure_Call_Statement (Loc,
+                         New_Occurrence_Of (Init_DT, Loc)));
+                  end;
+               end if;
+
+               Append_List_To (Stmts, Init_Tags_List);
+            end if;
+
+            --  Ada 2005 (AI-251): Initialize the secondary tag components
+            --  located at variable positions. We delay the generation of this
+            --  code until here because the value of the attribute 'Position
+            --  applied to variable size components of the parent type that
+            --  depend on discriminants is only safely read at runtime after
+            --  the parent components have been initialized.
+
+            if Ada_Version >= Ada_2005
+              and then not Is_Interface (Rec_Type)
+              and then Has_Interfaces (Rec_Type)
+              and then Has_Discriminants (Etype (Rec_Type))
+              and then Is_Variable_Size_Record (Etype (Rec_Type))
+            then
+               Init_Tags_List := New_List;
+
+               Init_Secondary_Tags
+                 (Typ            => Rec_Type,
+                  Target         => Make_Identifier (Loc, Name_uInit),
+                  Init_Tags_List => Init_Tags_List,
+                  Stmts_List     => Init_Tags_List,
+                  Fixed_Comps    => False,
+                  Variable_Comps => True);
+
+               Append_List_To (Stmts, Init_Tags_List);
+            end if;
+         end if;
+
+         return Stmts;
+      end Build_Tag_Assignments;
 
       --------------------------
       -- Build_Init_Call_Thru --
@@ -3321,10 +3619,6 @@ package body Exp_Ch3 is
          Set_Exception_Handlers (Handled_Stmt_Node, No_List);
          Set_Handled_Statement_Sequence (Body_Node, Handled_Stmt_Node);
 
-         if not Debug_Generated_Code then
-            Set_Debug_Info_Off (Proc_Id);
-         end if;
-
          --  Associate CPP_Init_Proc with type
 
          Set_Init_Proc (Rec_Type, Proc_Id);
@@ -3335,15 +3629,21 @@ package body Exp_Ch3 is
       --------------------------
 
       procedure Build_Init_Procedure is
-         Body_Stmts            : List_Id;
-         Body_Node             : Node_Id;
-         Handled_Stmt_Node     : Node_Id;
-         Init_Tags_List        : List_Id;
-         Parameters            : List_Id;
-         Proc_Spec_Node        : Node_Id;
-         Record_Extension_Node : Node_Id;
+         Type_Def : constant Node_Id := Type_Definition (N);
+
+         Actual            : Node_Id;
+         Body_Node         : Node_Id;
+         Body_Stmts        : List_Id;
+         Comp_Stmts        : List_Id;
+         Discr_Stmts       : List_Id;
+         Handled_Stmt_Node : Node_Id;
+         IP_Call1          : Node_Id;
+         IP_Call2          : Node_Id;
+         Parameters        : List_Id;
+         Proc_Spec_Node    : Node_Id;
 
          use Initialization_Control;
+
       begin
          Body_Stmts := New_List;
          Body_Node := New_Node (N_Subprogram_Body, Loc);
@@ -3402,338 +3702,152 @@ package body Exp_Ch3 is
          Set_Specification (Body_Node, Proc_Spec_Node);
          Set_Declarations (Body_Node, Decls);
 
-         --  N is a Derived_Type_Definition that renames the parameters of the
-         --  ancestor type. We initialize it by expanding our discriminants and
-         --  call the ancestor _init_proc with a type-converted object.
+         --  N is an N_Derived_Type_Definition that renames discriminants of
+         --  its untagged parent type. Invoke the parent's Init_Proc on the
+         --  object converted to the parent type.
 
          if Parent_Subtype_Renaming_Discrims then
             Append_List_To (Body_Stmts, Build_Init_Call_Thru (Parameters));
 
-         elsif Nkind (Type_Definition (N)) = N_Record_Definition then
-            Build_Discriminant_Assignments (Body_Stmts);
-
-            if not Null_Present (Type_Definition (N)) then
-               Append_List_To (Body_Stmts,
-                 Build_Init_Statements (Component_List (Type_Definition (N))));
-            end if;
-
-         --  N is a Derived_Type_Definition with a possible non-empty
-         --  extension. The initialization of a type extension consists in the
-         --  initialization of the components in the extension.
-
          else
-            Build_Discriminant_Assignments (Body_Stmts);
+            IP_Call1 := Empty;
+            IP_Call2 := Empty;
 
-            Record_Extension_Node :=
-              Record_Extension_Part (Type_Definition (N));
+            --  N is an N_Record_Definition, either from the source or after
+            --  being rewritten from an untagged N_Derived_Type_Definition.
 
-            if not Null_Present (Record_Extension_Node) then
-               declare
-                  Stmts : constant List_Id :=
-                            Build_Init_Statements (
-                              Component_List (Record_Extension_Node));
-
-               begin
-                  --  The parent field must be initialized first because the
-                  --  offset of the new discriminants may depend on it. This is
-                  --  not needed if the parent is an interface type because in
-                  --  such case the initialization of the _parent field was not
-                  --  generated.
-
-                  if not Is_Interface (Etype (Rec_Ent)) then
-                     declare
-                        Parent_IP : constant Name_Id :=
-                                      Make_Init_Proc_Name (Etype (Rec_Ent));
-                        Stmt      : Node_Id := First (Stmts);
-                        IP_Call   : Node_Id := Empty;
-                     begin
-                        --  Look for a call to the parent IP associated with
-                        --  the record extension.
-                        --  The call will be inside not one but two
-                        --  if-statements (with the same condition). Testing
-                        --  the same Early_Init condition twice might seem
-                        --  redundant. However, as soon as we exit this loop,
-                        --  we are going to hoist the inner if-statement out
-                        --  of the outer one; the "redundant" test was built
-                        --  in anticipation of this hoisting.
-
-                        while Present (Stmt) loop
-                           if Nkind (Stmt) = N_If_Statement then
-                              declare
-                                 Then_Stmt1 : Node_Id :=
-                                   First (Then_Statements (Stmt));
-                                 Then_Stmt2 : Node_Id;
-                              begin
-                                 while Present (Then_Stmt1) loop
-                                    if Nkind (Then_Stmt1) = N_If_Statement then
-                                       Then_Stmt2 :=
-                                         First (Then_Statements (Then_Stmt1));
-
-                                       if Nkind (Then_Stmt2) =
-                                            N_Procedure_Call_Statement
-                                         and then Chars (Name (Then_Stmt2)) =
-                                           Parent_IP
-                                       then
-                                          --  IP_Call is a call wrapped in an
-                                          --  if statement.
-                                          IP_Call := Then_Stmt1;
-                                          exit;
-                                       end if;
-                                    end if;
-                                    Next (Then_Stmt1);
-                                 end loop;
-                              end;
-                           end if;
-
-                           Next (Stmt);
-                        end loop;
-
-                        --  If found then move it to the beginning of the
-                        --  statements of this IP routine
-
-                        if Present (IP_Call) then
-                           Remove (IP_Call);
-                           Prepend_List_To (Body_Stmts, New_List (IP_Call));
-                        end if;
-                     end;
-                  end if;
-
-                  Append_List_To (Body_Stmts, Stmts);
-               end;
-            end if;
-         end if;
-
-         --  Add here the assignment to initialize the Tag
-
-         --  The assignment corresponds to the code:
-
-         --     _Init._Tag := Typ'Tag;
-
-         --  Suppress the tag assignment when not Tagged_Type_Expansion because
-         --  tags are represented implicitly in objects. It is also suppressed
-         --  in case of CPP_Class types because in this case the tag is
-         --  initialized in the C++ side.
-
-         if Is_Tagged_Type (Rec_Type)
-           and then Tagged_Type_Expansion
-           and then not No_Run_Time_Mode
-         then
-            --  Case 1: Ada tagged types with no CPP ancestor. Set the tags of
-            --  the actual object and invoke the IP of the parent (in this
-            --  order). The tag must be initialized before the call to the IP
-            --  of the parent and the assignments to other components because
-            --  the initial value of the components may depend on the tag (eg.
-            --  through a dispatching operation on an access to the current
-            --  type). The tag assignment is not done when initializing the
-            --  parent component of a type extension, because in that case the
-            --  tag is set in the extension.
-
-            if not Is_CPP_Class (Root_Type (Rec_Type)) then
-
-               --  Initialize the primary tag component
-
-               Init_Tags_List := New_List (
-                 Make_Tag_Assignment_From_Type
-                   (Loc, Make_Identifier (Loc, Name_uInit), Rec_Type));
-
-               --  Ensure that Program_Error is raised if a mutably class-wide
-               --  abstract tagged type is initialized by default.
-
-               if Is_Abstract_Type (Rec_Type)
-                 and then Is_Mutably_Tagged_Type (Class_Wide_Type (Rec_Type))
-               then
-                  Append_To (Init_Tags_List,
-                    Make_Raise_Program_Error (Loc,
-                      Reason => PE_Abstract_Type_Component));
-               end if;
-
-               --  Ada 2005 (AI-251): Initialize the secondary tags components
-               --  located at fixed positions (tags whose position depends on
-               --  variable size components are initialized later ---see below)
-
-               if Ada_Version >= Ada_2005
-                 and then not Is_Interface (Rec_Type)
-                 and then Has_Interfaces (Rec_Type)
-               then
-                  declare
-                     Elab_Sec_DT_Stmts_List : constant List_Id := New_List;
-                     Elab_List              : List_Id          := New_List;
-
-                  begin
-                     Init_Secondary_Tags
-                       (Typ            => Rec_Type,
-                        Target         => Make_Identifier (Loc, Name_uInit),
-                        Init_Tags_List => Init_Tags_List,
-                        Stmts_List     => Elab_Sec_DT_Stmts_List,
-                        Fixed_Comps    => True,
-                        Variable_Comps => False);
-
-                     Elab_List := New_List (
-                       Make_If_Statement (Loc,
-                         Condition       =>
-                           Tag_Init_Condition (Loc, Init_Control_Formal),
-                         Then_Statements => Init_Tags_List));
-
-                     if Elab_Flag_Needed (Rec_Type) then
-                        Append_To (Elab_Sec_DT_Stmts_List,
-                          Make_Assignment_Statement (Loc,
-                            Name       =>
-                              New_Occurrence_Of
-                                (Access_Disp_Table_Elab_Flag (Rec_Type),
-                                 Loc),
-                            Expression =>
-                              New_Occurrence_Of (Standard_False, Loc)));
-
-                        Append_To (Elab_List,
-                          Make_If_Statement (Loc,
-                            Condition       =>
-                              New_Occurrence_Of
-                                (Access_Disp_Table_Elab_Flag (Rec_Type), Loc),
-                            Then_Statements => Elab_Sec_DT_Stmts_List));
-                     end if;
-
-                     Prepend_List_To (Body_Stmts, Elab_List);
-                  end;
+            if Nkind (Type_Def) = N_Record_Definition then
+               if Null_Present (Type_Def) then
+                  Comp_Stmts := New_List;
                else
-                  Prepend_To (Body_Stmts,
-                    Make_If_Statement (Loc,
-                      Condition =>
-                        Tag_Init_Condition (Loc, Init_Control_Formal),
-                      Then_Statements => Init_Tags_List));
+                  Comp_Stmts :=
+                    Build_Init_Statements (Component_List (Type_Def));
                end if;
 
-            --  Case 2: CPP type. The imported C++ constructor takes care of
-            --  tags initialization. No action needed here because the IP
-            --  is built by Set_CPP_Constructors; in this case the IP is a
-            --  wrapper that invokes the C++ constructor and copies the C++
-            --  tags locally. Done to inherit the C++ slots in Ada derivations
-            --  (see case 3).
-
-            elsif Is_CPP_Class (Rec_Type) then
-               pragma Assert (False);
-               null;
-
-            --  Case 3: Combined hierarchy containing C++ types and Ada tagged
-            --  type derivations. Derivations of imported C++ classes add a
-            --  complication, because we cannot inhibit tag setting in the
-            --  constructor for the parent. Hence we initialize the tag after
-            --  the call to the parent IP (that is, in reverse order compared
-            --  with pure Ada hierarchies ---see comment on case 1).
+            --  N is an Derived_Type_Definition with extension, which is always
+            --  not null at this point (see Expand_Record_Extension).
 
             else
-               --  Initialize the primary tag
+               Comp_Stmts :=
+                 Build_Init_Statements (
+                   Component_List (Record_Extension_Part (Type_Def)));
 
-               Init_Tags_List := New_List (
-                 Make_Tag_Assignment_From_Type
-                   (Loc, Make_Identifier (Loc, Name_uInit), Rec_Type));
+               --  The parent field must be initialized first because the
+               --  offset of the new discriminants may depend on it. This is
+               --  not needed if the parent is an interface type because in
+               --  such case the initialization of the _parent field was not
+               --  generated.
 
-               --  Ada 2005 (AI-251): Initialize the secondary tags components
-               --  located at fixed positions (tags whose position depends on
-               --  variable size components are initialized later ---see below)
+               if not Is_Interface (Etype (Rec_Ent)) then
+                  declare
+                     Parent_IP : constant Name_Id :=
+                                   Make_Init_Proc_Name (Etype (Rec_Ent));
 
-               if Ada_Version >= Ada_2005
-                 and then not Is_Interface (Rec_Type)
-                 and then Has_Interfaces (Rec_Type)
-               then
-                  Init_Secondary_Tags
-                    (Typ            => Rec_Type,
-                     Target         => Make_Identifier (Loc, Name_uInit),
-                     Init_Tags_List => Init_Tags_List,
-                     Stmts_List     => Init_Tags_List,
-                     Fixed_Comps    => True,
-                     Variable_Comps => False);
+                     Stmt : Node_Id;
+
+                  begin
+                     --  Look for a call to the parent IP associated with
+                     --  the record extension.
+                     --  The call will be inside not one but two
+                     --  if-statements (with the same condition). Testing
+                     --  the same Early_Init condition twice might seem
+                     --  redundant. However, as soon as we exit this loop,
+                     --  we are going to hoist the inner if-statement out
+                     --  of the outer one; the "redundant" test was built
+                     --  in anticipation of this hoisting.
+
+                     Stmt := First (Comp_Stmts);
+                     Search : while Present (Stmt) loop
+                        if Nkind (Stmt) = N_If_Statement then
+                           declare
+                              Then_Stmt1 : Node_Id :=
+                                First (Then_Statements (Stmt));
+                              Then_Stmt2 : Node_Id;
+                           begin
+                              while Present (Then_Stmt1) loop
+                                 if Nkind (Then_Stmt1) = N_If_Statement then
+                                    Then_Stmt2 :=
+                                      First (Then_Statements (Then_Stmt1));
+
+                                    if Nkind (Then_Stmt2) =
+                                         N_Procedure_Call_Statement
+                                      and then
+                                        Chars (Name (Then_Stmt2)) = Parent_IP
+                                    then
+                                       --  IP_Call1 is a call wrapped in an
+                                       --  if statement.
+
+                                       IP_Call1 := Then_Stmt1;
+                                       Remove (IP_Call1);
+                                       if Is_Empty_List
+                                            (Then_Statements (Stmt))
+                                       then
+                                          Remove (Stmt);
+                                       end if;
+                                       exit Search;
+                                    end if;
+                                 end if;
+                                 Next (Then_Stmt1);
+                              end loop;
+                           end;
+                        end if;
+
+                        Next (Stmt);
+                     end loop Search;
+                  end;
                end if;
 
-               --  Initialize the tag component after invocation of parent IP.
+               --  IP_Call2 is a bare call that passes Discriminant_Init_Only
 
-               --  Generate:
-               --     parent_IP(_init.parent); // Invokes the C++ constructor
-               --     [ typIC; ]               // Inherit C++ slots from parent
-               --     init_tags
-
-               declare
-                  Ins_Nod : Node_Id;
-
-               begin
-                  --  Search for the call to the IP of the parent. We assume
-                  --  that the first init_proc call is for the parent.
-                  --  It is wrapped in an "if Early_Init_Condition"
-                  --  if-statement.
-
-                  Ins_Nod := First (Body_Stmts);
-                  while Present (Next (Ins_Nod))
-                    and then
-                      (Nkind (Ins_Nod) /= N_If_Statement
-                        or else Nkind (First (Then_Statements (Ins_Nod)))
-                                  /= N_Procedure_Call_Statement
-                        or else not Is_Init_Proc
-                                      (Name (First (Then_Statements
-                                         (Ins_Nod)))))
-                  loop
-                     Next (Ins_Nod);
-                  end loop;
-
-                  --  The IC routine copies the inherited slots of the C+ part
-                  --  of the dispatch table from the parent and updates the
-                  --  overridden C++ slots.
-
-                  if CPP_Num_Prims (Rec_Type) > 0 then
-                     declare
-                        Init_DT : Entity_Id;
-                        New_Nod : Node_Id;
-
-                     begin
-                        Init_DT := CPP_Init_Proc (Rec_Type);
-                        pragma Assert (Present (Init_DT));
-
-                        New_Nod :=
-                          Make_Procedure_Call_Statement (Loc,
-                            New_Occurrence_Of (Init_DT, Loc));
-                        Insert_After (Ins_Nod, New_Nod);
-
-                        --  Update location of init tag statements
-
-                        Ins_Nod := New_Nod;
-                     end;
-                  end if;
-
-                  Insert_List_After (Ins_Nod, Init_Tags_List);
-               end;
+               if Present (IP_Call1)
+                 and then not Is_CPP_Class (Etype (Rec_Type))
+               then
+                  IP_Call2 :=
+                    New_Copy_Tree (First (Then_Statements (IP_Call1)));
+                  Actual := Last (Parameter_Associations (IP_Call2));
+                  Rewrite
+                    (Actual, Make_Mode_Literal (Loc, Discriminant_Init_Only));
+               end if;
             end if;
 
-            --  Ada 2005 (AI-251): Initialize the secondary tag components
-            --  located at variable positions. We delay the generation of this
-            --  code until here because the value of the attribute 'Position
-            --  applied to variable size components of the parent type that
-            --  depend on discriminants is only safely read at runtime after
-            --  the parent components have been initialized.
+            --  If the type is tagged, generate the specific processing for the
+            --  Discriminant_Init_Only case.
 
-            if Ada_Version >= Ada_2005
-              and then not Is_Interface (Rec_Type)
-              and then Has_Interfaces (Rec_Type)
-              and then Has_Discriminants (Etype (Rec_Type))
-              and then Is_Variable_Size_Record (Etype (Rec_Type))
-            then
-               Init_Tags_List := New_List;
+            if Is_Tagged_Type (Rec_Type) then
+               Discr_Stmts := Build_Discriminant_Assignments;
+               Append_To (Discr_Stmts, Make_Simple_Return_Statement (Loc));
+               if Present (IP_Call2) then
+                  Prepend_To (Discr_Stmts, New_Copy_Tree (IP_Call2));
+               end if;
 
-               Init_Secondary_Tags
-                 (Typ            => Rec_Type,
-                  Target         => Make_Identifier (Loc, Name_uInit),
-                  Init_Tags_List => Init_Tags_List,
-                  Stmts_List     => Init_Tags_List,
-                  Fixed_Comps    => False,
-                  Variable_Comps => True);
-
-               Append_List_To (Body_Stmts, Init_Tags_List);
+               Append_To (Body_Stmts,
+                 Make_If_Statement (Loc,
+                   Condition       =>
+                     Discriminant_Init_Condition (Loc, Init_Control_Formal),
+                     Then_Statements => Discr_Stmts));
             end if;
+
+            --  First, clear the storage if some components are initialized
+
+            if Has_User_Init_Comp and then Opt.Zero_Init_Padding_Bits then
+               Append_List_To (Body_Stmts, Build_Clear_Storage (IP_Call2));
+            end if;
+
+            --  Then, initialize tags, discriminants and components
+
+            Append_List_To (Body_Stmts, Build_Tag_Assignments (IP_Call1));
+            Append_List_To (Body_Stmts, Build_Discriminant_Assignments);
+            Append_List_To (Body_Stmts, Comp_Stmts);
          end if;
 
          Handled_Stmt_Node := New_Node (N_Handled_Sequence_Of_Statements, Loc);
          Set_Statements (Handled_Stmt_Node, Body_Stmts);
 
          --  Generate:
-         --    Deep_Finalize (_init, C1, ..., CN);
-         --    raise;
+         --    exception
+         --       when others =>
+         --          Deep_Finalize (_init, C1, ..., CN);
+         --          raise;
 
          if Counter > 0
            and then Needs_Finalization (Rec_Type)
@@ -3784,10 +3898,6 @@ package body Exp_Ch3 is
 
          Set_Handled_Statement_Sequence (Body_Node, Handled_Stmt_Node);
 
-         if not Debug_Generated_Code then
-            Set_Debug_Info_Off (Proc_Id);
-         end if;
-
          --  Associate Init_Proc with type, and determine if the procedure
          --  is null (happens because of the Initialize_Scalars pragma case,
          --  where we have to generate a null procedure in case it is called
@@ -3801,6 +3911,11 @@ package body Exp_Ch3 is
          if Is_Null_Statement_List (Body_Stmts) then
             Set_Is_Null_Init_Proc (Proc_Id);
             Set_Warnings_Off (Defining_Identifier (First (Parameters)));
+
+         --  Set the Is_User_Init_Proc flag on the Init_Proc appropriately
+
+         else
+            Set_Is_User_Init_Proc (Proc_Id, Has_User_Init_Comp);
          end if;
       end Build_Init_Procedure;
 
@@ -4004,6 +4119,8 @@ package body Exp_Ch3 is
                          Is_Incomplete => Has_Late_Init_Comp);
                   end if;
 
+                  Has_User_Init_Comp := True;
+
                --  Expand components with constructors to have the 'Make
                --  attribute.
 
@@ -4025,6 +4142,8 @@ package body Exp_Ch3 is
                       Component_Id  => Id,
                       Default_Expr  => Expression (Decl),
                       Is_Incomplete => Has_Late_Init_Comp);
+
+                  Has_User_Init_Comp := True;
 
                --  CPU, Dispatching_Domain, Priority, and Secondary_Stack_Size
                --  components are filled in with the corresponding rep-item
@@ -4147,8 +4266,10 @@ package body Exp_Ch3 is
                      Init_Control_Actual : Node_Id := Empty;
                      Is_Parent : constant Boolean := Chars (Id) = Name_uParent;
                      Init_Call_Stmts : List_Id;
+
                   begin
-                     if Is_Parent and then Has_Late_Init_Component (Etype (Id))
+                     if Is_Parent
+                       and then Has_Late_Init_Component (Etype (Id))
                      then
                         Init_Control_Actual :=
                           Make_Mode_Literal (Comp_Loc, Early_Init_Only);
@@ -4204,6 +4325,10 @@ package body Exp_Ch3 is
 
                   Clean_Task_Names (Typ, Proc_Id);
 
+                  if Is_User_Init_Proc (Base_Init_Proc (Typ)) then
+                     Has_User_Init_Comp := True;
+                  end if;
+
                --  Simple initialization. If the Esize is not yet set, we pass
                --  Uint_0 as expected by Get_Simple_Init_Val.
 
@@ -4222,6 +4347,8 @@ package body Exp_Ch3 is
                              (if Known_Esize (Id) then Esize (Id)
                               else Uint_0)),
                       Is_Incomplete => Has_Late_Init_Comp);
+
+                  Has_User_Init_Comp := True;
 
                --  Nothing needed for this case
 
@@ -4435,6 +4562,8 @@ package body Exp_Ch3 is
                          Default_Expr  => Expression (Decl),
                          Is_Incomplete => Has_Late_Init_Comp));
 
+                     Has_User_Init_Comp := True;
+
                   elsif Has_Non_Null_Base_Init_Proc (Typ) then
                      Append_List_To (Late_Stmts,
                        Build_Initialization_Call (Decl,
@@ -4449,6 +4578,10 @@ package body Exp_Ch3 is
 
                      Clean_Task_Names (Typ, Proc_Id);
 
+                     if Is_User_Init_Proc (Base_Init_Proc (Typ)) then
+                        Has_User_Init_Comp := True;
+                     end if;
+
                      --  Preserve initialization state in the current counter
 
                      if Needs_Finalization (Typ) then
@@ -4458,6 +4591,7 @@ package body Exp_Ch3 is
 
                         Increment_Counter (Comp_Loc, Late => True);
                      end if;
+
                   elsif Component_Needs_Simple_Initialization (Typ) then
                      Append_List_To (Late_Stmts,
                        Build_Component_Assignment (Loc,
@@ -4471,6 +4605,8 @@ package body Exp_Ch3 is
                               N    => N,
                               Size => Esize (Id)),
                          Is_Incomplete => Has_Late_Init_Comp));
+
+                     Has_User_Init_Comp := True;
                   end if;
                end if;
 
@@ -4936,12 +5072,8 @@ package body Exp_Ch3 is
          Set_Is_Public      (Proc_Id, Is_Public (Rec_Ent));
          Set_Is_Internal    (Proc_Id);
          Set_Has_Completion (Proc_Id);
-
-         if not Debug_Generated_Code then
-            Set_Debug_Info_Off (Proc_Id);
-         end if;
-
-         Set_Is_Inlined (Proc_Id, Inline_Init_Proc (Rec_Type));
+         Set_Debug_Info_Off (Proc_Id, not Debug_Generated_Code);
+         Set_Is_Inlined     (Proc_Id, Inline_Init_Proc (Rec_Type));
 
          declare
             Agg : constant Node_Id :=
@@ -11047,6 +11179,19 @@ package body Exp_Ch3 is
                   New_Occurrence_Of (Init_Control_Formal, Loc),
                   Make_Mode_Literal (Loc, Early_Init_Only));
       end Late_Init_Condition;
+
+      ---------------------------------
+      -- Discriminant_Init_Condition --
+      ---------------------------------
+
+      function Discriminant_Init_Condition
+        (Loc : Source_Ptr;
+         Init_Control_Formal : Entity_Id) return Node_Id is
+      begin
+         return Make_Op_Eq (Loc,
+                  New_Occurrence_Of (Init_Control_Formal, Loc),
+                  Make_Mode_Literal (Loc, Discriminant_Init_Only));
+      end Discriminant_Init_Condition;
 
    end Initialization_Control;
 
