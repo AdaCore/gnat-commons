@@ -1829,6 +1829,483 @@ statement in the sequence of statements of the specified loop_statement.
 Note that ``continue`` is a keyword but it is not a reserved word. This is a
 configuration that does not exist in standard Ada.
 
+Constructors
+------------
+
+The :ada:`Constructor` extension makes it possible to declare subprograms
+that are responsible for building objects of a tagged type. A constructor
+is declared using attribute syntax, like the attribute subprograms described
+below, with a first parameter of mode :ada:`in out` of the type being
+constructed:
+
+.. code-block:: ada
+
+   package P is
+      type T is tagged record
+         C : Integer := 0;
+      end record;
+
+      procedure T'Constructor (Self : in out T);
+      --  Default parameterless constructor
+
+      procedure T'Constructor (Self : in out T; Value : Integer);
+      --  Parametric constructor
+   end P;
+
+A tagged type that declares a constructor, or that is derived from a type
+that does, is said to be a *by-constructor* type. An object of a
+by-constructor type cannot come into existence without a constructor
+being called for it: declaring an object selects a constructor implicitly,
+and :ada:`'Make` selects one explicitly.
+
+A constructor does not replace default initialization, it follows it. The
+object is created, its components are initialized, and the constructor body
+then runs on the object so initialized. That is why a constructor is a
+procedure taking the object as an :ada:`in out` parameter rather than a
+function returning a value, and it is why a default value on a component is
+not made redundant by the presence of a constructor: it is the value the
+component starts from, which the constructor body may refine, and which it
+keeps if the constructor never assigns to it.
+
+Which value a component starts from depends on whether the constructor's
+:ada:`Initialize` aspect names it, described under
+Order of construction below.
+
+.. code-block:: ada
+
+   type Root is tagged record
+      V : Integer := 7;
+      W : Integer := 3;
+   end record;
+
+   procedure Root'Constructor (Self : in out Root; Value : Integer);
+
+   procedure Root'Constructor (Self : in out Root; Value : Integer) is
+   begin
+      Self.V := Self.V + Value;   --  Self.V is 7 here, not undefined
+   end Root'Constructor;
+
+   X : Root := Root'Make (100);   --  X.V is 107, and X.W is still 3
+
+Constructors are not primitive operations and are never inherited. A
+constructor must be declared in the same scope as its type, as for any other
+attribute subprogram (see the legality rules in
+:ref:`Attribute Subprograms <Attribute_Subprograms>`).
+
+Creating objects
+^^^^^^^^^^^^^^^^
+
+A constructor is called implicitly when an object is declared, and may be
+called explicitly through the :ada:`'Make` attribute of the type, which
+denotes a function with the same parameters as the constructor except for the
+first. Preceded by :ada:`new`, it allocates:
+
+.. code-block:: ada
+
+   A : T;                       --  implicit call of the parameterless one
+   B : T := T'Make (42);        --  explicit call
+   C : T := A;                  --  implicit call of the copy constructor
+   D : T := T'Make (A);         --  explicit call of the copy constructor
+
+   type Acc is access all T'Class;
+
+   E : Acc := new T;            --  allocated, parameterless
+   F : Acc := new T'Make (7);   --  allocated, parametric
+
+Default constructors
+^^^^^^^^^^^^^^^^^^^^
+
+A by-constructor type provides, by default, a parameterless constructor and
+a by-copy constructor. Neither is provided unconditionally -- the conditions
+are given below -- and either can be removed from a type's public view by
+declaring it abstract in the visible part of a package.
+
+* A *parameterless* constructor. The implicit one is provided only while the
+  type declares no explicit constructor of its own: declaring any explicit
+  constructor suppresses it.
+
+  What matters from then on is whether some declared constructor can be
+  called with no arguments, and a constructor whose formals after
+  :ada:`Self` all have default expressions can be. Such a constructor is
+  itself a parameterless constructor, even though it is explicit and takes
+  formals:
+
+  .. code-block:: ada
+
+     type T is tagged null record;
+     procedure T'Constructor (Self : in out T; V : Integer);
+
+     X : T;   --  error: no parameterless constructor for "T"
+
+  .. code-block:: ada
+
+     type U is tagged null record;
+     procedure U'Constructor (Self : in out U; V : Integer := 1);
+
+     Y : U;             --  legal: V takes its default
+     Z : U := U'Make;   --  likewise
+
+  A derived type that declares none has a parameterless constructor only if
+  its parent provides one, since the parent part of an object is always
+  initialized by a constructor of the parent. A *concrete* type derived from
+  a parent with no parameterless constructor can only be built by a constructor
+  it declares itself, and declaring no constructor for it is an error.
+
+* A *copy* constructor: one whose second formal is an :ada:`in` parameter of
+  the type itself, and whose remaining formals, if it has any, all have
+  default expressions. It is available for a non-limited type, and a limited
+  type has none at all -- declaring one for a limited type is illegal, since
+  a limited type cannot be copied.
+
+  A constructor that does not match that profile is an ordinary constructor
+  and not the copy constructor.
+
+  .. code-block:: ada
+
+     type T is tagged record
+        C : Integer := 1;
+     end record;
+
+     procedure T'Constructor (Self : in out T);
+     --  the parameterless constructor
+
+     procedure T'Constructor (Self : in out T; From : T);
+     --  second formal is an "in" parameter of T and there are no others:
+     --  this one IS the copy constructor
+
+     procedure T'Constructor (Self : in out T; From : T; X : Integer);
+     --  a third formal with no default: an ordinary constructor, and not
+     --  the copy constructor
+
+     A : T;
+     B : T := A;   --  calls the two-formal constructor above
+
+  Had the two-formal declaration been absent, the copy would still have been
+  legal: the type would keep the implicit copy constructor and use that one,
+  leaving the three-formal constructor unused.
+
+It is the *explicit* constructors that are not inherited: a derived type
+does not acquire the constructors its parent declares. The defaults are a
+separate matter -- a derived type that declares none of its own has a
+parameterless and a by-copy constructor synthesized for it, on the
+conditions given above, so it may well have constructors without declaring
+any.
+
+What it does not have is the parent's explicit profiles. Arguments matching
+one of them exactly are refused unless the derived type declares a
+constructor with that profile itself:
+
+.. code-block:: ada
+
+   type Root is tagged null record;
+   procedure Root'Constructor (Self : in out Root; V1, V2 : Integer);
+
+   type Child is new Root with null record;
+   procedure Child'Constructor (Self : in out Child; V : Integer);
+
+   X : Child := Child'Make (1);     --  legal, Child's own constructor
+
+   Y : Child := Child'Make (1, 2);  --  error: no constructor matching
+                                    --  given arguments for "Child" --
+                                    --  Root's is not inherited
+
+Since :ada:`Root` above declares an explicit constructor it has no
+parameterless one, so the body of :ada:`Child'Constructor` has to select a
+constructor of the parent with the :ada:`Super` aspect described below.
+
+Order of construction
+^^^^^^^^^^^^^^^^^^^^^
+
+An object is built from the inside out. The constructors of components are
+called before the constructor of the object containing them, at every level
+of nesting, and the parent part of an object is always initialized by a
+constructor of the parent type before the constructor of the derived type
+runs.
+
+The parameterless parent constructor is called, unless the :ada:`Super`
+aspect on the constructor body selects another. Where the parent has no
+parameterless constructor, :ada:`Super` is not optional.
+
+Components may be given values that depend on the constructor's own
+parameters using the :ada:`Initialize` aspect. An association there takes
+precedence over the component declaration's default expression, which is
+then not used -- and, since it is not used, not evaluated either, so any
+side effect it has does not take place. A component the aspect does not name
+is initialized from its declaration as usual:
+
+.. code-block:: ada
+
+   type C is tagged record
+      A : Integer := Print_And_Return ("A FROM RECORD");
+      B : Integer := Print_And_Return ("B FROM RECORD");
+   end record;
+
+   procedure C'Constructor (Self : in out C);
+
+   procedure C'Constructor (Self : in out C; S : String)
+     with Initialize => (A => Print_And_Return (S))
+   is
+   begin
+      null;
+   end C'Constructor;
+
+   V1 : C := C'Make;                  --  prints A FROM RECORD, B FROM RECORD
+   V2 : C := C'Make ("ALTERNATE A");  --  prints ALTERNATE A, B FROM RECORD
+
+Neither aspect may refer to the object being constructed, which does not yet
+exist when they are evaluated:
+
+.. code-block:: ada
+
+   package D is
+      type Root is tagged record
+         R : Integer := 0;
+      end record;
+      procedure Root'Constructor (Self : in out Root);
+      procedure Root'Constructor (Self : in out Root; V : Integer);
+
+      type Child is new Root with record
+         K : Integer := 0;
+      end record;
+      procedure Child'Constructor (Self : in out Child);
+      procedure Child'Constructor (Self : in out Child; V : Integer);
+   end D;
+
+.. code-block:: ada
+
+   package body D is
+      procedure Root'Constructor (Self : in out Root) is
+      begin
+         Self.R := 1;
+      end Root'Constructor;
+
+      procedure Root'Constructor (Self : in out Root; V : Integer) is
+      begin
+         Self.R := V;
+      end Root'Constructor;
+
+      procedure Child'Constructor (Self : in out Child)
+        with Super, Initialize => (K => 7)
+      is
+      begin
+         null;
+      end Child'Constructor;
+
+      procedure Child'Constructor (Self : in out Child; V : Integer)
+        with Super => (V), Initialize => (K => 8)
+      is
+      begin
+         null;
+      end Child'Constructor;
+   end D;
+
+:ada:`Child'Make` gives :ada:`R` = 1 and :ada:`K` = 7: the bare
+:ada:`with Super`, carrying no parameter list, selects the parent's
+parameterless constructor. That is what omitting the aspect altogether would
+have done too, so writing it is a way of saying explicitly which parent
+constructor is intended. :ada:`Child'Make (42)` gives :ada:`R` = 42 and
+:ada:`K` = 8, the parameter list selecting the parametric parent constructor
+and passing it the value the child was given.
+
+A parameter list needs its parentheses even for a single parameter; omitting
+them is rejected.
+
+A component of a by-constructor type must be given a value when that type
+provides no parameterless constructor, either by a default expression in its
+declaration or by the :ada:`Initialize` aspect of every constructor of the
+enclosing type.
+
+Constructors and private types
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The constructors available to a client of a package are those it can see.
+A constructor declared in the private part of a package must therefore not
+take away anything the public view of the type promised: declaring one where
+the public view shows no constructor at all, or replacing a default the public
+view does promise, is illegal.
+
+.. code-block:: ada
+
+   package G is
+      type T is tagged private;
+   private
+      type T is tagged record
+         C : Integer := 0;
+      end record;
+
+      procedure T'Constructor (Self : in out T);
+      --  error: constructor cannot be declared in the private part,
+      --  since the public view of "T" has no constructors
+   end G;
+
+Adding a constructor whose profile the public view did not promise remains
+legal; only concealment is refused.
+
+A default may be removed from the public view deliberately, by declaring it
+abstract in the visible part and completing it in the private part. The type
+can then be built only by code that sees the private part:
+
+.. code-block:: ada
+
+   package E is
+      type T is tagged private;
+
+      procedure T'Constructor (Self : in out T) is abstract;
+      procedure T'Constructor (Self : in out T; From : T) is abstract;
+   private
+      type T is tagged record
+         C : Integer := 0;
+      end record;
+
+      procedure T'Constructor (Self : in out T);
+      procedure T'Constructor (Self : in out T; From : T);
+
+      Inside : T;   --  legal, the private part sees the completions
+   end E;
+
+An abstract constructor declared for a type must appear in the visible part of
+a package or generic package -- it exists in order to be seen. That is a rule
+about the constructors of a type declaration. A generic formal constructor is
+a different thing: it is declared in the formal part of a generic, it states
+what an actual must provide rather than what a type has, and declaring it
+:ada:`is abstract` removes a requirement on the actual rather than removing a
+constructor. Such a formal has no completion anywhere. See Constructors and
+generics below.
+
+A concrete declaration in the private part is then required, as in :ada:`E`
+above; omitting it is rejected. The effect of the idiom is therefore to
+*hide* a constructor: the constructor is denied to a client and remains
+available to the package itself and to its private part.
+
+Constructors and generics
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+A generic formal tagged type carries requirements on the constructors its
+actual must provide, and those requirements are stated by declaring formal
+constructors for it, introduced by :ada:`with` as for a formal subprogram.
+
+A formal type given no such indication requires an actual that provides both
+defaults. Declaring a formal constructor states a requirement of its own, in
+place of the parameterless one. Declaring a formal constructor
+:ada:`is abstract` removes the corresponding requirement rather than adding
+one:
+
+.. code-block:: ada
+
+   generic
+      type T1 is tagged private;
+      --  Requires a parameterless and a by-copy constructor if T1 is
+      --  by constructor.
+
+      type T2 is tagged private;
+      with procedure T2'Constructor (Self : in out T2; V : Integer);
+      --  Requires a parametric constructor with this profile,
+      --  and a by-copy constructor.
+
+      type T3 is tagged private;
+      with procedure T3'Constructor (Self : in out T3) is abstract;
+      --  Requires a by-copy constructor only.
+
+      type T4 is tagged private;
+      with procedure T4'Constructor (Self : in out T4) is abstract;
+      with procedure T4'Constructor (Self : in out T4; Src : T4) is abstract;
+      --  Requires neither parameterless nor by-copy constructor.
+   package G is
+   end G;
+
+The two kinds of requirement are checked differently against an actual that
+is not built by constructors:
+
+* A requirement for a *default* constructor -- the parameterless and by-copy
+  ones a formal type asks for when given no indication -- is checked only
+  when the actual is a by-constructor type. A tagged type that is not a
+  by-constructor type is accepted, because such a type is created without
+  constructors in the first place and there is nothing for the requirement
+  to be checked against.
+* A requirement stated by an *explicit* formal constructor is checked
+  against every actual. The actual must declare a constructor matching that
+  profile, whatever kind of type it is.
+
+So a tagged type with no constructors at all is an acceptable actual for
+:ada:`T1`, :ada:`T3` and :ada:`T4` above, whose requirements are all for
+defaults, and is not an acceptable actual for :ada:`T2`, which asks for a
+constructor taking an :ada:`Integer`:
+
+.. code-block:: ada
+
+   type Plain is tagged null record;   --  no constructors at all
+
+   package I is new G (T1 => Plain, T2 => Plain, T3 => Plain, T4 => Plain);
+   --  error: actual for "T2" must provide a matching constructor
+
+.. code-block:: ada
+
+   package Act is
+      --  R1 provides both defaults
+      type R1 is tagged null record;
+      procedure R1'Constructor (Self : in out R1);
+      procedure R1'Constructor (Self : in out R1; V : Integer);
+
+      --  R2 declares a parametric constructor and removes the by-copy one
+      type R2 is tagged null record;
+      procedure R2'Constructor (Self : in out R2; V : Integer);
+      procedure R2'Constructor (Self : in out R2; Src : R2) is abstract;
+   private
+      procedure R2'Constructor (Self : in out R2; Src : R2);
+   end Act;
+
+.. code-block:: ada
+
+   with G;
+   with Act; use Act;
+   package Inst is
+      package I1 is new G (T1 => R1, T2 => R1, T3 => R1, T4 => R1);
+      --  Legal throughout: R1 provides both defaults
+
+      package I2 is new G (T1 => R2, T2 => R2, T3 => R2, T4 => R2);
+      --  Of the four formals only T4 is satisfied:
+      --    error: actual for "T1" must provide a parameterless constructor
+      --    error: actual for "T2" must provide a by-copy constructor
+      --    error: actual for "T3" must provide a by-copy constructor
+   end Inst;
+
+What an actual provides is judged from where the instantiation stands, as
+for any other client. An instantiation written inside :ada:`Act`'s own
+private part sees the concrete completion of the by-copy constructor, so
+there only :ada:`T1` is unsatisfied.
+
+Matching a formal constructor with an actual requires mode conformance.
+Subtype conformance is not required, and could not be, since the profile of
+a generic formal subprogram is never subtype conformant with any other.
+
+A formal constructor must be declared after the formal type it constructs,
+and after any formal type appearing in its profile; beyond that the formal
+types may be given in any order. A constructor cannot be declared by a
+generic instantiation, as for the other attribute subprograms:
+
+.. code-block:: ada
+
+   procedure R'Constructor is new Gen_Ctor;
+   --  error: instantiation not allowed for constructors
+
+Current Restrictions
+^^^^^^^^^^^^^^^^^^^^
+
+The following uses of constructors are currently unimplemented, and are
+rejected by the compiler:
+
+* constructors for untagged types
+* constructors for types with discriminants
+* constructors for types that implement interface types
+* constructors for types with a predicate
+* aggregates of a by-constructor type
+* using a constructor as a function value, for instance as :ada:`T'Make'Access`
+  or as a generic actual.
+
+A constructor is declared for a first subtype, and is shared by every subtype
+of it; declaring one for a subtype is not a temporary restriction but a
+consequence of that, and is rejected.
+
 Destructors
 -----------
 
@@ -2074,6 +2551,8 @@ Another example, which additionally uses the inference of dependent types:
    begin
       Ada.Unchecked_Deallocation(Name => Integer_Access) (A);
    end;
+
+.. _Attribute_Subprograms:
 
 Attribute Subprograms
 ---------------------
