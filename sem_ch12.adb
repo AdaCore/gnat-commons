@@ -7928,6 +7928,22 @@ package body Sem_Ch12 is
          Next (Act);
       end loop;
 
+      --  In GNATprove mode, create body for a function as an expression
+      --  function, so that proof can use the expression as an implicit
+      --  postcondition.
+
+      if GNATprove_Mode
+        and then Ret_Type /= Standard_Void_Type
+      then
+         return
+           Make_Expression_Function (Loc,
+             Specification => Spec_Node,
+             Expression    =>
+               Make_Function_Call (Loc,
+                 Name                   => Actual_Name,
+                 Parameter_Associations => Actuals));
+      end if;
+
       if Ret_Type = Standard_Void_Type then
          Stmt := Make_Procedure_Call_Statement (Loc,
           Name                   => Actual_Name,
