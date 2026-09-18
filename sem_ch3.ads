@@ -165,9 +165,9 @@ package Sem_Ch3 is
    --  node or a plain N_Identifier), find the type of the subtype mark.
 
    function Find_Type_Name (N : Node_Id) return Entity_Id;
-   --  N must be a type declaration. The declared view can be incomplete,
-   --  partial, or full. The behavior of this function depends on what
-   --  declaration, if there is one, N completes:
+   --  N must be a type declaration. The declared view can be partial or full
+   --  but must not be incomplete. The behavior of this function depends on
+   --  what declaration, if there is one, N completes:
    --
    --  - If N is not a completion, the function enters the entity of N in the
    --    name table and returns that entity.

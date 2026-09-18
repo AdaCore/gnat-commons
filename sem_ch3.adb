@@ -3702,11 +3702,15 @@ package body Sem_Ch3 is
       Generate_Definition (T);
 
       --  Process an incomplete declaration. The identifier must not have been
-      --  declared already in the scope. The return value of Find_Type_Name is
-      --  T except in error cases where it can be some already inserted entity
-      --  but we have no use for that entity so we just discard the result.
+      --  declared already in the scope.
 
-      Discard_Node (Find_Type_Name (N));
+      declare
+         Prev : constant Entity_Id := Find_Previous_Or_Enter_Type_View (T);
+      begin
+         if Present (Prev) then
+            Report_Invalid_Type_Completion (Prev, T);
+         end if;
+      end;
 
       Mutate_Ekind         (T, E_Incomplete_Type);
       Set_Etype            (T, T);
@@ -19038,23 +19042,11 @@ package body Sem_Ch3 is
               | N_Task_Type_Declaration
               | N_Protected_Type_Declaration
         and then
-          not (Ada_Version >= Ada_2012
-               and then Is_Incomplete_Type (Prev)
-               and then
-                 Nkind (N)
-                 in N_Private_Type_Declaration
-                  | N_Private_Extension_Declaration)
+          not (Ada_Version >= Ada_2012 and then Is_Incomplete_Type (Prev))
       then
          Report_Invalid_Type_Completion (Prev, Id);
 
          New_Id := Id;
-
-         --  If this is a repeated incomplete declaration, no further
-         --  checks are possible.
-
-         if Nkind (N) = N_Incomplete_Type_Declaration then
-            return Prev;
-         end if;
 
       --  Case of completion of incomplete type
 
