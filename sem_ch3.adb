@@ -721,6 +721,11 @@ package body Sem_Ch3 is
    --  copy will only create references to the stored discriminants and they
    --  need to be replaced with references to the non-stored discriminants.
 
+   procedure Report_Invalid_Type_Completion
+     (Previous_Declaration, Invalid_Completion : Entity_Id);
+   --  Emit an error stating that Invalid_Completion is not a valid completion
+   --  of Previous_Declaration.
+
    procedure Set_Fixed_Range
      (E   : Entity_Id;
       Loc : Source_Ptr;
@@ -19040,13 +19045,8 @@ package body Sem_Ch3 is
                  in N_Private_Type_Declaration
                   | N_Private_Extension_Declaration)
       then
-         Error_Msg_Sloc := Sloc (Prev);
-         Error_Msg_NE ("invalid completion of }", Id, Prev);
+         Report_Invalid_Type_Completion (Prev, Id);
 
-         --  Set scope of Id to avoid cascaded errors. Entity is never
-         --  examined again, except when saving globals in generics.
-
-         Set_Scope (Id, Current_Scope);
          New_Id := Id;
 
          --  If this is a repeated incomplete declaration, no further
@@ -23878,6 +23878,23 @@ package body Sem_Ch3 is
    begin
       Replace (Decl);
    end Replace_Discriminants;
+
+   ------------------------------------
+   -- Report_Invalid_Type_Completion --
+   ------------------------------------
+
+   procedure Report_Invalid_Type_Completion
+     (Previous_Declaration, Invalid_Completion : Entity_Id) is
+   begin
+      Error_Msg_Sloc := Sloc (Previous_Declaration);
+      Error_Msg_NE
+        ("invalid completion of }", Invalid_Completion, Previous_Declaration);
+
+      --  Set scope of invalid completion to avoid cascaded errors. Entity is
+      --  never examined again, except when saving globals in generics.
+
+      Set_Scope (Invalid_Completion, Current_Scope);
+   end Report_Invalid_Type_Completion;
 
    -------------------------------
    -- Set_Completion_Referenced --
