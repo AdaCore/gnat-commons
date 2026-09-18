@@ -538,6 +538,16 @@ package body Sem_Ch3 is
    --  Typ, expand it into a constraint on the stored discriminants and return
    --  the new list of expressions constraining the stored discriminants.
 
+   function Find_Previous_Or_Enter_Type_View
+     (Typ : Entity_Id) return Entity_Id;
+   --  If Typ has no homonym in the current scope (i.e., the current
+   --  declarative region), enter Typ in the environment and return Empty. If
+   --  Typ has a homonym in the current scope and this homonym is not an
+   --  incomplete or partial view of a first subtype, post an error and return
+   --  Empty. Otherwise, do nothing and return the homonym; the caller is
+   --  expected to check whether Typ completes its homonym correctly and set
+   --  the appropriate fields accordingly.
+
    function Find_Type_Of_Object
      (Obj_Def     : Node_Id;
       Related_Nod : Node_Id) return Entity_Id;
@@ -18851,6 +18861,31 @@ package body Sem_Ch3 is
       return Empty;
    end Find_Hidden_Interface;
 
+   --------------------------------------
+   -- Find_Previous_Or_Enter_Type_View --
+   --------------------------------------
+
+   function Find_Previous_Or_Enter_Type_View (Typ : Entity_Id) return Entity_Id
+   is
+      Prev : constant Entity_Id := Current_Entity_In_Scope (Typ);
+   begin
+      if Present (Prev)
+        and then Is_Incomplete_Or_Private_Type (Prev)
+        and then Is_First_Subtype (Prev)
+      then
+         return Prev;
+      else
+         --  Calling Enter_Name is right not only when Prev is Empty but also
+         --  in the other possible cases: Enter_Name will emit an error except
+         --  in special cases like when Prev is an implicit package renaming
+         --  created by a generic instantiation.
+
+         Enter_Name (Typ);
+
+         return Empty;
+      end if;
+   end Find_Previous_Or_Enter_Type_View;
+
    --------------------
    -- Find_Type_Name --
    --------------------
@@ -18963,326 +18998,325 @@ package body Sem_Ch3 is
    begin
       --  Find incomplete declaration, if one was given
 
-      Prev := Current_Entity_In_Scope (Id);
+      Prev := Find_Previous_Or_Enter_Type_View (Id);
 
       --  New type declaration
 
       if No (Prev) then
-         Enter_Name (Id);
          return Id;
+      end if;
 
       --  Previous declaration exists
 
-      else
-         Prev_Par := Parent (Prev);
+      Prev_Par := Parent (Prev);
 
-         --  If Prev is not an incomplete or partial view of a first subtype,
-         --  there is no possible valid completion for it. We call Enter_Name
-         --  which will emit an error except in special cases like when Prev is
-         --  an implicit package renaming created by a generic instantiation.
+      --  If Prev is not an incomplete or partial view of a first subtype,
+      --  there is no possible valid completion for it. We call Enter_Name
+      --  which will emit an error except in special cases like when Prev is
+      --  an implicit package renaming created by a generic instantiation.
 
-         if not (Is_Incomplete_Or_Private_Type (Prev)
-                 and then Is_First_Subtype (Prev))
-         then
-            Enter_Name (Id);
-            return Id;
+      if not (Is_Incomplete_Or_Private_Type (Prev)
+              and then Is_First_Subtype (Prev))
+      then
+         Enter_Name (Id);
+         return Id;
+      end if;
+
+      --  Check invalid completion of private or incomplete type. The
+      --  completion of an incomplete view must be a non-incomplete type
+      --  declaration (RM 3.10.1 (3/3)) and the completion of a partial view
+      --  must be a full type declaration (RM 7.3 (4)). Before Ada 2012, a
+      --  full type declaration is needed in the two cases.
+
+      if Nkind (N)
+         not in N_Full_Type_Declaration
+              | N_Task_Type_Declaration
+              | N_Protected_Type_Declaration
+        and then
+          not (Ada_Version >= Ada_2012
+               and then Is_Incomplete_Type (Prev)
+               and then
+                 Nkind (N)
+                 in N_Private_Type_Declaration
+                  | N_Private_Extension_Declaration)
+      then
+         Error_Msg_Sloc := Sloc (Prev);
+         Error_Msg_NE ("invalid completion of }", Id, Prev);
+
+         --  Set scope of Id to avoid cascaded errors. Entity is never
+         --  examined again, except when saving globals in generics.
+
+         Set_Scope (Id, Current_Scope);
+         New_Id := Id;
+
+         --  If this is a repeated incomplete declaration, no further
+         --  checks are possible.
+
+         if Nkind (N) = N_Incomplete_Type_Declaration then
+            return Prev;
          end if;
 
-         --  Check invalid completion of private or incomplete type. The
-         --  completion of an incomplete view must be a non-incomplete type
-         --  declaration (RM 3.10.1 (3/3)) and the completion of a partial view
-         --  must be a full type declaration (RM 7.3 (4)). Before Ada 2012, a
-         --  full type declaration is needed in the two cases.
+      --  Case of completion of incomplete type
 
-         if Nkind (N)
-            not in N_Full_Type_Declaration
-                 | N_Task_Type_Declaration
-                 | N_Protected_Type_Declaration
-           and then
-             not (Ada_Version >= Ada_2012
-                  and then Is_Incomplete_Type (Prev)
-                  and then
-                    Nkind (N)
-                    in N_Private_Type_Declaration
-                     | N_Private_Extension_Declaration)
+      elsif Ekind (Prev) = E_Incomplete_Type
+        and then
+          not (Ada_Version >= Ada_2012
+               and then Present (Full_View (Prev))
+               and then Is_Private_Type (Full_View (Prev)))
+      then
+         --  Indicate that the incomplete declaration has a completion. The
+         --  defining occurrence of the incomplete declaration remains the
+         --  visible one, and the procedure Get_Full_View dereferences it
+         --  whenever the type is used.
+
+         if Present (Full_View (Prev)) then
+            Error_Msg_NE ("invalid redeclaration of }", Id, Prev);
+         end if;
+
+         Set_Full_View (Prev, Id);
+         Append_Entity (Id, Current_Scope);
+         Set_Is_Public (Id, Is_Public (Prev));
+         New_Id := Prev;
+
+         --  If the incomplete view is tagged, a class_wide type has been
+         --  created already. Use it for the private type as well, in order
+         --  to prevent multiple incompatible class-wide types that may be
+         --  created for self-referential anonymous access components.
+
+         if Is_Tagged_Type (Prev) and then Present (Class_Wide_Type (Prev))
          then
-            Error_Msg_Sloc := Sloc (Prev);
-            Error_Msg_NE ("invalid completion of }", Id, Prev);
+            Mutate_Ekind (Id, Ekind (Prev));         --  will be reset later
+            Set_Class_Wide_Type (Id, Class_Wide_Type (Prev));
 
-            --  Set scope of Id to avoid cascaded errors. Entity is never
-            --  examined again, except when saving globals in generics.
+            --  Type of the class-wide type is the current Id. Previously
+            --  this was not done for private declarations because of order-
+            --  of-elaboration issues in the back end, but gigi now handles
+            --  this properly.
 
-            Set_Scope (Id, Current_Scope);
-            New_Id := Id;
+            Set_Etype (Class_Wide_Type (Id), Id);
+         end if;
 
-            --  If this is a repeated incomplete declaration, no further
-            --  checks are possible.
+      --  Case of full declaration of private type
 
-            if Nkind (N) = N_Incomplete_Type_Declaration then
-               return Prev;
-            end if;
+      else
+         --  If the private type was a completion of an incomplete type then
+         --  update Prev to reference the private type
 
-         --  Case of completion of incomplete type
-
-         elsif Ekind (Prev) = E_Incomplete_Type
-           and then
-             not (Ada_Version >= Ada_2012
-                  and then Present (Full_View (Prev))
-                  and then Is_Private_Type (Full_View (Prev)))
+         if Ada_Version >= Ada_2012
+           and then Ekind (Prev) = E_Incomplete_Type
+           and then Present (Full_View (Prev))
+           and then Is_Private_Type (Full_View (Prev))
          then
-            --  Indicate that the incomplete declaration has a completion. The
-            --  defining occurrence of the incomplete declaration remains the
-            --  visible one, and the procedure Get_Full_View dereferences it
-            --  whenever the type is used.
+            Prev := Full_View (Prev);
+            Prev_Par := Parent (Prev);
+         end if;
 
-            if Present (Full_View (Prev)) then
+         if Nkind (N) = N_Full_Type_Declaration
+           and then
+             Nkind (Type_Definition (N))
+             in N_Record_Definition | N_Derived_Type_Definition
+           and then Interface_Present (Type_Definition (N))
+         then
+            Error_Msg_N
+              ("completion of private type cannot be an interface", N);
+         end if;
+
+         if Nkind (Parent (Prev)) /= N_Private_Extension_Declaration then
+            if Etype (Prev) /= Prev then
+
+               --  Prev is a private subtype or a derived type, and needs
+               --  no completion.
+
                Error_Msg_NE ("invalid redeclaration of }", Id, Prev);
-            end if;
+               New_Id := Id;
 
-            Set_Full_View (Prev, Id);
-            Append_Entity (Id, Current_Scope);
-            Set_Is_Public (Id, Is_Public (Prev));
-            New_Id := Prev;
-
-            --  If the incomplete view is tagged, a class_wide type has been
-            --  created already. Use it for the private type as well, in order
-            --  to prevent multiple incompatible class-wide types that may be
-            --  created for self-referential anonymous access components.
-
-            if Is_Tagged_Type (Prev)
-              and then Present (Class_Wide_Type (Prev))
+            elsif Ekind (Prev) = E_Private_Type
+              and then
+                Nkind (N)
+                in N_Task_Type_Declaration | N_Protected_Type_Declaration
             then
-               Mutate_Ekind (Id, Ekind (Prev));         --  will be reset later
-               Set_Class_Wide_Type (Id, Class_Wide_Type (Prev));
+               Error_Msg_N
+                 ("completion of nonlimited type cannot be limited", N);
 
-               --  Type of the class-wide type is the current Id. Previously
-               --  this was not done for private declarations because of order-
-               --  of-elaboration issues in the back end, but gigi now handles
-               --  this properly.
+            elsif Ekind (Prev) = E_Record_Type_With_Private
+              and then
+                Nkind (N)
+                in N_Task_Type_Declaration | N_Protected_Type_Declaration
+            then
+               if not Is_Limited_Record (Prev) then
+                  Error_Msg_N
+                    ("completion of nonlimited type cannot be limited", N);
 
-               Set_Etype (Class_Wide_Type (Id), Id);
+               elsif No (Interface_List (N)) then
+                  Error_Msg_N
+                    ("completion of tagged private type must be tagged", N);
+               end if;
             end if;
 
-         --  Case of full declaration of private type
+         --  Ada 2005 (AI-251): Private extension declaration of a task
+         --  type or a protected type. This case arises when covering
+         --  interface types.
+
+         elsif Nkind (N)
+               in N_Task_Type_Declaration | N_Protected_Type_Declaration
+         then
+            null;
+
+         elsif Nkind (N) /= N_Full_Type_Declaration
+           or else Nkind (Type_Definition (N)) /= N_Derived_Type_Definition
+         then
+            Error_Msg_N
+              ("full view of private extension must be an extension", N);
+
+         elsif not Abstract_Present (Parent (Prev))
+           and then Abstract_Present (Type_Definition (N))
+         then
+            Error_Msg_N
+              ("full view of non-abstract extension cannot be abstract", N);
+         end if;
+
+         if not In_Private_Part (Current_Scope) then
+            Error_Msg_N
+              ("declaration of full view must appear in private part", N);
+         end if;
+
+         if Ada_Version >= Ada_2012 then
+            Check_Duplicate_Aspects;
+         end if;
+
+         Copy_And_Swap (Prev, Id);
+
+         New_Id := Prev;
+
+         --  We swap the values of Prev and Id to match the swap that was
+         --  performed in the entity table.
+
+         Prev := Id;
+         Id := New_Id;
+
+         Set_Has_Private_Declaration (Id);
+         Set_Has_Private_Declaration (Prev);
+
+         --  AI12-0133: Indicate whether we have a partial view with
+         --  unknown discriminants, in which case initialization of objects
+         --  of the type do not receive an invariant check.
+
+         Set_Partial_View_Has_Unknown_Discr
+           (Id, Has_Unknown_Discriminants (Prev));
+
+         --  Preserve aspect and iterator flags that may have been set on
+         --  the partial view.
+
+         Set_Has_Delayed_Aspects (Id, Has_Delayed_Aspects (Prev));
+         Set_Has_Implicit_Dereference (Id, Has_Implicit_Dereference (Prev));
+
+         --  If no error, propagate freeze_node from private to full view.
+         --  It may have been generated for an early operational item.
+
+         if Present (Freeze_Node (Prev))
+           and then Serious_Errors_Detected = 0
+           and then No (Full_View (Prev))
+         then
+            Set_Freeze_Node (Id, Freeze_Node (Prev));
+            Set_Freeze_Node (Prev, Empty);
+            Set_First_Rep_Item (Id, First_Rep_Item (Prev));
+         end if;
+
+         Set_Full_View (Prev, Id);
+      end if;
+
+      --  Verify that full declaration conforms to partial one
+
+      if Is_Incomplete_Or_Private_Type (Prev)
+        and then Present (Discriminant_Specifications (Prev_Par))
+      then
+         if Present (Discriminant_Specifications (N)) then
+            Check_Discriminant_Conformance (N, Prev);
 
          else
-            --  If the private type was a completion of an incomplete type then
-            --  update Prev to reference the private type
+            Error_Msg_N ("missing discriminants in full type declaration", N);
 
-            if Ada_Version >= Ada_2012
-              and then Ekind (Prev) = E_Incomplete_Type
-              and then Present (Full_View (Prev))
-              and then Is_Private_Type (Full_View (Prev))
-            then
-               Prev := Full_View (Prev);
-               Prev_Par := Parent (Prev);
-            end if;
+            --  To avoid cascaded errors on subsequent use, share the
+            --  discriminants of the partial view.
 
-            if Nkind (N) = N_Full_Type_Declaration
-              and then Nkind (Type_Definition (N)) in
-                         N_Record_Definition | N_Derived_Type_Definition
-              and then Interface_Present (Type_Definition (N))
-            then
-               Error_Msg_N
-                 ("completion of private type cannot be an interface", N);
-            end if;
-
-            if Nkind (Parent (Prev)) /= N_Private_Extension_Declaration then
-               if Etype (Prev) /= Prev then
-
-                  --  Prev is a private subtype or a derived type, and needs
-                  --  no completion.
-
-                  Error_Msg_NE ("invalid redeclaration of }", Id, Prev);
-                  New_Id := Id;
-
-               elsif Ekind (Prev) = E_Private_Type
-                 and then Nkind (N) in N_Task_Type_Declaration
-                                     | N_Protected_Type_Declaration
-               then
-                  Error_Msg_N
-                   ("completion of nonlimited type cannot be limited", N);
-
-               elsif Ekind (Prev) = E_Record_Type_With_Private
-                 and then Nkind (N) in N_Task_Type_Declaration
-                                     | N_Protected_Type_Declaration
-               then
-                  if not Is_Limited_Record (Prev) then
-                     Error_Msg_N
-                        ("completion of nonlimited type cannot be limited", N);
-
-                  elsif No (Interface_List (N)) then
-                     Error_Msg_N
-                        ("completion of tagged private type must be tagged",
-                         N);
-                  end if;
-               end if;
-
-            --  Ada 2005 (AI-251): Private extension declaration of a task
-            --  type or a protected type. This case arises when covering
-            --  interface types.
-
-            elsif Nkind (N) in N_Task_Type_Declaration
-                             | N_Protected_Type_Declaration
-            then
-               null;
-
-            elsif Nkind (N) /= N_Full_Type_Declaration
-              or else Nkind (Type_Definition (N)) /= N_Derived_Type_Definition
-            then
-               Error_Msg_N
-                 ("full view of private extension must be an extension", N);
-
-            elsif not Abstract_Present (Parent (Prev))
-              and then Abstract_Present (Type_Definition (N))
-            then
-               Error_Msg_N
-                 ("full view of non-abstract extension cannot be abstract", N);
-            end if;
-
-            if not In_Private_Part (Current_Scope) then
-               Error_Msg_N
-                 ("declaration of full view must appear in private part", N);
-            end if;
-
-            if Ada_Version >= Ada_2012 then
-               Check_Duplicate_Aspects;
-            end if;
-
-            Copy_And_Swap (Prev, Id);
-
-            New_Id := Prev;
-
-            --  We swap the values of Prev and Id to match the swap that was
-            --  performed in the entity table.
-
-            Prev := Id;
-            Id := New_Id;
-
-            Set_Has_Private_Declaration (Id);
-            Set_Has_Private_Declaration (Prev);
-
-            --  AI12-0133: Indicate whether we have a partial view with
-            --  unknown discriminants, in which case initialization of objects
-            --  of the type do not receive an invariant check.
-
-            Set_Partial_View_Has_Unknown_Discr
-              (Id, Has_Unknown_Discriminants (Prev));
-
-            --  Preserve aspect and iterator flags that may have been set on
-            --  the partial view.
-
-            Set_Has_Delayed_Aspects      (Id, Has_Delayed_Aspects      (Prev));
-            Set_Has_Implicit_Dereference (Id, Has_Implicit_Dereference (Prev));
-
-            --  If no error, propagate freeze_node from private to full view.
-            --  It may have been generated for an early operational item.
-
-            if Present (Freeze_Node (Prev))
-              and then Serious_Errors_Detected = 0
-              and then No (Full_View (Prev))
-            then
-               Set_Freeze_Node (Id, Freeze_Node (Prev));
-               Set_Freeze_Node (Prev, Empty);
-               Set_First_Rep_Item (Id, First_Rep_Item (Prev));
-            end if;
-
-            Set_Full_View (Prev, Id);
+            Set_Discriminant_Specifications
+              (N, Discriminant_Specifications (Prev_Par));
          end if;
+      end if;
 
-         --  Verify that full declaration conforms to partial one
+      --  A prior untagged partial view can have an associated class-wide
+      --  type due to use of the class attribute, and in this case the full
+      --  type must also be tagged. This Ada 95 usage is deprecated in favor
+      --  of incomplete tagged declarations, but we check for it.
 
-         if Is_Incomplete_Or_Private_Type (Prev)
-           and then Present (Discriminant_Specifications (Prev_Par))
+      if Is_Type (Prev)
+        and then
+          (Is_Tagged_Type (Prev) or else Present (Class_Wide_Type (Prev)))
+      then
+         --  Ada 2012 (AI05-0162): A private type may be the completion of
+         --  an incomplete type.
+
+         if Ada_Version >= Ada_2012
+           and then Is_Incomplete_Type (Prev)
+           and then
+             Nkind (N)
+             in N_Private_Type_Declaration | N_Private_Extension_Declaration
          then
-            if Present (Discriminant_Specifications (N)) then
-               Check_Discriminant_Conformance (N, Prev);
+            --  No need to check private extensions since they are tagged
 
-            else
-               Error_Msg_N
-                 ("missing discriminants in full type declaration", N);
-
-               --  To avoid cascaded errors on subsequent use, share the
-               --  discriminants of the partial view.
-
-               Set_Discriminant_Specifications (N,
-                 Discriminant_Specifications (Prev_Par));
-            end if;
-         end if;
-
-         --  A prior untagged partial view can have an associated class-wide
-         --  type due to use of the class attribute, and in this case the full
-         --  type must also be tagged. This Ada 95 usage is deprecated in favor
-         --  of incomplete tagged declarations, but we check for it.
-
-         if Is_Type (Prev)
-           and then (Is_Tagged_Type (Prev)
-                      or else Present (Class_Wide_Type (Prev)))
-         then
-            --  Ada 2012 (AI05-0162): A private type may be the completion of
-            --  an incomplete type.
-
-            if Ada_Version >= Ada_2012
-              and then Is_Incomplete_Type (Prev)
-              and then Nkind (N) in N_Private_Type_Declaration
-                                  | N_Private_Extension_Declaration
+            if Nkind (N) = N_Private_Type_Declaration
+              and then not Tagged_Present (N)
             then
-               --  No need to check private extensions since they are tagged
-
-               if Nkind (N) = N_Private_Type_Declaration
-                 and then not Tagged_Present (N)
-               then
-                  Tag_Mismatch;
-               end if;
-
-            --  The full declaration is either a tagged type (including
-            --  a synchronized type that implements interfaces) or a
-            --  type extension, otherwise this is an error.
-
-            elsif Nkind (N) in N_Task_Type_Declaration
-                             | N_Protected_Type_Declaration
-            then
-               if No (Interface_List (N)) and then not Error_Posted (N) then
-                  Tag_Mismatch;
-               end if;
-
-            elsif Nkind (Type_Definition (N)) = N_Record_Definition then
-
-               --  Indicate that the previous declaration (tagged incomplete
-               --  or private declaration) requires the same on the full one.
-
-               if not Tagged_Present (Type_Definition (N)) then
-                  Tag_Mismatch;
-                  Set_Is_Tagged_Type (Id);
-               end if;
-
-            elsif Nkind (Type_Definition (N)) = N_Derived_Type_Definition then
-               if No (Record_Extension_Part (Type_Definition (N))) then
-                  Error_Msg_NE
-                    ("full declaration of } must be a record extension",
-                     Id, Prev);
-
-                  --  Set some attributes to produce a usable full view
-
-                  Set_Is_Tagged_Type (Id);
-               end if;
-
-            else
                Tag_Mismatch;
             end if;
-         end if;
 
-         if Present (Prev)
-           and then Nkind (Parent (Prev)) = N_Incomplete_Type_Declaration
-           and then Present (Premature_Use (Parent (Prev)))
+         --  The full declaration is either a tagged type (including
+         --  a synchronized type that implements interfaces) or a
+         --  type extension, otherwise this is an error.
+
+         elsif Nkind (N)
+               in N_Task_Type_Declaration | N_Protected_Type_Declaration
          then
-            Error_Msg_Sloc := Sloc (N);
-            Error_Msg_N
-              ("\full declaration #", Premature_Use (Parent (Prev)));
-         end if;
+            if No (Interface_List (N)) and then not Error_Posted (N) then
+               Tag_Mismatch;
+            end if;
 
-         return New_Id;
+         elsif Nkind (Type_Definition (N)) = N_Record_Definition then
+
+            --  Indicate that the previous declaration (tagged incomplete
+            --  or private declaration) requires the same on the full one.
+
+            if not Tagged_Present (Type_Definition (N)) then
+               Tag_Mismatch;
+               Set_Is_Tagged_Type (Id);
+            end if;
+
+         elsif Nkind (Type_Definition (N)) = N_Derived_Type_Definition then
+            if No (Record_Extension_Part (Type_Definition (N))) then
+               Error_Msg_NE
+                 ("full declaration of } must be a record extension",
+                  Id,
+                  Prev);
+
+               --  Set some attributes to produce a usable full view
+
+               Set_Is_Tagged_Type (Id);
+            end if;
+
+         else
+            Tag_Mismatch;
+         end if;
       end if;
+
+      if Present (Prev)
+        and then Nkind (Parent (Prev)) = N_Incomplete_Type_Declaration
+        and then Present (Premature_Use (Parent (Prev)))
+      then
+         Error_Msg_Sloc := Sloc (N);
+         Error_Msg_N ("\full declaration #", Premature_Use (Parent (Prev)));
+      end if;
+
+      return New_Id;
    end Find_Type_Name;
 
    -------------------------
