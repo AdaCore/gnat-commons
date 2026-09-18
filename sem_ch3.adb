@@ -3621,15 +3621,17 @@ package body Sem_Ch3 is
 
    procedure Analyze_Incomplete_Type_Decl (N : Node_Id) is
       F : constant Boolean := Is_Pure (Current_Scope);
-      T : Entity_Id;
+      T : constant Entity_Id := Defining_Identifier (N);
 
    begin
-      Generate_Definition (Defining_Identifier (N));
+      Generate_Definition (T);
 
       --  Process an incomplete declaration. The identifier must not have been
-      --  declared already in the scope.
+      --  declared already in the scope. The return value of Find_Type_Name is
+      --  T except in error cases where it can be some already inserted entity
+      --  but we have no use for that entity so we just discard the result.
 
-      T := Find_Type_Name (N);
+      Discard_Node (Find_Type_Name (N));
 
       Mutate_Ekind         (T, E_Incomplete_Type);
       Set_Etype            (T, T);
