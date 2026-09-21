@@ -96,29 +96,6 @@ package body Ghost is
    --  Returns the ghost level applicable for the given entity Id in a similar
    --  manner as Ghost_Policy_In_Effect.
 
-   function Ghost_Policy_In_Effect (Id : Entity_Id) return Name_Id;
-   --  Returns the ghost policy applicable for the given entity Id.
-   --
-   --  SPARK RM 6.9 (3):
-   --
-   --  An object declaration which occurs inside an expression in a ghost
-   --  declaration, statement, assertion pragma or specification aspect
-   --  declaration is a ghost declaration.
-   --
-   --  If this declaration does not have the Ghost aspect specified, the
-   --  assertion policy applicable to this declaration comes from the policy
-   --  applicable to the enclosing declaration, statement, assertion pragma
-   --  or specification aspect.
-   --
-   --  If the declaration occurs inside a ghost declaration, ghost statement,
-   --  assertion pragma or specification aspect and the assertion policy
-   --  applicable to this scope is Ignore, then the assertion policy applicable
-   --  to the declaration is also Ignore.
-   --
-   --  Otherwise, the assertion policy applicable to an object declaration
-   --  comes either from its assertion level if any, or from the ghost
-   --  policy at the point of declaration.
-
    procedure Install_Ghost_Region
      (Mode : Name_Id; N : Node_Id; Level : Entity_Id);
    pragma Inline (Install_Ghost_Region);
@@ -3082,6 +3059,11 @@ package body Ghost is
 
    procedure Set_Is_Ghost_Entity (Id : Entity_Id) is
       Policy : constant Name_Id := Ghost_Policy_In_Effect (Id);
+   begin
+      Set_Is_Ghost_Entity (Id, Policy);
+   end Set_Is_Ghost_Entity;
+
+   procedure Set_Is_Ghost_Entity (Id : Entity_Id; Policy : Name_Id) is
    begin
       if Policy = Name_Check then
          Set_Is_Checked_Ghost_Entity (Id);

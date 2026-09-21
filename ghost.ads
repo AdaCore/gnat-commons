@@ -116,6 +116,29 @@ package Ghost is
    function Implements_Ghost_Interface (Typ : Entity_Id) return Boolean;
    --  Determine whether type Typ implements at least one Ghost interface
 
+   function Ghost_Policy_In_Effect (Id : Entity_Id) return Name_Id;
+   --  Returns the ghost policy applicable for the given entity Id.
+   --
+   --  SPARK RM 6.9 (3):
+   --
+   --  An object declaration which occurs inside an expression in a ghost
+   --  declaration, statement, assertion pragma or specification aspect
+   --  declaration is a ghost declaration.
+   --
+   --  If this declaration does not have the Ghost aspect specified, the
+   --  assertion policy applicable to this declaration comes from the policy
+   --  applicable to the enclosing declaration, statement, assertion pragma
+   --  or specification aspect.
+   --
+   --  If the declaration occurs inside a ghost declaration, ghost statement,
+   --  assertion pragma or specification aspect and the assertion policy
+   --  applicable to this scope is Ignore, then the assertion policy applicable
+   --  to the declaration is also Ignore.
+   --
+   --  Otherwise, the assertion policy applicable to an object declaration
+   --  comes either from its assertion level if any, or from the ghost
+   --  policy at the point of declaration.
+
    procedure Initialize;
    --  Initialize internal tables
 
@@ -317,6 +340,11 @@ package Ghost is
 
    procedure Set_Is_Ghost_Entity (Id : Entity_Id);
    --  Set the relevant Ghost attributes of entity Id depending on the current
-   --  Ghost assertion policy in effect.
+   --  Ghost assertion policy in effect for the Id.
+
+   procedure Set_Is_Ghost_Entity (Id : Entity_Id; Policy : Name_Id);
+   --  Set the relevant Ghost attributes of entity Id depending on the current
+   --  Ghost assertion policy in effect. Here the policy is calculated
+   --  externally.
 
 end Ghost;

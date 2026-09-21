@@ -17165,10 +17165,23 @@ package body Sem_Ch3 is
 
       --  If the parent subprogram is marked as Ghost, then so is the derived
       --  subprogram. The ghost policy for the derived subprogram is set from
-      --  the effective ghost policy at the point of derived type declaration.
+      --  the effective ghost policy of the original subprogram at the point of
+      --  derived type declaration.
 
       if Is_Ghost_Entity (Parent_Subp) then
-         Set_Is_Ghost_Entity (New_Subp);
+         --  Rewrite the default ghost properties applied to enties based on
+         --  the ghost region of the type.
+
+         Set_Is_Ignored_Ghost_Entity (New_Subp, False);
+         Set_Is_Checked_Ghost_Entity (New_Subp, False);
+
+         Set_Is_Ghost_Entity (New_Subp, Ghost_Policy_In_Effect (Parent_Subp));
+
+         --  Copy the level and implicitness of the original subprogram
+
+         Set_Is_Implicit_Ghost (New_Subp, Is_Implicit_Ghost (Parent_Subp));
+         Set_Ghost_Assertion_Level
+           (New_Subp, Ghost_Assertion_Level (Parent_Subp));
       end if;
 
       --  A derived function with a controlling result is abstract. If the
