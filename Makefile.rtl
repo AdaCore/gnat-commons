@@ -3068,6 +3068,7 @@ ifeq ($(strip $(filter-out darwin%,$(target_os))),)
     s-taspri.ads<libgnarl/s-taspri__posix.ads \
     g-sercom.adb<libgnat/g-sercom__linux.adb \
     s-tpopsp.adb<libgnarl/s-tpopsp__posix-foreign.adb
+  EXTRA_GNATRTL_NONTASKING_OBJS += cfsetxspeed.o
 
   ifeq ($(strip $(filter-out %86,$(target_cpu))),)
     LIBGNAT_TARGET_PAIRS += \
@@ -3203,6 +3204,8 @@ endif
 ifeq ($(strip $(filter-out linux%,$(target_os))),)
   LIBGNAT_TARGET_PAIRS += \
     g-sercom.adb<libgnat/g-sercom__linux.adb
+
+  EXTRA_GNATRTL_NONTASKING_OBJS += cfsetxspeed.o
 endif
 
 # Turn on shared gnatlib for specific vx7r2 targets for RTP runtimes. Once

@@ -83,6 +83,9 @@ butil.adb
 butil.ads
 casing.adb
 casing.ads
+cfsetxspeed.sh
+cfsetxspeed-symbol-probe.c
+cfsetxspeed-tmplt.c
 checks.adb
 checks.ads
 clean.adb

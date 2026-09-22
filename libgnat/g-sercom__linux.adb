@@ -242,10 +242,10 @@ package body GNAT.Serial_Communications is
       pragma Import (C, tcflush, "tcflush");
 
       function cfsetospeed (termios_p : Address; speed : speed_t) return int;
-      pragma Import (C, cfsetospeed, "cfsetospeed");
+      pragma Import (C, cfsetospeed, "__gnat_cfsetospeed");
 
       function cfsetispeed (termios_p : Address; speed : speed_t) return int;
-      pragma Import (C, cfsetispeed, "cfsetispeed");
+      pragma Import (C, cfsetispeed, "__gnat_cfsetispeed");
 
       Current : termios;
 
