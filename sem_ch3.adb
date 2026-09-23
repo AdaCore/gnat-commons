@@ -290,14 +290,9 @@ package body Sem_Ch3 is
    --  Check that the expression represented by E is suitable for use as a
    --  digits expression, i.e. it is of integer type, positive and static.
 
-   procedure Check_Discriminant_Conformance
-     (N        : Node_Id;
-      Prev     : Entity_Id;
-      Prev_Loc : Node_Id);
+   procedure Check_Discriminant_Conformance (N : Node_Id; Prev : Entity_Id);
    --  Check that the discriminants of a full type N fully conform to the
-   --  discriminants of the corresponding partial view Prev. Prev_Loc indicates
-   --  the source location of the partial view, which may be different than
-   --  Prev in the case of private types.
+   --  discriminants of the corresponding partial view Prev.
 
    procedure Check_Initialization (T : Entity_Id; Exp : Node_Id);
    --  Validate the initialization of an object declaration. T is the required
@@ -12856,11 +12851,7 @@ package body Sem_Ch3 is
    -- Check_Discriminant_Conformance --
    ------------------------------------
 
-   procedure Check_Discriminant_Conformance
-     (N        : Node_Id;
-      Prev     : Entity_Id;
-      Prev_Loc : Node_Id)
-   is
+   procedure Check_Discriminant_Conformance (N : Node_Id; Prev : Entity_Id) is
       Old_Discr      : Entity_Id := First_Discriminant (Prev);
       New_Discr      : Node_Id   := First (Discriminant_Specifications (N));
       New_Discr_Id   : Entity_Id;
@@ -12879,7 +12870,7 @@ package body Sem_Ch3 is
 
       procedure Conformance_Error (Msg : String; N : Node_Id) is
       begin
-         Error_Msg_Sloc := Sloc (Prev_Loc);
+         Error_Msg_Sloc := Sloc (Prev);
          Error_Msg_N -- CODEFIX
            ("not fully conformant with declaration#!", N);
          Error_Msg_NE (Msg, N, N);
@@ -18803,7 +18794,7 @@ package body Sem_Ch3 is
    --------------------
 
    function Find_Type_Name (N : Node_Id) return Entity_Id is
-      Id       : constant Entity_Id := Defining_Identifier (N);
+      Id       : Entity_Id := Defining_Identifier (N);
       New_Id   : Entity_Id;
       Prev     : Entity_Id;
       Prev_Par : Node_Id;
@@ -18815,9 +18806,7 @@ package body Sem_Ch3 is
       procedure Tag_Mismatch;
       --  Diagnose a tagged partial view whose full view is untagged. We post
       --  the message on the full view, with a reference to the previous
-      --  partial view. The partial view can be private or incomplete, and
-      --  these are handled in a different manner, so we determine the position
-      --  of the error message from the respective slocs of both.
+      --  partial view. The partial view can be private or incomplete.
 
       -----------------------------
       -- Check_Duplicate_Aspects --
@@ -18896,27 +18885,14 @@ package body Sem_Ch3 is
 
       procedure Tag_Mismatch is
       begin
-         if Sloc (Prev) < Sloc (Id) then
-            if Ada_Version >= Ada_2012
-              and then Nkind (N) = N_Private_Type_Declaration
-            then
-               Error_Msg_NE
-                 ("declaration of private } must be a tagged type", Id, Prev);
-            else
-               Error_Msg_NE
-                 ("full declaration of } must be a tagged type", Id, Prev);
-            end if;
-
+         if Ada_Version >= Ada_2012
+           and then Nkind (N) = N_Private_Type_Declaration
+         then
+            Error_Msg_NE
+              ("declaration of private } must be a tagged type", Id, Prev);
          else
-            if Ada_Version >= Ada_2012
-              and then Nkind (N) = N_Private_Type_Declaration
-            then
-               Error_Msg_NE
-                 ("declaration of private } must be a tagged type", Prev, Id);
-            else
-               Error_Msg_NE
-                 ("full declaration of } must be a tagged type", Prev, Id);
-            end if;
+            Error_Msg_NE
+              ("full declaration of } must be a tagged type", Id, Prev);
          end if;
       end Tag_Mismatch;
 
@@ -19112,36 +19088,44 @@ package body Sem_Ch3 is
             end if;
 
             Copy_And_Swap (Prev, Id);
-            Set_Has_Private_Declaration (Prev);
+
+            New_Id := Prev;
+
+            --  We swap the values of Prev and Id to match the swap that was
+            --  performed in the entity table.
+
+            Prev := Id;
+            Id := New_Id;
+
             Set_Has_Private_Declaration (Id);
+            Set_Has_Private_Declaration (Prev);
 
             --  AI12-0133: Indicate whether we have a partial view with
             --  unknown discriminants, in which case initialization of objects
             --  of the type do not receive an invariant check.
 
             Set_Partial_View_Has_Unknown_Discr
-              (Prev, Has_Unknown_Discriminants (Id));
+              (Id, Has_Unknown_Discriminants (Prev));
 
             --  Preserve aspect and iterator flags that may have been set on
             --  the partial view.
 
-            Set_Has_Delayed_Aspects      (Prev, Has_Delayed_Aspects      (Id));
-            Set_Has_Implicit_Dereference (Prev, Has_Implicit_Dereference (Id));
+            Set_Has_Delayed_Aspects      (Id, Has_Delayed_Aspects      (Prev));
+            Set_Has_Implicit_Dereference (Id, Has_Implicit_Dereference (Prev));
 
             --  If no error, propagate freeze_node from private to full view.
             --  It may have been generated for an early operational item.
 
-            if Present (Freeze_Node (Id))
+            if Present (Freeze_Node (Prev))
               and then Serious_Errors_Detected = 0
-              and then No (Full_View (Id))
+              and then No (Full_View (Prev))
             then
-               Set_Freeze_Node (Prev, Freeze_Node (Id));
-               Set_Freeze_Node (Id, Empty);
-               Set_First_Rep_Item (Prev, First_Rep_Item (Id));
+               Set_Freeze_Node (Id, Freeze_Node (Prev));
+               Set_Freeze_Node (Prev, Empty);
+               Set_First_Rep_Item (Id, First_Rep_Item (Prev));
             end if;
 
-            Set_Full_View (Id, Prev);
-            New_Id := Prev;
+            Set_Full_View (Prev, Id);
          end if;
 
          --  Verify that full declaration conforms to partial one
@@ -19150,11 +19134,7 @@ package body Sem_Ch3 is
            and then Present (Discriminant_Specifications (Prev_Par))
          then
             if Present (Discriminant_Specifications (N)) then
-               if Ekind (Prev) = E_Incomplete_Type then
-                  Check_Discriminant_Conformance (N, Prev, Prev);
-               else
-                  Check_Discriminant_Conformance (N, Prev, Id);
-               end if;
+               Check_Discriminant_Conformance (N, Prev);
 
             else
                Error_Msg_N
@@ -19218,7 +19198,7 @@ package body Sem_Ch3 is
                if No (Record_Extension_Part (Type_Definition (N))) then
                   Error_Msg_NE
                     ("full declaration of } must be a record extension",
-                     Prev, Id);
+                     Id, Prev);
 
                   --  Set some attributes to produce a usable full view
 
