@@ -3112,7 +3112,9 @@ package body Sem_Ch12 is
                --  take place e.g. within an enclosing generic unit.
 
                if Has_Contracts (Assoc.An_Formal)
-                 and then (Expander_Active or GNATprove_Mode)
+                 and then
+                   (Expander_Active
+                      or (GNATprove_Mode and not Inside_A_Generic))
                then
                   Build_Subprogram_Wrapper
                     (Match             => Match,
