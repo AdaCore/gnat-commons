@@ -3196,7 +3196,7 @@ that relate to integrated preprocessing.
          project Prj is
             package Compiler is
                for Switches ("Ada") use
-                 ("-gnatep=" & Prj'Project_Dir & "prep.def");
+                 ("-gnatep=" & Prj'Project_Dir & "prep.data");
             end Compiler;
          end Prj;
 
@@ -3288,7 +3288,10 @@ that relate to integrated preprocessing.
     ``and``, ``or`` and ``then``.  You can write ``new_value`` as a
     literal string, an Ada identifier or any Ada reserved word. A
     symbol declared with this switch replaces a symbol with the same
-    name defined in a definition file.
+    name defined in a definition file. Note that, unlike with
+    :switch:`-gnateD`, ``new_value`` cannot be given as a plain
+    integer literal here; use a definition file instead to define
+    a symbol with a numeric value.
 
 
   :switch:`-e`
