@@ -853,9 +853,14 @@ package body Sem_Ch7 is
          Create_Generic_Contract (N);
 
          --  Update Body_Id to point to the copied node for the remainder of
-         --  the processing.
+         --  the processing. The copy does not carry the Ghost attributes of
+         --  the original entity because Copy_Generic_Node does not initialize
+         --  them, hence recover them from the Ghost region installed for the
+         --  body.
 
          Body_Id := Defining_Entity (N);
+         Set_Ghost_Attributes_From_Region (Body_Id);
+
          Start_Generic;
       end if;
 

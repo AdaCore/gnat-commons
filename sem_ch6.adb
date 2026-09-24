@@ -1212,6 +1212,15 @@ package body Sem_Ch6 is
 
       Body_Id := Defining_Entity (Spec);
 
+      --  When the body has been copied above, Body_Id denotes a fresh copy
+      --  which does not carry the Ghost attributes of the original entity
+      --  because Copy_Generic_Node does not initialize them. Recover them
+      --  from the Ghost region installed for the body.
+
+      if Nkind (N) /= N_Subprogram_Body_Stub then
+         Set_Ghost_Attributes_From_Region (Body_Id);
+      end if;
+
       if Kind = E_Generic_Procedure
         and then Nkind (Spec) /= N_Procedure_Specification
       then

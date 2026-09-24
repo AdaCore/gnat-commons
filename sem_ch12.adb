@@ -4903,6 +4903,14 @@ package body Sem_Ch12 is
       Create_Generic_Contract (N);
 
       Id := Defining_Entity (N);
+
+      --  The entity of the generic unit is a fresh copy created by
+      --  Copy_Generic_Node, which does not initialize the Ghost attributes of
+      --  the tree it copies. Recover them from the Ghost region installed for
+      --  the original declaration.
+
+      Set_Ghost_Attributes_From_Region (Id);
+
       Generate_Definition (Id);
 
       --  Expansion is not applied to generic units
@@ -5064,6 +5072,14 @@ package body Sem_Ch12 is
 
       Spec := Specification (N);
       Id   := Defining_Entity (Spec);
+
+      --  The entity of the generic unit is a fresh copy created by
+      --  Copy_Generic_Node, which does not initialize the Ghost attributes of
+      --  the tree it copies. Recover them from the Ghost region installed for
+      --  the original declaration.
+
+      Set_Ghost_Attributes_From_Region (Id);
+
       Generate_Definition (Id);
 
       if Nkind (Id) = N_Defining_Operator_Symbol then
@@ -10063,7 +10079,7 @@ package body Sem_Ch12 is
          return N;
       end if;
 
-      New_N := New_Copy (N);
+      New_N := New_Copy (N, Initialize_Ghost => False);
 
       Preserve_Original_Direct_Attribute_Definition;
 

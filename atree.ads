@@ -291,7 +291,8 @@ package Atree is
    --  descendants of the destination node after the Copy_Node is completed
    --  have dubious parent pointers.
 
-   function New_Copy (Source : Node_Id) return Node_Id;
+   function New_Copy
+     (Source : Node_Id; Initialize_Ghost : Boolean := True) return Node_Id;
    --  This function allocates a new node, and then initializes it by copying
    --  the contents of the source node into it. The contents of the source node
    --  is not affected. The target node is always marked as not being in a list
@@ -300,6 +301,12 @@ package Atree is
    --  that, unlike Copy_Separate_Tree, New_Copy does not recursively copy any
    --  descendants, so in general parent pointers are not set correctly for the
    --  descendants of the copied node.
+   --
+   --  Generally we want to also initialize the ghost attributes for those
+   --  copied nodes based on the current ghost region. However in some cases
+   --  like Copy_Generic_Node these regions are not set up properly and it
+   --  makes sense to disable this functionality by setting Initialize_Ghost
+   --  to False.
 
    function Relocate_Node (Source : Node_Id) return Node_Id;
    --  Source is a non-entity node that is to be relocated. A new node is

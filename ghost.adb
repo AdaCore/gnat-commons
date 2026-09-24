@@ -2956,6 +2956,28 @@ package body Ghost is
       Ghost_Config := Config;
    end Restore_Ghost_Region;
 
+   --------------------------------------
+   -- Set_Ghost_Attributes_From_Region --
+   --------------------------------------
+
+   procedure Set_Ghost_Attributes_From_Region (Id : Entity_Id) is
+   begin
+      case Ghost_Config.Ghost_Mode is
+         when Check =>
+            Set_Is_Checked_Ghost_Entity (Id);
+            Set_Ghost_Assertion_Level
+              (Id, Ghost_Config.Ghost_Mode_Assertion_Level);
+
+         when Ignore =>
+            Set_Is_Ignored_Ghost_Entity (Id);
+            Set_Ghost_Assertion_Level
+              (Id, Ghost_Config.Ghost_Mode_Assertion_Level);
+
+         when None =>
+            null;
+      end case;
+   end Set_Ghost_Attributes_From_Region;
+
    --------------------
    -- Set_Ghost_Mode --
    --------------------

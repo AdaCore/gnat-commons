@@ -1832,7 +1832,9 @@ package body Atree is
    -- New_Copy --
    --------------
 
-   function New_Copy (Source : Node_Id) return Node_Id is
+   function New_Copy
+     (Source : Node_Id; Initialize_Ghost : Boolean := True) return Node_Id
+   is
       pragma Debug (Validate_Node (Source));
       S_Size : constant Slot_Count := Size_In_Slots_To_Alloc (Source);
    begin
@@ -1869,12 +1871,14 @@ package body Atree is
 
          --  Mark the copy as Ghost depending on the current Ghost region
 
-         if Nkind (New_Id) in N_Entity then
-            Set_Is_Checked_Ghost_Entity (New_Id, False);
-            Set_Is_Ignored_Ghost_Entity (New_Id, False);
-         end if;
+         if Initialize_Ghost then
+            if Nkind (New_Id) in N_Entity then
+               Set_Is_Checked_Ghost_Entity (New_Id, False);
+               Set_Is_Ignored_Ghost_Entity (New_Id, False);
+            end if;
 
-         Mark_New_Ghost_Node (New_Id);
+            Mark_New_Ghost_Node (New_Id);
+         end if;
 
          New_Node_Debugging_Output (New_Id);
 

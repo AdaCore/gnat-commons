@@ -2217,9 +2217,7 @@ package body Sem_Ch5 is
       --  A label declared within a Ghost region becomes Ghost (SPARK RM
       --  6.9(2)).
 
-      if Ghost_Config.Ghost_Mode > None then
-         Set_Is_Ghost_Entity (Id);
-      end if;
+      Set_Ghost_Attributes_From_Region (Id);
    end Analyze_Implicit_Label_Declaration;
 
    ------------------------------
@@ -2408,6 +2406,11 @@ package body Sem_Ch5 is
 
    begin
       Enter_Name (Def_Id);
+
+      --  An iterator declared within a Ghost region becomes Ghost (SPARK RM
+      --  6.9(2)).
+
+      Set_Ghost_Attributes_From_Region (Def_Id);
 
       --  AI12-0151 specifies that when the subtype indication is present, it
       --  must statically match the type of the array or container element.

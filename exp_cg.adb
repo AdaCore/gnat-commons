@@ -350,9 +350,14 @@ package body Exp_CG is
 
    procedure Register_CG_Node (N : Node_Id) is
    begin
-      --  Skip ignored ghost calls that will be removed by the expander
+      --  Skip ignored Ghost code that will be removed by the expander. Note
+      --  that N is an entity in the tagged type case, and entities carry the
+      --  property in Is_Ignored_Ghost_Entity rather than in the node flag.
 
-      if Is_Ignored_Ghost_Node (N) then
+      if (if Nkind (N) in N_Entity
+          then Is_Ignored_Ghost_Entity_In_Codegen (N)
+          else Is_Ignored_Ghost_Node (N))
+      then
          null;
 
       elsif Nkind (N) in N_Subprogram_Call then

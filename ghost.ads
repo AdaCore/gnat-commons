@@ -304,6 +304,13 @@ package Ghost is
    --    Mark_And_Set_xxx
    --    Set_Ghost_Mode
 
+   procedure Set_Ghost_Attributes_From_Region (Id : Entity_Id);
+   --  Set the Ghost attributes of entity Id from the Ghost region currently in
+   --  effect. This is needed for entities which are created by copying a tree
+   --  rather than by analyzing a declaration, and which therefore never go
+   --  through Mark_And_Set_xxx. The defining entities of the generic templates
+   --  built by Copy_Generic_Node are the typical case.
+
    procedure Set_Ghost_Mode (N : Node_Or_Entity_Id);
    --  Install the Ghost mode of arbitrary node N. This routine starts a Ghost
    --  region and must be used with routine Restore_Ghost_Region.
