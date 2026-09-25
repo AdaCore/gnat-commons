@@ -1650,6 +1650,12 @@ __gnat_Unwind_ForcedUnwind (_Unwind_Exception *e ATTRIBUTE_UNUSED,
        (STATUS_USER_DEFINED | ((TYPE) << 24) | GCC_MAGIC)
 #define STATUS_GCC_THROW		GCC_EXCEPTION (0)
 
+/* From unwind-generic.h, missing in Clang's unwind.h. */
+extern EXCEPTION_DISPOSITION _GCC_specific_handler (PEXCEPTION_RECORD, void *,
+                                                    PCONTEXT,
+                                                    PDISPATCHER_CONTEXT,
+                                                    _Unwind_Personality_Fn);
+
 struct Exception_Data *
 __gnat_map_SEH (EXCEPTION_RECORD* ExceptionRecord, const char **msg);
 
