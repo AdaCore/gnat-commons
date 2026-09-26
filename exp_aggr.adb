@@ -6571,6 +6571,7 @@ package body Exp_Aggr is
                     Find_Value_Of_Aspect (Typ, Aspect_Aggregate);
 
       Empty_Subp          : Node_Id := Empty;
+      Count_Discrim       : Node_Id := Empty;
       Add_Named_Subp      : Node_Id := Empty;
       Add_Unnamed_Subp    : Node_Id := Empty;
       New_Indexed_Subp    : Node_Id := Empty;
@@ -7207,7 +7208,7 @@ package body Exp_Aggr is
 
    begin
       Parse_Aspect_Aggregate (Asp,
-        Empty_Subp, Add_Named_Subp, Add_Unnamed_Subp,
+        Empty_Subp, Count_Discrim, Add_Named_Subp, Add_Unnamed_Subp,
         New_Indexed_Subp, Assign_Indexed_Subp);
 
       --  Determine whether this is an indexed aggregate
@@ -7222,6 +7223,7 @@ package body Exp_Aggr is
          Empty_First_Formal : constant Entity_Id :=
                                 First_Formal (Entity (Empty_Subp));
 
+         Actual_Subt : Entity_Id := Typ;
          Count_Type : Entity_Id;
          Default    : Node_Id;
          Param_List : List_Id;
@@ -7238,11 +7240,73 @@ package body Exp_Aggr is
          --  If aggregate size is not static, we use the default value of the
          --  Empty operation's formal parameter for the allocation. We assume
          --  that this (implementation-dependent) value is static, even though
-         --  the AI does not require it.
+         --  RM22-4.3.5 does not require it. However, if the type specifies
+         --  Count_Discriminant in its Aggregate aspect, then the value of
+         --  that discriminant will be used for the "size" to pass to Empty
+         --  or New_Indexed, as appropriate (see AI22-0124).
 
          if Present (Empty_First_Formal) then
             Default    := Default_Value (Empty_First_Formal);
             Count_Type := Etype (Empty_First_Formal);
+
+            --  The type specifies Count_Discriminant (AI22-0124)
+
+            if Present (Count_Discrim) then
+
+               --  If container aggregate is the expression of an assignment
+               --  statement and the target object is not a formal parameter,
+               --  then retrieve (possibly forcing creation of) the actual
+               --  subtype of the target, from which the count discriminant
+               --  will be obtained. (In the case of a formal parameter, it
+               --  will already have an actual subtype, and we don't want
+               --  to cause generation of another one.)
+
+               if Nkind (Parent (N)) = N_Assignment_Statement
+                 and then
+                   not (Is_Entity_Name (Name (Parent (N)))
+                         and then Is_Formal (Entity (Name (Parent (N)))))
+               then
+                  Actual_Subt := Get_Actual_Subtype (Name (Parent (N)));
+               end if;
+
+               --  Find the expression in the discriminant constraint that
+               --  corresponds to the count discriminant, and use that for
+               --  the count value (capacity) on calls to Empty/New_Indexed.
+
+               if Is_Constrained (Actual_Subt) then
+                  declare
+                     Discrim : Entity_Id :=
+                                 First_Discriminant (Base_Type (Typ));
+
+                     Discr_Expr : Elmt_Id :=
+                       First_Elmt (Discriminant_Constraint (Actual_Subt));
+
+                  begin
+                     --  It should work to simply test Has_Count_Discriminant
+                     --  on the discriminant, but that flag doesn't seem to be
+                     --  set right in all cases, so we compare the entities
+                     --  as well as checking Corresponding_Discriminant. ???
+
+                     while Present (Discrim)
+                       and then Discrim /= Entity (Count_Discrim)
+                       and then Corresponding_Discriminant (Discrim)
+                                  /= Entity (Count_Discrim)
+                     loop
+                        Next_Discriminant (Discrim);
+                        Next_Elmt (Discr_Expr);
+                     end loop;
+
+                     pragma Assert (Present (Discrim));
+
+                     --  Note that analysis of expressions in discriminant
+                     --  constraints has already taken care of evaluating
+                     --  into temporaries when side effects could occur (via
+                     --  Force_Evaluation in Build_Discriminant_Constraints).
+
+                     Siz_Exp := New_Copy_Tree (Node (Discr_Expr));
+                  end;
+               end if;
+            end if;
 
          else
             Default    := Empty;
@@ -7301,10 +7365,19 @@ package body Exp_Aggr is
                   Choice_Hi := New_Copy_Tree (Choice_Hi);
                end if;
 
+               Param_List := New_List (Choice_Lo, Choice_Hi);
+
+               --  When the New_Indexed function has three formals, add Siz_Exp
+               --  as an actual for specifying the aggregate's capacity.
+
+               if Number_Formals (Entity (New_Indexed_Subp)) = 3 then
+                  Append (Siz_Exp, To => Param_List);
+               end if;
+
                Init :=
                  Make_Function_Call (Loc,
                    Name => New_Occurrence_Of (Entity (New_Indexed_Subp), Loc),
-                   Parameter_Associations => New_List (Choice_Lo, Choice_Hi));
+                   Parameter_Associations => Param_List);
             end;
 
          --  Otherwise we generate a call to the Empty function, passing the

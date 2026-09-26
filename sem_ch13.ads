@@ -147,6 +147,7 @@ package Sem_Ch13 is
    procedure Parse_Aspect_Aggregate
      (N                   : Node_Id;
       Empty_Subp          : in out Node_Id;
+      Count_Discriminant  : in out Node_Id;
       Add_Named_Subp      : in out Node_Id;
       Add_Unnamed_Subp    : in out Node_Id;
       New_Indexed_Subp    : in out Node_Id;

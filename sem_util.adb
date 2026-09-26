@@ -10822,6 +10822,25 @@ package body Sem_Util is
       return Proper_Body (Unit (Stub_Subunit (N)));
    end Get_Body_From_Stub;
 
+   ----------------------------
+   -- Get_Count_Discriminant --
+   ----------------------------
+
+   function Get_Count_Discriminant (Typ : Entity_Id) return Entity_Id is
+      D : Entity_Id;
+
+   begin
+      D := First_Discriminant (Typ);
+      while Present (D) loop
+         if Has_Count_Discriminant (D) then
+            return D;
+         end if;
+         Next_Discriminant (D);
+      end loop;
+
+      return Empty;
+   end Get_Count_Discriminant;
+
    ---------------------
    -- Get_Cursor_Type --
    ---------------------
@@ -15934,18 +15953,49 @@ package body Sem_Util is
             when Aspect_Aggregate =>
                Assoc := First (Component_Associations (Expression (New_Item)));
 
-               --  Replace aggregate operations coming from the aspect of the
-               --  parent type with the corresponding operations of the derived
+               --  Replace aggregate entities coming from the aspect of the
+               --  parent type with the corresponding entities of the derived
                --  type (which can be inherited or overriding).
 
                while Present (Assoc) loop
                   pragma Assert (Nkind (Expression (Assoc)) = N_Identifier);
 
-                  Set_Entity
-                    (Expression (Assoc),
-                     Corresponding_Op_Of_Derived_Type
-                       (Ancestor_Op     => Entity (Expression (Assoc)),
-                        Descendant_Type => Typ));
+                  declare
+                     Assoc_Ent : constant Entity_Id :=
+                                   Entity (Expression (Assoc));
+                     Discrim : Entity_Id;
+                  begin
+                     --  If the association denotes a discriminant, then it's
+                     --  for the Count_Discriminant element, so the Entity
+                     --  must be set to denote the corresponding discriminant
+                     --  of the derived type (if such is present).
+
+                     if Ekind (Assoc_Ent) = E_Discriminant
+                       and then Has_Discriminants (Typ)
+                     then
+                        Discrim := First_Discriminant (Typ);
+                        while Present (Discrim) loop
+                           if Corresponding_Discriminant (Discrim) = Assoc_Ent
+                           then
+                              Set_Entity (Expression (Assoc), Discrim);
+
+                              exit;
+                           end if;
+
+                           Next_Discriminant (Discrim);
+                        end loop;
+
+                     --  Otherwise we have an operation association
+
+                     else
+                        Set_Entity
+                          (Expression (Assoc),
+                           Corresponding_Op_Of_Derived_Type
+                             (Ancestor_Op     => Entity (Expression (Assoc)),
+                              Descendant_Type => Typ));
+                     end if;
+                  end;
+
                   Next (Assoc);
                end loop;
 
@@ -17316,11 +17366,13 @@ package body Sem_Util is
          when Aspect_Aggregate =>
             declare
                Empty_1,
+               Count_Discrim_1,
                Add_Named_1,
                Add_Unnamed_1,
                New_Indexed_1,
                Assign_Indexed_1,
                Empty_2,
+               Count_Discrim_2,
                Add_Named_2,
                Add_Unnamed_2,
                New_Indexed_2,
@@ -17329,6 +17381,7 @@ package body Sem_Util is
                Parse_Aspect_Aggregate
                  (N                   => Expression (Aspect_Spec_1),
                   Empty_Subp          => Empty_1,
+                  Count_Discriminant  => Count_Discrim_1,
                   Add_Named_Subp      => Add_Named_1,
                   Add_Unnamed_Subp    => Add_Unnamed_1,
                   New_Indexed_Subp    => New_Indexed_1,
@@ -17336,16 +17389,29 @@ package body Sem_Util is
                Parse_Aspect_Aggregate
                  (N                   => Expression (Aspect_Spec_2),
                   Empty_Subp          => Empty_2,
+                  Count_Discriminant  => Count_Discrim_2,
                   Add_Named_Subp      => Add_Named_2,
                   Add_Unnamed_Subp    => Add_Unnamed_2,
                   New_Indexed_Subp    => New_Indexed_2,
                   Assign_Indexed_Subp => Assign_Indexed_2);
                return
-                 Names_Match (Empty_1, Empty_2) and then
-                 Names_Match (Add_Named_1, Add_Named_2) and then
-                 Names_Match (Add_Unnamed_1, Add_Unnamed_2) and then
-                 Names_Match (New_Indexed_1, New_Indexed_2) and then
-                 Names_Match (Assign_Indexed_1, Assign_Indexed_2);
+                 Names_Match (Empty_1, Empty_2)
+                   and then
+                     Present (Count_Discrim_1) = Present (Count_Discrim_2)
+                   and then
+                     (if Present (Count_Discrim_1)
+                      then
+                        (Entity (Count_Discrim_1) = Entity (Count_Discrim_2)
+                           or else
+                         Corresponding_Discriminant (Entity (Count_Discrim_1))
+                                                   = Entity (Count_Discrim_2)
+                           or else
+                         Corresponding_Discriminant (Entity (Count_Discrim_2))
+                                                   = Entity (Count_Discrim_1)))
+                   and then Names_Match (Add_Named_1, Add_Named_2)
+                   and then Names_Match (Add_Unnamed_1, Add_Unnamed_2)
+                   and then Names_Match (New_Indexed_1, New_Indexed_2)
+                   and then Names_Match (Assign_Indexed_1, Assign_Indexed_2);
             end;
 
          --  Checking for these aspects is performed elsewhere during freezing

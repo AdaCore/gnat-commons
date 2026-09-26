@@ -582,6 +582,7 @@ package Gen_IL.Fields is
       Has_Controlled_Component,
       Has_Controlling_Result,
       Has_Convention_Pragma,
+      Has_Count_Discriminant,
       Has_Default_Aspect,
       Has_Delayed_Aspects,
       Has_Delayed_Freeze,

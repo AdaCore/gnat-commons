@@ -277,9 +277,9 @@ package body Sem_Ch13 is
    --  Register a check for the address clause N. The rest of the parameters
    --  are in keeping with the components of Address_Clause_Check_Record below.
 
-   procedure Validate_Aspect_Aggregate (N : Node_Id);
-   --  Check legality of operations given in the Ada 2022 Aggregate aspect for
-   --  containers.
+   procedure Validate_Aspect_Aggregate (Typ : Entity_Id; N : Node_Id);
+   --  Check legality of operations given in the Ada 2022 Aggregate aspect N
+   --  of container type Typ.
 
    procedure Resolve_Aspect_Aggregate
      (Typ  : Entity_Id;
@@ -5377,7 +5377,7 @@ package body Sem_Ch13 is
             --  We will be checking that the aspect is not specified on
             --  an array type in Analyze_Aspects_At_Freeze_Point.
 
-            Validate_Aspect_Aggregate (Expr);
+            Validate_Aspect_Aggregate (E, Expr);
 
          when Aspect_Stable_Properties =>
             Validate_Aspect_Stable_Properties
@@ -17727,33 +17727,37 @@ package body Sem_Ch13 is
    procedure Parse_Aspect_Aggregate
      (N                   : Node_Id;
       Empty_Subp          : in out Node_Id;
+      Count_Discriminant  : in out Node_Id;
       Add_Named_Subp      : in out Node_Id;
       Add_Unnamed_Subp    : in out Node_Id;
       New_Indexed_Subp    : in out Node_Id;
       Assign_Indexed_Subp : in out Node_Id)
    is
-      Assoc   : Node_Id := First (Component_Associations (N));
-      Op_Name : Name_Id;
-      Subp    : Node_Id;
+      Assoc      : Node_Id := First (Component_Associations (N));
+      Assoc_Name : Name_Id;
+      Assoc_Expr : Node_Id;
 
    begin
       while Present (Assoc) loop
-         Subp := Expression (Assoc);
-         Op_Name := Chars (First (Choices (Assoc)));
-         if Op_Name = Name_Empty then
-            Empty_Subp := Subp;
+         Assoc_Expr := Expression (Assoc);
+         Assoc_Name := Chars (First (Choices (Assoc)));
+         if Assoc_Name = Name_Empty then
+            Empty_Subp := Assoc_Expr;
 
-         elsif Op_Name = Name_Add_Named then
-            Add_Named_Subp := Subp;
+         elsif Assoc_Name = Name_Count_Discriminant then
+            Count_Discriminant := Assoc_Expr;
 
-         elsif Op_Name = Name_Add_Unnamed then
-            Add_Unnamed_Subp := Subp;
+         elsif Assoc_Name = Name_Add_Named then
+            Add_Named_Subp := Assoc_Expr;
 
-         elsif Op_Name = Name_New_Indexed then
-            New_Indexed_Subp := Subp;
+         elsif Assoc_Name = Name_Add_Unnamed then
+            Add_Unnamed_Subp := Assoc_Expr;
 
-         elsif Op_Name = Name_Assign_Indexed then
-            Assign_Indexed_Subp := Subp;
+         elsif Assoc_Name = Name_New_Indexed then
+            New_Indexed_Subp := Assoc_Expr;
+
+         elsif Assoc_Name = Name_Assign_Indexed then
+            Assign_Indexed_Subp := Assoc_Expr;
          end if;
 
          Next (Assoc);
@@ -17898,8 +17902,9 @@ package body Sem_Ch13 is
    -- Validate_Aspect_Aggregate --
    -------------------------------
 
-   procedure Validate_Aspect_Aggregate (N : Node_Id) is
+   procedure Validate_Aspect_Aggregate (Typ : Entity_Id; N : Node_Id) is
       Empty_Subp          : Node_Id := Empty;
+      Count_Discrim       : Node_Id := Empty;
       Add_Named_Subp      : Node_Id := Empty;
       Add_Unnamed_Subp    : Node_Id := Empty;
       New_Indexed_Subp    : Node_Id := Empty;
@@ -17918,11 +17923,39 @@ package body Sem_Ch13 is
       end if;
 
       Parse_Aspect_Aggregate (N,
-        Empty_Subp, Add_Named_Subp, Add_Unnamed_Subp,
+        Empty_Subp, Count_Discrim, Add_Named_Subp, Add_Unnamed_Subp,
         New_Indexed_Subp, Assign_Indexed_Subp);
 
       if No (Empty_Subp) then
          Error_Msg_N ("missing specification for Empty in aggregate", N);
+      end if;
+
+      --  If type specifies Count_Discriminant, then set Has_Count_Discriminant
+      --  on the type and the corresponding discriminant.
+      --
+      --  Note that the Count_Discriminant rules (see AI22-0124) related to
+      --  Empty and New_Indexed are checked in Resolve_Aspect_Aggregate.
+
+      if Present (Count_Discrim) then
+         declare
+            Discrim : Entity_Id := First_Discriminant (Typ);
+
+         begin
+            --  Find the discriminant specified for Count_Discriminant,
+            --  or, if not present, an error will be flagged later in
+            --  Resolve_Aspect_Aggregate.
+
+            while Present (Discrim) loop
+               if Chars (Count_Discrim) = Chars (Discrim) then
+                  Set_Has_Count_Discriminant (Typ);
+                  Set_Has_Count_Discriminant (Discrim);
+                  Set_Entity (Count_Discrim, Discrim);
+                  exit;
+               end if;
+
+               Next_Discriminant (Discrim);
+            end loop;
+         end;
       end if;
 
       if Present (Add_Named_Subp) then
@@ -18441,11 +18474,12 @@ package body Sem_Ch13 is
    is
       Impl_Typ : constant Entity_Id := Implementation_Base_Type (Typ);
 
-      function Valid_Empty          (E : Entity_Id) return Boolean;
-      function Valid_Add_Named      (E : Entity_Id) return Boolean;
-      function Valid_Add_Unnamed    (E : Entity_Id) return Boolean;
-      function Valid_New_Indexed    (E : Entity_Id) return Boolean;
-      function Valid_Assign_Indexed (E : Entity_Id) return Boolean;
+      function Valid_Empty              (E : Entity_Id) return Boolean;
+      function Valid_Count_Discriminant (E : Entity_Id) return Boolean;
+      function Valid_Add_Named          (E : Entity_Id) return Boolean;
+      function Valid_Add_Unnamed        (E : Entity_Id) return Boolean;
+      function Valid_New_Indexed        (E : Entity_Id) return Boolean;
+      function Valid_Assign_Indexed     (E : Entity_Id) return Boolean;
       --  Predicates that establish the legality of each possible operation in
       --  an Aggregate aspect.
 
@@ -18470,6 +18504,17 @@ package body Sem_Ch13 is
          end if;
       end Valid_Assign_Indexed;
 
+      ------------------------------
+      -- Valid_Count_Discriminant --
+      ------------------------------
+
+      function Valid_Count_Discriminant (E : Entity_Id) return Boolean is
+      begin
+         return Ekind (E) = E_Discriminant
+           and then
+             Underlying_Type (Scope (E)) = Underlying_Type (Base_Type (Typ));
+      end Valid_Count_Discriminant;
+
       -----------------
       -- Valid_Empty --
       -----------------
@@ -18482,10 +18527,17 @@ package body Sem_Ch13 is
             return False;
 
          elsif Ekind (E) = E_Function then
-            return No (First_Formal (E))
-              or else
-                (Has_Overflow_Operations (Etype (First_Formal (E)))
-                  and then No (Next_Formal (First_Formal (E))));
+            return
+              (No (First_Formal (E)) and then not Has_Count_Discriminant (Typ))
+                or else
+                  (Present (First_Formal (E))
+                    and then Has_Overflow_Operations (Etype (First_Formal (E)))
+                    and then No (Next_Formal (First_Formal (E)))
+                    and then
+                      (not Has_Count_Discriminant (Typ)
+                        or else
+                          Etype (First_Formal (E))
+                            = Etype (Get_Count_Discriminant (Typ))));
          else
             return False;
          end if;
@@ -18541,10 +18593,21 @@ package body Sem_Ch13 is
          return Ekind (E) = E_Function
            and then Scope (E) = Scope (Typ)
            and then Implementation_Base_Type (Etype (E)) = Impl_Typ
-           and then Number_Formals (E) = 2
+           and then
+             ((Number_Formals (E) = 2
+                and then not Has_Count_Discriminant (Typ))
+              or else
+                (Number_Formals (E) = 3
+                  and then
+                 Is_Signed_Integer_Type
+                   (Etype (Next_Formal (Next_Formal (First_Formal (E)))))))
            and then Is_Discrete_Type (Etype (First_Formal (E)))
            and then Etype (First_Formal (E)) =
-             Etype (Next_Formal (First_Formal (E)));
+             Etype (Next_Formal (First_Formal (E)))
+           and then (not Has_Count_Discriminant (Typ)
+                      or else
+                        Etype (Next_Formal (Next_Formal (First_Formal (E))))
+                          = Etype (Get_Count_Discriminant (Typ)));
       end Valid_New_Indexed;
 
       -----------------------
@@ -18596,9 +18659,9 @@ package body Sem_Ch13 is
          end if;
       end Resolve_Operation;
 
-      Assoc   : Node_Id;
-      Op_Name : Name_Id;
-      Subp_Id : Node_Id;
+      Assoc      : Node_Id;
+      Assoc_Name : Name_Id;
+      Assoc_Expr : Node_Id;
 
       procedure Resolve_Empty   is new Resolve_Operation (Valid_Empty);
       procedure Resolve_Unnamed is new Resolve_Operation (Valid_Add_Unnamed);
@@ -18614,31 +18677,65 @@ package body Sem_Ch13 is
       Assoc := First (Component_Associations (Expr));
 
       while Present (Assoc) loop
-         Op_Name := Chars (First (Choices (Assoc)));
+         Assoc_Name := Chars (First (Choices (Assoc)));
 
          --  When verifying the consistency of aspects between the freeze point
          --  and the end of declarations, we use a copy which is not analyzed
          --  yet, so do it now.
 
-         Subp_Id := Expression (Assoc);
-         if No (Etype (Subp_Id)) then
-            Analyze (Subp_Id);
+         Assoc_Expr := Expression (Assoc);
+
+         if No (Etype (Assoc_Expr)) then
+
+            --  To analyze the discriminant name, we have to push/pop the
+            --  type scope.
+
+            if Assoc_Name = Name_Count_Discriminant then
+               Push_Type (Typ);
+               Analyze (Assoc_Expr);
+               Pop_Type (Typ);
+
+            else
+               Analyze (Assoc_Expr);
+            end if;
          end if;
 
-         if Op_Name = Name_Empty then
-            Resolve_Empty (Subp_Id);
+         if Assoc_Name = Name_Empty then
+            Resolve_Empty (Assoc_Expr);
 
-         elsif Op_Name = Name_Add_Named then
-            Resolve_Named (Subp_Id);
+         elsif Assoc_Name = Name_Add_Named then
+            Resolve_Named (Assoc_Expr);
 
-         elsif Op_Name = Name_Add_Unnamed then
-            Resolve_Unnamed (Subp_Id);
+         elsif Assoc_Name = Name_Add_Unnamed then
+            Resolve_Unnamed (Assoc_Expr);
 
-         elsif Op_Name = Name_New_Indexed then
-            Resolve_Indexed (Subp_Id);
+         elsif Assoc_Name = Name_New_Indexed then
+            Resolve_Indexed (Assoc_Expr);
 
-         elsif Op_Name = Name_Assign_Indexed then
-            Resolve_Assign_Indexed (Subp_Id);
+            --  If the New_Indexed function has three parameters and the type
+            --  doesn't specify Count_Discriminant, then give a warning, as
+            --  this is likely an oversight (even though allowed).
+
+            if Present (Entity (Assoc_Expr))
+              and then not Has_Count_Discriminant (Typ)
+              and then Number_Formals (Entity (Assoc_Expr)) = 3
+            then
+               Error_Msg_NE
+                 ("type& does not specify Count_Discriminant??",
+                  Next_Formal
+                    (Next_Formal (First_Formal (Entity (Assoc_Expr)))),
+                  Typ);
+            end if;
+
+         elsif Assoc_Name = Name_Assign_Indexed then
+            Resolve_Assign_Indexed (Assoc_Expr);
+
+         elsif Assoc_Name = Name_Count_Discriminant
+           and then
+             (not Is_Entity_Name (Assoc_Expr)
+               or else not Valid_Count_Discriminant (Entity (Assoc_Expr)))
+         then
+            Error_Msg_NE ("requires discriminant of&", Assoc_Expr, Typ);
          end if;
 
          Next (Assoc);

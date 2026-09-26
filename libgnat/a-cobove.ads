@@ -60,10 +60,11 @@ package Ada.Containers.Bounded_Vectors is
       Variable_Indexing => Reference,
       Default_Iterator  => Iterate,
       Iterator_Element  => Element_Type,
-      Aggregate         => (Empty          => Empty,
-                            Add_Unnamed    => Append,
-                            New_Indexed    => New_Vector,
-                            Assign_Indexed => Replace_Element),
+      Aggregate         => (Empty              => Empty,
+                            Count_Discriminant => Capacity,
+                            Add_Unnamed        => Append,
+                            New_Indexed        => New_Vector,
+                            Assign_Indexed     => Replace_Element),
       Preelaborable_Initialization
                         => Element_Type'Preelaborable_Initialization;
 
@@ -83,12 +84,15 @@ package Ada.Containers.Bounded_Vectors is
 
    overriding function "=" (Left, Right : Vector) return Boolean;
 
-   function New_Vector (First, Last : Index_Type) return Vector
-     with Pre => First = Index_Type'First;
+   function New_Vector
+     (First, Last : Index_Type; Capacity : Count_Type := 10) return Vector
+      with Pre => First = Index_Type'First;
    --  Ada 2022 aggregate operation.
    pragma Ada_2022 (New_Vector);
 
    function To_Vector (Length : Count_Type) return Vector;
+
+   function To_Vector (Length, Capacity : Count_Type) return Vector;
 
    function To_Vector
      (New_Item : Element_Type;

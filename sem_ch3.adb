@@ -6129,6 +6129,8 @@ package body Sem_Ch3 is
                Set_Is_Limited_Record    (Id, Is_Limited_Record  (T));
                Set_Has_Implicit_Dereference
                                         (Id, Has_Implicit_Dereference (T));
+               Set_Has_Count_Discriminant
+                                        (Id, Has_Count_Discriminant (T));
                Set_Has_Unknown_Discriminants
                                         (Id, Has_Unknown_Discriminants (T));
 
@@ -6166,6 +6168,8 @@ package body Sem_Ch3 is
                Set_Is_Limited_Record  (Id, Is_Limited_Record          (T));
                Set_Has_Implicit_Dereference
                                       (Id, Has_Implicit_Dereference   (T));
+               Set_Has_Count_Discriminant
+                                      (Id, Has_Count_Discriminant (T));
                Set_Has_Unknown_Discriminants
                                       (Id, Has_Unknown_Discriminants  (T));
                Set_Known_To_Have_Preelab_Init
@@ -10397,6 +10401,14 @@ package body Sem_Ch3 is
       Set_Has_Implicit_Dereference
         (Derived_Type, Has_Implicit_Dereference (Parent_Type));
 
+      --  It seems that more needs to be done for Count_Discriminant than
+      --  just inheriting the type flag. The inherited discriminant or
+      --  a new discriminant that's used to constrain the parent also
+      --  needs to be marked with the Has_Count_Discriminant flag. ???
+
+      Set_Has_Count_Discriminant
+        (Derived_Type, Has_Count_Discriminant (Parent_Type));
+
       if not Is_Tagged then
 
          --  Discriminant_Constraint (Derived_Type) has been properly
@@ -11131,6 +11143,8 @@ package body Sem_Ch3 is
                      Set_Corresponding_Discriminant (New_Discr, Discr);
                      Set_Has_Implicit_Dereference (New_Discr,
                        Has_Implicit_Dereference (Discr));
+                     Set_Has_Count_Discriminant (New_Discr,
+                       Has_Count_Discriminant (Discr));
                   end;
                end if;
 
@@ -11308,6 +11322,8 @@ package body Sem_Ch3 is
       Set_Last_Entity       (Def_Id, Last_Entity    (T));
       Set_Has_Implicit_Dereference
                             (Def_Id, Has_Implicit_Dereference (T));
+      Set_Has_Count_Discriminant
+                            (Def_Id, Has_Count_Discriminant (T));
       Set_Has_Pragma_Unreferenced_Objects
                             (Def_Id, Has_Pragma_Unreferenced_Objects (T));
 
@@ -19214,6 +19230,7 @@ package body Sem_Ch3 is
 
          Set_Has_Delayed_Aspects (Id, Has_Delayed_Aspects (Prev));
          Set_Has_Implicit_Dereference (Id, Has_Implicit_Dereference (Prev));
+         Set_Has_Count_Discriminant (Id, Has_Count_Discriminant (Prev));
 
          --  If no error, propagate freeze_node from private to full view.
          --  It may have been generated for an early operational item.

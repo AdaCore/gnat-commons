@@ -1444,6 +1444,7 @@ package Snames is
    --  present for gprbuild.
 
    Name_Empty                            : constant Name_Id := N + $;
+   Name_Count_Discriminant               : constant Name_Id := N + $;
    Name_Add_Named                        : constant Name_Id := N + $;
    Name_Add_Unnamed                      : constant Name_Id := N + $;
    Name_New_Indexed                      : constant Name_Id := N + $;

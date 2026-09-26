@@ -58,8 +58,9 @@ is
       Variable_Indexing => Reference,
       Default_Iterator  => Iterate,
       Iterator_Element  => Element_Type,
-      Aggregate         => (Empty     => Empty,
-                            Add_Named => Insert),
+      Aggregate         => (Empty              => Empty,
+                            Count_Discriminant => Capacity,
+                            Add_Named          => Insert),
       Preelaborable_Initialization
                         => Element_Type'Preelaborable_Initialization
                              and

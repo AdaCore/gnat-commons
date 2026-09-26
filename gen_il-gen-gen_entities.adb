@@ -77,6 +77,7 @@ begin -- Gen_IL.Gen.Gen_Entities
         Sm (Has_Controlled_Component, Flag, Base_Type_Only),
         Sm (Has_Controlling_Result, Flag),
         Sm (Has_Convention_Pragma, Flag),
+        Sm (Has_Count_Discriminant, Flag),
         Sm (Has_Default_Aspect, Flag, Base_Type_Only),
         Sm (Has_Delayed_Aspects, Flag),
         Sm (Has_Delayed_Freeze, Flag),

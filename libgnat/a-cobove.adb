@@ -44,6 +44,12 @@ package body Ada.Containers.Bounded_Vectors is
 
    function To_Array_Index (Index : Index_Type'Base) return Count_Type'Base;
 
+   procedure Compute_Last (Last : out Extended_Index; Length : Count_Type);
+   --  Computes value of Last for a new Vector of length specified by Length.
+   --  Accounts for the ranges of Index_Type and Count_Type being different,
+   --  and will raise Constraint_Error if Length leads to a Last value that
+   --  would exceed Index_Type'Last.
+
    ---------
    -- "&" --
    ---------
@@ -52,7 +58,6 @@ package body Ada.Containers.Bounded_Vectors is
       LN   : constant Count_Type := Length (Left);
       RN   : constant Count_Type := Length (Right);
       N    : Count_Type'Base;  -- length of result
-      J    : Count_Type'Base;  -- for computing intermediate index values
       Last : Index_Type'Base;  -- Last index of result
 
    begin
@@ -105,72 +110,7 @@ package body Ada.Containers.Bounded_Vectors is
       --  exceed Index_Type'Last. We use the wider of Index_Type'Base and
       --  Count_Type'Base as the type for intermediate values.
 
-      if Index_Type'Base'Last >= Count_Type'Pos (Count_Type'Last) then
-
-         --  We perform a two-part test. First we determine whether the
-         --  computed Last value lies in the base range of the type, and then
-         --  determine whether it lies in the range of the index (sub)type.
-
-         --  Last must satisfy this relation:
-         --    First + Length - 1 <= Last
-         --  We regroup terms:
-         --    First - 1 <= Last - Length
-         --  Which can rewrite as:
-         --    No_Index <= Last - Length
-
-         if Checks and then
-           Index_Type'Base'Last - Index_Type'Base (N) < No_Index
-         then
-            raise Constraint_Error with "new length is out of range";
-         end if;
-
-         --  We now know that the computed value of Last is within the base
-         --  range of the type, so it is safe to compute its value:
-
-         Last := No_Index + Index_Type'Base (N);
-
-         --  Finally we test whether the value is within the range of the
-         --  generic actual index subtype:
-
-         if Checks and then Last > Index_Type'Last then
-            raise Constraint_Error with "new length is out of range";
-         end if;
-
-      elsif Index_Type'First <= 0 then
-
-         --  Here we can compute Last directly, in the normal way. We know that
-         --  No_Index is less than 0, so there is no danger of overflow when
-         --  adding the (positive) value of length.
-
-         J := Count_Type'Base (No_Index) + N;  -- Last
-
-         if Checks and then J > Count_Type'Base (Index_Type'Last) then
-            raise Constraint_Error with "new length is out of range";
-         end if;
-
-         --  We know that the computed value (having type Count_Type) of Last
-         --  is within the range of the generic actual index subtype, so it is
-         --  safe to convert to Index_Type:
-
-         Last := Index_Type'Base (J);
-
-      else
-         --  Here Index_Type'First (and Index_Type'Last) is positive, so we
-         --  must test the length indirectly (by working backwards from the
-         --  largest possible value of Last), in order to prevent overflow.
-
-         J := Count_Type'Base (Index_Type'Last) - N;  -- No_Index
-
-         if Checks and then J < Count_Type'Base (No_Index) then
-            raise Constraint_Error with "new length is out of range";
-         end if;
-
-         --  We have determined that the result length would not create a Last
-         --  index value outside of the range of Index_Type, so we can now
-         --  safely compute its value.
-
-         Last := Index_Type'Base (Count_Type'Base (No_Index) + N);
-      end if;
+      Compute_Last (Last, N);
 
       declare
          LE : Elements_Array renames Left.Elements (1 .. LN);
@@ -382,6 +322,90 @@ package body Ada.Containers.Bounded_Vectors is
    begin
       return Container.Elements'Length;
    end Capacity;
+
+   ------------------
+   -- Compute_Last --
+   ------------------
+
+   procedure Compute_Last (Last : out Extended_Index; Length : Count_Type)
+   is
+      Index : Count_Type'Base;
+
+   begin
+      --  We create a vector object with a capacity that matches the specified
+      --  Length, but we do not allow the vector capacity (the length of the
+      --  internal array) to exceed the number of values in Index_Type'Range
+      --  (otherwise, there would be no way to refer to those components via an
+      --  index).  We must therefore check whether the specified Length would
+      --  create a Last index value greater than Index_Type'Last.
+
+      if Index_Type'Base'Last >= Count_Type_Last then
+
+         --  We perform a two-part test. First we determine whether the
+         --  computed Last value lies in the base range of the type, and then
+         --  determine whether it lies in the range of the index (sub)type.
+
+         --  Last must satisfy this relation:
+         --    First + Length - 1 <= Last
+         --  We regroup terms:
+         --    First - 1 <= Last - Length
+         --  Which can rewrite as:
+         --    No_Index <= Last - Length
+
+         if Checks and then
+           Index_Type'Base'Last - Index_Type'Base (Length) < No_Index
+         then
+            raise Constraint_Error with "Length is out of range";
+         end if;
+
+         --  We now know that the computed value of Last is within the base
+         --  range of the type, so it is safe to compute its value:
+
+         Last := No_Index + Index_Type'Base (Length);
+
+         --  Finally we test whether the value is within the range of the
+         --  generic actual index subtype:
+
+         if Checks and then Last > Index_Type'Last then
+            raise Constraint_Error with "Length is out of range";
+         end if;
+
+      elsif Index_Type'First <= 0 then
+
+         --  Here we can compute Last directly, in the normal way. We know that
+         --  No_Index is less than 0, so there is no danger of overflow when
+         --  adding the (positive) value of Length.
+
+         Index := Count_Type'Base (No_Index) + Length;  -- Last
+
+         if Checks and then Index > Count_Type'Base (Index_Type'Last) then
+            raise Constraint_Error with "Length is out of range";
+         end if;
+
+         --  We know that the computed value (having type Count_Type) of Last
+         --  is within the range of the generic actual index subtype, so it is
+         --  safe to convert to Index_Type:
+
+         Last := Index_Type'Base (Index);
+
+      else
+         --  Here Index_Type'First (and Index_Type'Last) is positive, so we
+         --  must test the length indirectly (by working backwards from the
+         --  largest possible value of Last), in order to prevent overflow.
+
+         Index := Count_Type'Base (Index_Type'Last) - Length;  -- No_Index
+
+         if Checks and then Index < Count_Type'Base (No_Index) then
+            raise Constraint_Error with "Length is out of range";
+         end if;
+
+         --  We have determined that the value of Length would not create a
+         --  Last index value outside of the range of Index_Type, so we can now
+         --  safely compute its value.
+
+         Last := Index_Type'Base (Count_Type'Base (No_Index) + Length);
+      end if;
+   end Compute_Last;
 
    -----------
    -- Clear --
@@ -863,10 +887,11 @@ package body Ada.Containers.Bounded_Vectors is
    -- New_Vector --
    -----------------
 
-   function New_Vector (First, Last : Index_Type) return Vector
+   function New_Vector
+     (First, Last : Index_Type; Capacity : Count_Type := 10) return Vector
    is
    begin
-      return (To_Vector (Count_Type (Last - First + 1)));
+      return To_Vector (Count_Type (Last - First + 1), Capacity);
    end New_Vector;
 
    ---------------------
@@ -2605,89 +2630,24 @@ package body Ada.Containers.Bounded_Vectors is
    ---------------
 
    function To_Vector (Length : Count_Type) return Vector is
-      Index : Count_Type'Base;
-      Last  : Index_Type'Base;
+      Last : Index_Type'Base;
 
    begin
       if Length = 0 then
          return Empty_Vector;
       end if;
 
-      --  We create a vector object with a capacity that matches the specified
-      --  Length, but we do not allow the vector capacity (the length of the
-      --  internal array) to exceed the number of values in Index_Type'Range
-      --  (otherwise, there would be no way to refer to those components via an
-      --  index).  We must therefore check whether the specified Length would
-      --  create a Last index value greater than Index_Type'Last.
-
-      if Index_Type'Base'Last >= Count_Type'Pos (Count_Type'Last) then
-         --  We perform a two-part test. First we determine whether the
-         --  computed Last value lies in the base range of the type, and then
-         --  determine whether it lies in the range of the index (sub)type.
-
-         --  Last must satisfy this relation:
-         --    First + Length - 1 <= Last
-         --  We regroup terms:
-         --    First - 1 <= Last - Length
-         --  Which can rewrite as:
-         --    No_Index <= Last - Length
-
-         if Checks and then
-           Index_Type'Base'Last - Index_Type'Base (Length) < No_Index
-         then
-            raise Constraint_Error with "Length is out of range";
-         end if;
-
-         --  We now know that the computed value of Last is within the base
-         --  range of the type, so it is safe to compute its value:
-
-         Last := No_Index + Index_Type'Base (Length);
-
-         --  Finally we test whether the value is within the range of the
-         --  generic actual index subtype:
-
-         if Checks and then Last > Index_Type'Last then
-            raise Constraint_Error with "Length is out of range";
-         end if;
-
-      elsif Index_Type'First <= 0 then
-
-         --  Here we can compute Last directly, in the normal way. We know that
-         --  No_Index is less than 0, so there is no danger of overflow when
-         --  adding the (positive) value of Length.
-
-         Index := Count_Type'Base (No_Index) + Length;  -- Last
-
-         if Checks and then Index > Count_Type'Base (Index_Type'Last) then
-            raise Constraint_Error with "Length is out of range";
-         end if;
-
-         --  We know that the computed value (having type Count_Type) of Last
-         --  is within the range of the generic actual index subtype, so it is
-         --  safe to convert to Index_Type:
-
-         Last := Index_Type'Base (Index);
-
-      else
-         --  Here Index_Type'First (and Index_Type'Last) is positive, so we
-         --  must test the length indirectly (by working backwards from the
-         --  largest possible value of Last), in order to prevent overflow.
-
-         Index := Count_Type'Base (Index_Type'Last) - Length;  -- No_Index
-
-         if Checks and then Index < Count_Type'Base (No_Index) then
-            raise Constraint_Error with "Length is out of range";
-         end if;
-
-         --  We have determined that the value of Length would not create a
-         --  Last index value outside of the range of Index_Type, so we can now
-         --  safely compute its value.
-
-         Last := Index_Type'Base (Count_Type'Base (No_Index) + Length);
-      end if;
+      Compute_Last (Last, Length);
 
       return V : Vector (Capacity => Length) do
          V.Last := Last;
+      end return;
+   end To_Vector;
+
+   function To_Vector (Length, Capacity : Count_Type) return Vector is
+   begin
+      return Result : Vector := Empty (Count_Type'Max (Length, Capacity)) do
+         Compute_Last (Result.Last, Length);
       end return;
    end To_Vector;
 
@@ -2695,87 +2655,14 @@ package body Ada.Containers.Bounded_Vectors is
      (New_Item : Element_Type;
       Length   : Count_Type) return Vector
    is
-      Index : Count_Type'Base;
-      Last  : Index_Type'Base;
+      Last : Index_Type'Base;
 
    begin
       if Length = 0 then
          return Empty_Vector;
       end if;
 
-      --  We create a vector object with a capacity that matches the specified
-      --  Length, but we do not allow the vector capacity (the length of the
-      --  internal array) to exceed the number of values in Index_Type'Range
-      --  (otherwise, there would be no way to refer to those components via an
-      --  index). We must therefore check whether the specified Length would
-      --  create a Last index value greater than Index_Type'Last.
-
-      if Index_Type'Base'Last >= Count_Type'Pos (Count_Type'Last) then
-
-         --  We perform a two-part test. First we determine whether the
-         --  computed Last value lies in the base range of the type, and then
-         --  determine whether it lies in the range of the index (sub)type.
-
-         --  Last must satisfy this relation:
-         --    First + Length - 1 <= Last
-         --  We regroup terms:
-         --    First - 1 <= Last - Length
-         --  Which can rewrite as:
-         --    No_Index <= Last - Length
-
-         if Checks and then
-           Index_Type'Base'Last - Index_Type'Base (Length) < No_Index
-         then
-            raise Constraint_Error with "Length is out of range";
-         end if;
-
-         --  We now know that the computed value of Last is within the base
-         --  range of the type, so it is safe to compute its value:
-
-         Last := No_Index + Index_Type'Base (Length);
-
-         --  Finally we test whether the value is within the range of the
-         --  generic actual index subtype:
-
-         if Checks and then Last > Index_Type'Last then
-            raise Constraint_Error with "Length is out of range";
-         end if;
-
-      elsif Index_Type'First <= 0 then
-
-         --  Here we can compute Last directly, in the normal way. We know that
-         --  No_Index is less than 0, so there is no danger of overflow when
-         --  adding the (positive) value of Length.
-
-         Index := Count_Type'Base (No_Index) + Length;  -- same value as V.Last
-
-         if Checks and then Index > Count_Type'Base (Index_Type'Last) then
-            raise Constraint_Error with "Length is out of range";
-         end if;
-
-         --  We know that the computed value (having type Count_Type) of Last
-         --  is within the range of the generic actual index subtype, so it is
-         --  safe to convert to Index_Type:
-
-         Last := Index_Type'Base (Index);
-
-      else
-         --  Here Index_Type'First (and Index_Type'Last) is positive, so we
-         --  must test the length indirectly (by working backwards from the
-         --  largest possible value of Last), in order to prevent overflow.
-
-         Index := Count_Type'Base (Index_Type'Last) - Length;  -- No_Index
-
-         if Checks and then Index < Count_Type'Base (No_Index) then
-            raise Constraint_Error with "Length is out of range";
-         end if;
-
-         --  We have determined that the value of Length would not create a
-         --  Last index value outside of the range of Index_Type, so we can now
-         --  safely compute its value.
-
-         Last := Index_Type'Base (Count_Type'Base (No_Index) + Length);
-      end if;
+      Compute_Last (Last, Length);
 
       return V : Vector (Capacity => Length) do
          V.Elements := [others => New_Item];

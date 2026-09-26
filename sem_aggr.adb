@@ -3826,6 +3826,7 @@ package body Sem_Aggr is
       Asp : constant Node_Id := Find_Value_Of_Aspect (Typ, Aspect_Aggregate);
 
       Empty_Subp          : Node_Id := Empty;
+      Count_Discrim       : Node_Id := Empty;
       Add_Named_Subp      : Node_Id := Empty;
       Add_Unnamed_Subp    : Node_Id := Empty;
       New_Indexed_Subp    : Node_Id := Empty;
@@ -4017,7 +4018,7 @@ package body Sem_Aggr is
 
       Set_Etype (N, Typ);
       Parse_Aspect_Aggregate (Asp,
-        Empty_Subp, Add_Named_Subp, Add_Unnamed_Subp,
+        Empty_Subp, Count_Discrim, Add_Named_Subp, Add_Unnamed_Subp,
         New_Indexed_Subp, Assign_Indexed_Subp);
 
       if Present (First (Expressions (N)))

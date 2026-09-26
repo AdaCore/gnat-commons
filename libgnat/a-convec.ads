@@ -136,6 +136,13 @@ is
    function To_Vector (Length : Count_Type) return Vector;
    --  Returns a vector with a length of Length, filled with empty elements.
 
+   function To_Vector (Length, Capacity : Count_Type) return Vector;
+   --  Returns a vector created by calling
+   --
+   --    Empty (Count_Type'Max (Length, Capacity)),
+   --
+   --  and then filling the vector with Length empty elements.
+
    function To_Vector
      (New_Item : Element_Type;
       Length   : Count_Type) return Vector;
@@ -330,7 +337,15 @@ is
    --  Source is removed from Source and inserted into Target in the original
    --  order. The length of Source is 0 after a successful call to Move.
 
-   function New_Vector (First, Last : Index_Type) return Vector
+   pragma Warnings (Off, "type * does not specify Count_Discriminant");
+   --  Suppress this warning related to New_Vector, which is triggered by
+   --  the presence of the Capacity formal. Normally types that need this
+   --  should specify Count_Discriminant in their Aggregate aspect, but
+   --  not in the case of the Vector type defined here, which serves as
+   --  the model for Ada.Containers.Bounded_Vectors (see AI22-0124).
+
+   function New_Vector
+     (First, Last : Index_Type; Capacity : Count_Type := 10) return Vector
      with Pre => First = Index_Type'First;
    --  Ada 2022 aggregate operation.
 

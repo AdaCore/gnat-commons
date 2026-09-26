@@ -58,8 +58,9 @@ is
    with Constant_Indexing => Constant_Reference,
         Default_Iterator  => Iterate,
         Iterator_Element  => Element_Type,
-        Aggregate         => (Empty       => Empty,
-                              Add_Unnamed => Include),
+        Aggregate         => (Empty              => Empty,
+                              Count_Discriminant => Capacity,
+                              Add_Unnamed        => Include),
         Preelaborable_Initialization
                           => Element_Type'Preelaborable_Initialization;
 

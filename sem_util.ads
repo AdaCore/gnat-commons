@@ -1194,6 +1194,12 @@ package Sem_Util is
    function Get_Body_From_Stub (N : Node_Id) return Node_Id;
    --  Return the body node for a stub
 
+   function Get_Count_Discriminant (Typ : Entity_Id) return Entity_Id;
+   --  If Typ has a count discriminant (specified by Count_Discriminant in
+   --  its Aggregate aspect), returns the specified discriminant. Otherwise,
+   --  returns Empty. (Count_Discriminant is an element of aspect Aggregate,
+   --  added by AI22-0124.)
+
    function Get_Cursor_Type
      (Aspect : Node_Id;
       Typ    : Entity_Id) return Entity_Id;

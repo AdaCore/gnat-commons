@@ -6827,9 +6827,10 @@ package body Freeze is
 
          --  Identify the various subprograms associated with any inherited
          --  nonoverridable aspects at this point rather than allowing them
-         --  to be resolved during analysis.
+         --  to be resolved during analysis. E may be a non-first subtype,
+         --  so we apply Etype to its Base_Type to get the parent type.
 
-         Inherit_Nonoverridable_Aspects (E, Etype (E));
+         Inherit_Nonoverridable_Aspects (E, Etype (Base_Type (E)));
 
          declare
             Iface : Node_Id := First (Abstract_Interface_List (E));
