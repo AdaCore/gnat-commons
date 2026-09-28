@@ -810,7 +810,9 @@ package Errid.Switch_Repository is
          Diagnostics       =>
            new Diagnostic_Id_Array'(
              GNAT0412, GNAT0413, GNAT0414, GNAT0415, GNAT0416,
-             GNAT0417, GNAT0418, GNAT0419, GNAT0420, GNAT0421)));
+             GNAT0417, GNAT0418, GNAT0419, GNAT0420, GNAT0421,
+             GNAT0459, GNAT0460, GNAT0461, GNAT0462, GNAT0463,
+             GNAT0464, GNAT0465, GNAT0466)));
 
    function Get_Switch_Id (Name : String) return Switch_Id;
    --  Find the Switch_Id with a given Short_Name.
