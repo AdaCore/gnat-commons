@@ -23535,7 +23535,10 @@ package body Sem_Ch3 is
 
             --  Indicate where the predicate function may be found
 
-            if No (Predicate_Function (Def_Id)) and then Is_Itype (Def_Id) then
+            if No (Predicate_Function (Def_Id))
+              and then Is_Itype (Def_Id)
+              and then Is_Predicated_Parent_Bearer (Ekind (Def_Id))
+            then
                Set_Predicated_Parent (Def_Id, Subtype_Mark_Id);
             end if;
          end if;

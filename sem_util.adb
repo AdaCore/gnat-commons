@@ -2461,12 +2461,9 @@ package body Sem_Util is
       --  If a predicate has been specified for an unconstrained
       --  ancestor subtype, then that ancestor subtype needs to also
       --  be an ancestor subtype for the subtype we are building so that
-      --  we don't lose the predicate. It is somewhat ugly here to have
-      --  to replicate the precondition for Predicated_Parent.
+      --  we don't lose the predicate.
 
-      elsif Typ in E_Array_Subtype_Id
-                   | E_Record_Subtype_Id
-                   | E_Record_Subtype_With_Private_Id
+      elsif Is_Predicated_Parent_Bearer (Ekind (Typ))
         and then Present (Predicated_Parent (Typ))
       then
          --  Assert that the following assignment is only changing the
@@ -2505,19 +2502,21 @@ package body Sem_Util is
 
          --  Indicate where the predicate function may be found
 
-         if Is_Itype (Typ) then
-            if Present (Predicate_Function (Def_Id)) then
-               null;
+         if Is_Predicated_Parent_Bearer (Ekind (Typ)) then
+            if Is_Itype (Typ) then
+               if Present (Predicate_Function (Def_Id)) then
+                  null;
 
-            elsif Present (Predicate_Function (Typ)) then
-               Set_Predicate_Function (Def_Id, Predicate_Function (Typ));
+               elsif Present (Predicate_Function (Typ)) then
+                  Set_Predicate_Function (Def_Id, Predicate_Function (Typ));
 
-            else
-               Set_Predicated_Parent (Def_Id, Predicated_Parent (Typ));
+               else
+                  Set_Predicated_Parent (Def_Id, Predicated_Parent (Typ));
+               end if;
+
+            elsif No (Predicate_Function (Def_Id)) then
+               Set_Predicated_Parent (Def_Id, Typ);
             end if;
-
-         elsif No (Predicate_Function (Def_Id)) then
-            Set_Predicated_Parent (Def_Id, Typ);
          end if;
       end if;
 

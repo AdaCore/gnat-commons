@@ -537,6 +537,13 @@ package Einfo.Utils is
    procedure Remove_Entity (Id : Entity_Id);
    --  Remove entity Id from the entity chain of its scope
 
+   function Is_Predicated_Parent_Bearer (Kind : Entity_Kind) return Boolean is
+     (Kind in E_Array_Subtype
+            | E_Record_Subtype
+            | E_Record_Subtype_With_Private);
+   --  True for the Ekinds on which the Predicated_Parent attribute is
+   --  defined.
+
    function Subtype_Kind (K : Entity_Kind) return Entity_Kind;
    --  Given an entity_kind K this function returns the entity_kind
    --  corresponding to subtype kind of the type represented by K. For
