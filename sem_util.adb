@@ -25155,6 +25155,15 @@ package body Sem_Util is
             elsif Nkind (Par) = N_Pragma then
                return False;
 
+            --  The context is not suitable when the reference appears within
+            --  an aspect specification because it has not been relocated to
+            --  its final context. This happens when the expression of the
+            --  original aspect is analyzed in the template of a generic unit
+            --  (see Get_Argument).
+
+            elsif Nkind (Par) = N_Aspect_Specification then
+               return False;
+
             --  The context is not suitable when the reference appears within a
             --  subprogram call, and the caller requests this behavior.
 
