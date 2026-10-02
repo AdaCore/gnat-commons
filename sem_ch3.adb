@@ -16347,6 +16347,8 @@ package body Sem_Ch3 is
       Delta_Val     : Ureal;
       Scale_Val     : Uint;
       Bound_Val     : Ureal;
+      Low_Val       : Ureal;
+      High_Val      : Ureal;
 
    begin
       Check_Restriction (No_Fixed_Point, Def);
@@ -16437,16 +16439,11 @@ package body Sem_Ch3 is
 
       pragma Assert (not Known_Esize (Implicit_Base));
 
-      --  If there are bounds given in the declaration use them as the
-      --  bounds of the first named subtype.
-
       if Present (Real_Range_Specification (Def)) then
          declare
             RRS      : constant Node_Id := Real_Range_Specification (Def);
             Low      : constant Node_Id := Low_Bound (RRS);
             High     : constant Node_Id := High_Bound (RRS);
-            Low_Val  : Ureal;
-            High_Val : Ureal;
 
          begin
             Analyze_And_Resolve (Low, Any_Real);
@@ -16467,16 +16464,7 @@ package body Sem_Ch3 is
                  ("range high bound too large for digits value", High);
                High_Val := Bound_Val;
             end if;
-
-            Set_Fixed_Range (T, Loc, Low_Val, High_Val);
          end;
-
-      --  If no explicit range, use range that corresponds to given
-      --  digits value. This will end up as the final range for the
-      --  first subtype.
-
-      else
-         Set_Fixed_Range (T, Loc, -Bound_Val, Bound_Val);
       end if;
 
       --  Complete entity for first subtype. The inheritance of the rep item
@@ -16492,6 +16480,20 @@ package body Sem_Ch3 is
       Set_Small_Value        (T, Delta_Val);
       Set_Scale_Value        (T, Scale_Val);
       Set_Is_Constrained     (T);
+
+      --  If there are bounds given in the declaration use them as the
+      --  bounds of the first named subtype.
+
+      if Present (Real_Range_Specification (Def)) then
+         Set_Fixed_Range (T, Loc, Low_Val, High_Val);
+
+      --  If no explicit range, use range that corresponds to given
+      --  digits value. This will end up as the final range for the
+      --  first subtype.
+
+      else
+         Set_Fixed_Range (T, Loc, -Bound_Val, Bound_Val);
+      end if;
    end Decimal_Fixed_Point_Type_Declaration;
 
    -----------------------------------
@@ -19665,21 +19667,6 @@ package body Sem_Ch3 is
 
       Base_Typ := Find_Base_Type;
 
-      --  If there are bounds given in the declaration use them as the bounds
-      --  of the type, otherwise use the bounds of the predefined base type
-      --  that was chosen based on the Digits value.
-
-      if Present (Real_Range_Specification (Def)) then
-         Set_Scalar_Range (T, Real_Range_Specification (Def));
-         Set_Is_Constrained (T);
-
-         Convert_Bound (Type_Low_Bound (T));
-         Convert_Bound (Type_High_Bound (T));
-
-      else
-         Set_Scalar_Range (T, Scalar_Range (Base_Typ));
-      end if;
-
       --  Complete definition of implicit base and declared first subtype. The
       --  inheritance of the rep item chain ensures that SPARK-related pragmas
       --  are not clobbered when the floating point type acts as a full view of
@@ -19703,6 +19690,21 @@ package body Sem_Ch3 is
          Set_Digits_Value (T, Digs_Val);
       else
          pragma Assert (Serious_Errors_Detected > 0); null;
+      end if;
+
+      --  If there are bounds given in the declaration use them as the bounds
+      --  of the type, otherwise use the bounds of the predefined base type
+      --  that was chosen based on the Digits value.
+
+      if Present (Real_Range_Specification (Def)) then
+         Set_Scalar_Range (T, Real_Range_Specification (Def));
+         Set_Is_Constrained (T);
+
+         Convert_Bound (Type_Low_Bound (T));
+         Convert_Bound (Type_High_Bound (T));
+
+      else
+         Set_Scalar_Range (T, Scalar_Range (Base_Typ));
       end if;
    end Floating_Point_Type_Declaration;
 
@@ -21448,6 +21450,18 @@ package body Sem_Ch3 is
          end;
       end if;
 
+      --  Complete definition of first subtype. The inheritance of the rep item
+      --  chain ensures that SPARK-related pragmas are not clobbered when the
+      --  ordinary fixed point type acts as a full view of a private type.
+
+      Mutate_Ekind           (T, E_Ordinary_Fixed_Point_Subtype);
+      Set_Etype              (T, Implicit_Base);
+      Reinit_Size_Align      (T);
+      Inherit_Rep_Item_Chain (T, Implicit_Base);
+      Set_Small_Value        (T, Small_Val);
+      Set_Delta_Value        (T, Delta_Val);
+      Set_Is_Constrained     (T);
+
       --  The range for both the implicit base and the declared first subtype
       --  cannot be set yet, so we use the special routine Set_Fixed_Range to
       --  set a temporary range in place. Note that the bounds of the base
@@ -21461,18 +21475,6 @@ package body Sem_Ch3 is
 
       Set_Fixed_Range (Implicit_Base, Loc, Low_Val, High_Val);
       Set_Fixed_Range (T, Loc, Low_Val, High_Val);
-
-      --  Complete definition of first subtype. The inheritance of the rep item
-      --  chain ensures that SPARK-related pragmas are not clobbered when the
-      --  ordinary fixed point type acts as a full view of a private type.
-
-      Mutate_Ekind           (T, E_Ordinary_Fixed_Point_Subtype);
-      Set_Etype              (T, Implicit_Base);
-      Reinit_Size_Align      (T);
-      Inherit_Rep_Item_Chain (T, Implicit_Base);
-      Set_Small_Value        (T, Small_Val);
-      Set_Delta_Value        (T, Delta_Val);
-      Set_Is_Constrained     (T);
    end Ordinary_Fixed_Point_Type_Declaration;
 
    ----------------------------------------------
