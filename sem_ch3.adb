@@ -5726,7 +5726,6 @@ package body Sem_Ch3 is
       --  Set common attributes
 
       Set_Is_Pure          (T, Is_Pure (Current_Scope));
-      Set_Scope            (T, Current_Scope);
       Mutate_Ekind         (T, E_Record_Type_With_Private);
       Reinit_Size_Align    (T);
       Set_Default_SSO      (T);
@@ -6859,7 +6858,6 @@ package body Sem_Ch3 is
          Implicit_Base := Create_Itype (E_Array_Type, P, Related_Id, 'B');
 
          Set_Etype              (Implicit_Base, Implicit_Base);
-         Set_Scope              (Implicit_Base, Current_Scope);
          Set_First_Index        (Implicit_Base, Index);
          Set_Has_Delayed_Freeze (Implicit_Base);
 
@@ -6868,7 +6866,6 @@ package body Sem_Ch3 is
          Mutate_Ekind           (T, E_Array_Subtype);
          Reinit_Size_Align      (T);
          Set_Etype              (T, Implicit_Base);
-         Set_Scope              (T, Current_Scope);
          Set_First_Index        (T, Index);
          Set_Has_Delayed_Freeze (T);
          Set_Is_Constrained     (T);
@@ -6879,7 +6876,6 @@ package body Sem_Ch3 is
          Mutate_Ekind                 (T, E_Array_Type);
          Reinit_Size_Align            (T);
          Set_Etype                    (T, T);
-         Set_Scope                    (T, Current_Scope);
          Set_First_Index              (T, First (Subtype_Marks (Def)));
          Set_Has_Delayed_Freeze       (T);
          Set_Is_Fixed_Lower_Bound_Array_Subtype
