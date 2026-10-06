@@ -511,20 +511,22 @@ package body Sem_Ch12 is
    --  On return, the node N has been rewritten with the actual body.
 
    function Build_Subprogram_Decl_Wrapper
-     (Formal_Subp : Entity_Id) return Node_Id;
+     (Formal_Subp       : Entity_Id;
+      Unanalyzed_Formal : Node_Id) return Node_Id;
    --  Ada 2022 allows formal subprograms to carry pre/postconditions.
    --  At the point of instantiation these contracts apply to uses of
-   --  the actual subprogram. This is implemented by creating wrapper
-   --  subprograms instead of the renamings previously used to link
-   --  formal subprograms and the corresponding actuals. If the actual
-   --  is not an entity (e.g. an attribute reference) a renaming is
-   --  created to handle the expansion of the attribute.
+   --  the actual subprogram. This is implemented by creating a wrapper
+   --  subprogram that carries the contracts (see Build_Subprogram_Wrapper).
+   --  Return the declaration of the wrapper, whose specification is a copy
+   --  of that of Unanalyzed_Formal, with fresh entities for all its formals.
 
    function Build_Subprogram_Body_Wrapper
-     (Formal_Subp : Entity_Id;
-      Actual_Name : Node_Id) return Node_Id;
+     (Formal_Subp       : Entity_Id;
+      Unanalyzed_Formal : Node_Id;
+      Actual_Name       : Node_Id) return Node_Id;
    --  The body of the wrapper is a call to the actual, with the generated
-   --  pre/postconditon checks added.
+   --  pre/postconditon checks added. The specification is copied from
+   --  Unanalyzed_Formal.
 
    procedure Build_Subprogram_Wrapper
      (Match             : Node_Id;
@@ -7884,59 +7886,69 @@ package body Sem_Ch12 is
    -----------------------------------
 
    function Build_Subprogram_Decl_Wrapper
-     (Formal_Subp : Entity_Id) return Node_Id
+     (Formal_Subp       : Entity_Id;
+      Unanalyzed_Formal : Node_Id) return Node_Id
    is
-      Loc       : constant Source_Ptr := Sloc (Current_Scope);
-      Ret_Type  : constant Entity_Id  := Get_Instance_Of (Etype (Formal_Subp));
-      Decl      : Node_Id;
-      Subp      : Entity_Id;
-      Parm_Spec : Node_Id;
-      Profile   : List_Id := New_List;
-      Spec      : Node_Id;
-      Form_F    : Entity_Id;
-      New_F     : Entity_Id;
+      Loc : constant Source_Ptr := Sloc (Current_Scope);
+
+      function Renew_Formal (N : Node_Id) return Traverse_Result;
+      --  Give a new entity to the formal declared by N if N is a parameter
+      --  specification.
+
+      ------------------
+      -- Renew_Formal --
+      ------------------
+
+      function Renew_Formal (N : Node_Id) return Traverse_Result is
+      begin
+         if Nkind (N) = N_Parameter_Specification then
+            Set_Defining_Identifier (N,
+              Make_Defining_Identifier (Loc,
+                Chars (Defining_Identifier (N))));
+         end if;
+
+         return OK;
+      end Renew_Formal;
+
+      -------------------
+      -- Renew_Formals --
+      -------------------
+
+      procedure Renew_Formals is new Traverse_Proc (Renew_Formal);
+
+      --  Local variables
+
+      Spec : Node_Id;
+      Subp : Entity_Id;
+
+   --  Start of processing for Build_Subprogram_Decl_Wrapper
 
    begin
       Subp := Make_Defining_Identifier (Loc, Chars (Formal_Subp));
       Mutate_Ekind (Subp, Ekind (Formal_Subp));
       Set_Is_Generic_Actual_Subprogram (Subp);
 
-      Profile := Parameter_Specifications (
-                   New_Copy_Tree
-                    (Specification (Unit_Declaration_Node (Formal_Subp))));
+      --  Like the renaming it replaces, the wrapper is built from the
+      --  unanalyzed formal, whose names are resolved in the instance; the
+      --  analyzed profile denotes entities of the generic unit.
 
-      Form_F := First_Formal (Formal_Subp);
-      Parm_Spec := First (Profile);
+      Spec := New_Copy_Tree (Specification (Unanalyzed_Formal));
+      Set_Defining_Unit_Name (Spec, Subp);
 
-      --  Create new entities for the formals. Reset entities so that
-      --  parameter types are properly resolved when wrapper declaration
-      --  is analyzed.
+      --  Create new entities for the formals, including those of nested
+      --  access-to-subprogram profiles, since the declaration and the body
+      --  of the wrapper are both copies of the same specification.
 
-      while Present (Parm_Spec) loop
-         New_F := Make_Defining_Identifier (Loc, Chars (Form_F));
-         Set_Defining_Identifier (Parm_Spec, New_F);
-         Set_Entity (Parameter_Type (Parm_Spec), Empty);
-         Next (Parm_Spec);
-         Next_Formal (Form_F);
-      end loop;
+      Renew_Formals (Spec);
 
-      if Ret_Type = Standard_Void_Type then
-         Spec :=
-           Make_Procedure_Specification (Loc,
-             Defining_Unit_Name       => Subp,
-             Parameter_Specifications => Profile);
-      else
-         Spec :=
-           Make_Function_Specification (Loc,
-             Defining_Unit_Name       => Subp,
-             Parameter_Specifications => Profile,
-             Result_Definition        => New_Occurrence_Of (Ret_Type, Loc));
+      --  A formal procedure with a null default ("is null") has a null
+      --  procedure specification, but the wrapper is not a null procedure.
+
+      if Nkind (Spec) = N_Procedure_Specification then
+         Set_Null_Present (Spec, False);
       end if;
 
-      Decl :=
-        Make_Subprogram_Declaration (Loc, Specification => Spec);
-
-      return Decl;
+      return Make_Subprogram_Declaration (Loc, Specification => Spec);
    end Build_Subprogram_Decl_Wrapper;
 
    -----------------------------------
@@ -7944,14 +7956,15 @@ package body Sem_Ch12 is
    -----------------------------------
 
    function Build_Subprogram_Body_Wrapper
-     (Formal_Subp : Entity_Id;
-      Actual_Name : Node_Id) return Node_Id
+     (Formal_Subp       : Entity_Id;
+      Unanalyzed_Formal : Node_Id;
+      Actual_Name       : Node_Id) return Node_Id
    is
       Loc       : constant Source_Ptr := Sloc (Current_Scope);
       Ret_Type  : constant Entity_Id  := Get_Instance_Of (Etype (Formal_Subp));
       Spec_Node : constant Node_Id :=
         Specification
-          (Build_Subprogram_Decl_Wrapper (Formal_Subp));
+          (Build_Subprogram_Decl_Wrapper (Formal_Subp, Unanalyzed_Formal));
       Act       : Node_Id;
       Actuals   : List_Id;
       Body_Node : Node_Id;
@@ -8069,7 +8082,7 @@ package body Sem_Ch12 is
          end;
       end if;
 
-      Decl_Node := Build_Subprogram_Decl_Wrapper (Formal);
+      Decl_Node := Build_Subprogram_Decl_Wrapper (Formal, Unanalyzed_Formal);
 
       --  Transfer aspect specifications from the unanalyzed formal subprogram
       --  to the wrapper for later analysis.
@@ -8104,7 +8117,8 @@ package body Sem_Ch12 is
       --  actuals.
 
       Append_To (Renamings,
-        Build_Subprogram_Body_Wrapper (Formal, Actual_Name));
+        Build_Subprogram_Body_Wrapper
+          (Formal, Unanalyzed_Formal, Actual_Name));
    end Build_Subprogram_Wrapper;
 
    -------------------------------------------
