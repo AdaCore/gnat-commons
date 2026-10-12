@@ -8129,7 +8129,6 @@ package body Sem_Prag is
             Choice    : Node_Id;
          begin
             pragma Assert (Nkind (N) = N_Aggregate);
-            Validate_Assertion_Level_Aggregate (N);
 
             Comp_Expr := First (Expressions (N));
             while Present (Comp_Expr) loop
@@ -8194,7 +8193,14 @@ package body Sem_Prag is
       --  Start of proessing for Create_Pragma_Without_Assertion_Level
 
       begin
-         if Nkind (Expr) in N_Aggregate then
+         --  The expression for pragma Contract_Cases will always be an
+         --  aggregate of case guards to consequence expressions, which means
+         --  we do not need to transform the expression to a
+         --  Pragma_Argument_Association.
+
+         if Nkind (Expr) in N_Aggregate
+           and then Prag_Id /= Pragma_Contract_Cases
+         then
             Validate_Assertion_Level_Aggregate (Expr);
             Args := Aggregate_To_Associations (Expr);
          else
