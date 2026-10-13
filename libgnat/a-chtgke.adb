@@ -83,33 +83,38 @@ package body Ada.Containers.Hash_Tables.Generic_Keys is
 
       TC_Check (HT.TC);
 
-      Indx := Checked_Index (HT, Key);
-      X := HT.Buckets (Indx);
+      declare
+         Lock : With_Lock (HT.TC'Unrestricted_Access);
+      begin
 
-      if X = null then
-         return;
-      end if;
-
-      if Checked_Equivalent_Keys (HT, Key, X) then
-         HT.Buckets (Indx) := Next (X);
-         HT.Length := HT.Length - 1;
-         return;
-      end if;
-
-      loop
-         Prev := X;
-         X := Next (Prev);
+         Indx := Hash (Key) mod HT.Buckets'Length;
+         X := HT.Buckets (Indx);
 
          if X = null then
             return;
          end if;
 
-         if Checked_Equivalent_Keys (HT, Key, X) then
-            Set_Next (Node => Prev, Next => Next (X));
+         if Equivalent_Keys (Key, X) then
+            HT.Buckets (Indx) := Next (X);
             HT.Length := HT.Length - 1;
             return;
          end if;
-      end loop;
+
+         loop
+            Prev := X;
+            X := Next (Prev);
+
+            if X = null then
+               return;
+            end if;
+
+            if Equivalent_Keys (Key, X) then
+               Set_Next (Node => Prev, Next => Next (X));
+               HT.Length := HT.Length - 1;
+               return;
+            end if;
+         end loop;
+      end;
    end Delete_Key_Sans_Free;
 
    ----------
@@ -123,16 +128,17 @@ package body Ada.Containers.Hash_Tables.Generic_Keys is
       Indx : Hash_Type;
       Node : Node_Access;
 
+      Lock : With_Lock (HT.TC'Unrestricted_Access);
    begin
       if HT.Length = 0 then
          return null;
       end if;
 
-      Indx := Checked_Index (HT, Key);
+      Indx := Hash (Key) mod HT.Buckets'Length;
 
       Node := HT.Buckets (Indx);
       while Node /= null loop
-         if Checked_Equivalent_Keys (HT, Key, Node) then
+         if Equivalent_Keys (Key, Node) then
             return Node;
          end if;
          Node := Next (Node);
