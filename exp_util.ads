@@ -848,6 +848,11 @@ package Exp_Util is
    --  Return a suitable standard integer type containing at least S bits and
    --  of the signedness given by Uns. See also Small_Integer_Type_For.
 
+   function Invariant_Checks_Enabled (Typ : Entity_Id) return Boolean;
+   --  Return True if Typ has invariants and its invariant procedure is present
+   --  and is not marked as having a null body. This does not require the body
+   --  to be available. Callers needing a completed body must check separately.
+
    function Is_Captured_Function_Call (N : Node_Id) return Boolean;
    --  Return True if N is a captured function call, i.e. the result of calling
    --  Remove_Side_Effects on an N_Function_Call node:

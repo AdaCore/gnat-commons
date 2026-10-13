@@ -7100,6 +7100,14 @@ package body Exp_Ch3 is
       --  and ultimately rewritten as a renaming, so initialization activities
       --  need to be deferred until after that is done.
 
+      Is_Deferred_Constant_Completion : constant Boolean :=
+        Constant_Present (N)
+          and then Comes_From_Source (N)
+          and then Is_Internal (Def_Id);
+      --  Preserve this before expansion can rewrite the declaration as a
+      --  renaming. The full view is an internal entity whose declaration
+      --  comes from source.
+
       Func_Id : constant Entity_Id :=
        (if Special_Ret_Obj then Return_Applies_To (Scope (Def_Id)) else Empty);
       --  The function if this is a special return object, otherwise Empty
@@ -7147,6 +7155,10 @@ package body Exp_Ch3 is
       --  If the object initialization expression is a call to a build-in-place
       --  function, return the id of the called function; otherwise return
       --  Empty.
+
+      procedure Check_Deferred_Constant_Invariant;
+      --  Generate the invariant check for a deferred-constant completion
+      --  after its initialization, including build-in-place initialization.
 
       procedure Count_Default_Sized_Task_Stacks
         (Typ         : Entity_Id;
@@ -7421,6 +7433,39 @@ package body Exp_Ch3 is
             return Empty;
          end if;
       end BIP_Function_Call_Id;
+
+      ---------------------------------------
+      -- Check_Deferred_Constant_Invariant --
+      ---------------------------------------
+
+      procedure Check_Deferred_Constant_Invariant is
+      begin
+         --  Check the initial value of a deferred constant after its type has
+         --  been frozen, so that component invariants are included. The check
+         --  is also needed when the declaration is rewritten as a renaming.
+         --  Place it after any initialization actions inserted after N, but
+         --  before the next original declaration.
+
+         if Is_Deferred_Constant_Completion
+           and then Invariant_Checks_Enabled (Base_Typ)
+         then
+            declare
+               Inv_Call : constant Node_Id :=
+                 Make_Invariant_Call (New_Occurrence_Of (Def_Id, Loc));
+            begin
+               if Present (Initialization_Statements (Def_Id)) then
+                  Append_To
+                    (Actions (Initialization_Statements (Def_Id)), Inv_Call);
+                  Analyze (Inv_Call);
+               elsif Present (Next_N) then
+                  Insert_Before_And_Analyze (Next_N, Inv_Call);
+               else
+                  Append_To (List_Containing (N), Inv_Call);
+                  Analyze (Inv_Call);
+               end if;
+            end;
+         end if;
+      end Check_Deferred_Constant_Invariant;
 
       -------------------------------------
       -- Count_Default_Sized_Task_Stacks --
@@ -8110,8 +8155,9 @@ package body Exp_Ch3 is
 
             --  The previous call expands the expression initializing the
             --  built-in-place object into further code that will be analyzed
-            --  later. No further expansion needed here.
+            --  later. Only the deferred-constant invariant check remains.
 
+            Check_Deferred_Constant_Invariant;
             return;
 
          --  This is the same as the previous 'elsif', except that the call has
@@ -8127,8 +8173,9 @@ package body Exp_Ch3 is
 
             --  The previous call expands the expression initializing the
             --  built-in-place object into further code that will be analyzed
-            --  later. No further expansion needed here.
+            --  later. Only the deferred-constant invariant check remains.
 
+            Check_Deferred_Constant_Invariant;
             return;
 
          --  Ada 2005 (AI-318-02): Specialization of the previous case for
@@ -8143,8 +8190,9 @@ package body Exp_Ch3 is
 
             --  The previous call expands the expression initializing the
             --  built-in-place object into further code that will be analyzed
-            --  later. No further expansion needed here.
+            --  later. Only the deferred-constant invariant check remains.
 
+            Check_Deferred_Constant_Invariant;
             return;
 
          --  Ada 2005 (AI-251): Rewrite the expression that initializes a
@@ -8591,6 +8639,7 @@ package body Exp_Ch3 is
                      Move_To_Initialization_Statements (N, Marker);
                   end if;
 
+                  Check_Deferred_Constant_Invariant;
                   return;
                end;
 
@@ -9549,6 +9598,8 @@ package body Exp_Ch3 is
       if Rewrite_As_Renaming then
          Rewrite_Object_Declaration_As_Renaming (N, Expr_Q);
       end if;
+
+      Check_Deferred_Constant_Invariant;
 
    --  Exception on library entity not available
 

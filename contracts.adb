@@ -2421,9 +2421,7 @@ package body Contracts is
 
          begin
             return
-              Has_Invariants (Typ)
-                and then Present (Invariant_Procedure (Typ))
-                and then not Has_Null_Body (Invariant_Procedure (Typ))
+              Invariant_Checks_Enabled (Typ)
                 and then Has_Public_Visibility_Of_Subprogram;
          end Invariant_Checks_OK;
 

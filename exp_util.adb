@@ -9076,6 +9076,17 @@ package body Exp_Util is
       end if;
    end Integer_Type_For;
 
+   ------------------------------
+   -- Invariant_Checks_Enabled --
+   ------------------------------
+
+   function Invariant_Checks_Enabled (Typ : Entity_Id) return Boolean is
+   begin
+      return Has_Invariants (Typ)
+        and then Present (Invariant_Procedure (Typ))
+        and then not Has_Null_Body (Invariant_Procedure (Typ));
+   end Invariant_Checks_Enabled;
+
    -------------------------------
    -- Is_Captured_Function_Call --
    -------------------------------
