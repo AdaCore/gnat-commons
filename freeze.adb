@@ -4428,6 +4428,11 @@ package body Freeze is
          --  Local variables
 
          Typ : constant Entity_Id := Etype (E);
+         Init_Decl : constant Node_Id :=
+           (if Ekind (E) = E_Constant and then Present (Full_View (E))
+            then Declaration_Node (Full_View (E)) else Decl);
+         --  A deferred constant's initializer belongs to its full declaration
+
          Def : Node_Id;
 
       --  Start of processing for Freeze_Object_Declaration
@@ -4477,12 +4482,12 @@ package body Freeze is
          if Expander_Active
            and then
              (Present (Address_Clause (E)) or else Has_Delayed_Aspects (E))
-           and then Present (Expression (Decl))
-           and then not No_Initialization (Decl)
+           and then Present (Expression (Init_Decl))
+           and then not No_Initialization (Init_Decl)
            and then not Is_Inherently_Limited_Type (Typ)
          then
             declare
-               Init : constant Node_Id := Expression (Decl);
+               Init : constant Node_Id := Expression (Init_Decl);
                Lhs  : constant Node_Id := New_Occurrence_Of (E, Loc);
 
                Assign : Node_Id;
@@ -4496,11 +4501,11 @@ package body Freeze is
                Set_Assignment_OK (Lhs);
 
                Assign :=
-                 Make_Assignment_Statement (Sloc (Decl),
+                 Make_Assignment_Statement (Sloc (Init_Decl),
                    Name       => Lhs,
                    Expression => Init);
 
-               Set_No_Initialization (Decl);
+               Set_No_Initialization (Init_Decl);
 
                --  If the initialization expression is an aggregate, we do not
                --  adjust after the assignment but, in either case, we do not

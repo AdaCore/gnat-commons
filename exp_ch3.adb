@@ -7108,6 +7108,25 @@ package body Exp_Ch3 is
       --  renaming. The full view is an internal entity whose declaration
       --  comes from source.
 
+      Deferred_View : constant Entity_Id :=
+        (if Is_Deferred_Constant_Completion
+         then Incomplete_Or_Partial_View (Def_Id) else Empty);
+      --  An address specification may belong to the deferred declaration
+
+      Has_Address_Specification : constant Boolean :=
+        Is_Deferred_Constant_Completion
+          and then (Present (Following_Address_Clause (N))
+                      or else Has_Aspect (Def_Id, Aspect_Address)
+                      or else
+                        (Present (Deferred_View)
+                          and then
+                            (Present (Address_Clause (Deferred_View))
+                              or else
+                                Has_Aspect (Deferred_View, Aspect_Address)
+                              or else Present (Following_Address_Clause
+                                (Declaration_Node (Deferred_View))))));
+      --  Preserve address information before expansion can rewrite N
+
       Func_Id : constant Entity_Id :=
        (if Special_Ret_Obj then Return_Applies_To (Scope (Def_Id)) else Empty);
       --  The function if this is a special return object, otherwise Empty
@@ -7444,9 +7463,11 @@ package body Exp_Ch3 is
          --  been frozen, so that component invariants are included. The check
          --  is also needed when the declaration is rewritten as a renaming.
          --  Place it after any initialization actions inserted after N, but
-         --  before the next original declaration.
+         --  before the next original declaration. For an address-specified
+         --  object, generate the check during expansion of its freeze node.
 
          if Is_Deferred_Constant_Completion
+           and then not Has_Address_Specification
            and then Invariant_Checks_Enabled (Base_Typ)
          then
             declare

@@ -457,6 +457,52 @@ package body Exp_Ch13 is
          --  statement, insert them back into the tree now.
 
          Explode_Initialization_Compound_Statement (E);
+
+         --  An address-specified deferred constant must be checked after its
+         --  address and initialization have been established. Use this freeze
+         --  node, which may belong to the deferred view rather than its
+         --  completion, and append the check after all initialization actions.
+
+         if Ekind (E) = E_Constant and then Present (Address_Clause (E)) then
+            declare
+               Full_Const : constant Entity_Id :=
+                 (if Present (Full_View (E)) then Full_View (E) else E);
+               Decl : constant Node_Id := Declaration_Node (Full_Const);
+               Orig_Decl : constant Node_Id := Original_Node (Decl);
+               Init_Stmts : constant Node_Id :=
+                 Initialization_Statements (Full_Const);
+            begin
+               if Is_Internal (Full_Const)
+                 and then Nkind (Orig_Decl) = N_Object_Declaration
+                 and then Comes_From_Source (Orig_Decl)
+                 and then Has_Init_Expression (Orig_Decl)
+                 and then Invariant_Checks_Enabled
+                            (Base_Type (Etype (Full_Const)))
+               then
+                  --  Generated initialization may have been parked on the
+                  --  full view rather than on the entity being frozen.
+
+                  if Full_Const /= E
+                    and then Present (Init_Stmts)
+                    and then Nkind (Init_Stmts) = N_Compound_Statement
+                  then
+                     Append_Freeze_Actions (E, Actions (Init_Stmts));
+                     Rewrite (Init_Stmts, Make_Null_Statement (Sloc (Decl)));
+                     Set_Initialization_Statements (Full_Const, Empty);
+                  end if;
+
+                  declare
+                     Inv_Call : constant Node_Id :=
+                       Make_Invariant_Call
+                         (New_Occurrence_Of (E, Sloc (Decl)));
+                  begin
+                     Append_Freeze_Action (E, Inv_Call);
+                     Analyze (Inv_Call);
+                  end;
+               end if;
+            end;
+         end if;
+
          return;
 
       --  Only other items requiring any front end action are types and
