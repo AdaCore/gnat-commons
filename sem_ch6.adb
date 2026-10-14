@@ -6734,6 +6734,7 @@ package body Sem_Ch6 is
                end if;
 
                --  Grouping (use of comma in param lists) must be the same
+               --  only in the full conformance case.
                --  This is where we catch a misconformance like:
 
                --    A, B : Integer
@@ -6742,8 +6743,10 @@ package body Sem_Ch6 is
                --  which are represented identically in the tree except
                --  for the setting of the flags More_Ids and Prev_Ids.
 
-               if More_Ids (Old_Param) /= More_Ids (New_Param)
-                 or else Prev_Ids (Old_Param) /= Prev_Ids (New_Param)
+               if Ctype = Fully_Conformant
+                 and then
+                   (More_Ids (Old_Param) /= More_Ids (New_Param)
+                     or else Prev_Ids (Old_Param) /= Prev_Ids (New_Param))
                then
                   Conformance_Error
                     ("\grouping of & does not match!", New_Formal);
