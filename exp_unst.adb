@@ -27,6 +27,7 @@ with Atree;          use Atree;
 with Debug;          use Debug;
 with Einfo.Entities; use Einfo.Entities;
 with Einfo.Utils;    use Einfo.Utils;
+with Exp_Util;       use Exp_Util;
 with Lib;            use Lib;
 with Namet;          use Namet;
 with Nlists;         use Nlists;
@@ -992,6 +993,7 @@ package body Exp_Unst is
                      if Present (Proc)
                        and then Scope_Within (Proc, Subp)
                        and then not Is_Imported (Proc)
+                       and then not Is_Null_Procedure (Ultimate_Alias (Proc))
                      then
                         Append_Unique_Call ((N, Current_Subprogram, Proc));
                      end if;
