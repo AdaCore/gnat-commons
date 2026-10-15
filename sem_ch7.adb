@@ -2982,9 +2982,9 @@ package body Sem_Ch7 is
 
    function Is_Private_Base_Type (E : Entity_Id) return Boolean is
    begin
-      return Ekind (E) = E_Private_Type
-        or else Ekind (E) = E_Limited_Private_Type
-        or else Ekind (E) = E_Record_Type_With_Private;
+      return Ekind (E) in E_Private_Type
+                        | E_Limited_Private_Type
+                        | E_Record_Type_With_Private;
    end Is_Private_Base_Type;
 
    --------------------------
