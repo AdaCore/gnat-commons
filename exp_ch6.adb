@@ -68,7 +68,6 @@ with Sem_Dist;       use Sem_Dist;
 with Sem_Eval;       use Sem_Eval;
 with Sem_Mech;       use Sem_Mech;
 with Sem_Res;        use Sem_Res;
-with Sem_SCIL;       use Sem_SCIL;
 with Sem_Util;       use Sem_Util;
                      use Sem_Util.Storage_Model_Support;
 with Sinfo.Nodes;    use Sinfo.Nodes;
@@ -8434,65 +8433,6 @@ package body Exp_Ch6 is
       return Is_Return_Object (E)
         and then Is_By_Reference_Type (Etype (Return_Applies_To (Scope (E))));
    end Is_By_Reference_Return_Object;
-
-   -----------------------
-   -- Is_Null_Procedure --
-   -----------------------
-
-   function Is_Null_Procedure (Subp : Entity_Id) return Boolean is
-      Decl : constant Node_Id := Unit_Declaration_Node (Subp);
-
-   begin
-      if Ekind (Subp) /= E_Procedure then
-         return False;
-
-      --  Check if this is a declared null procedure
-
-      elsif Nkind (Decl) = N_Subprogram_Declaration then
-         if not Null_Present (Specification (Decl)) then
-            return False;
-
-         elsif No (Body_To_Inline (Decl)) then
-            return False;
-
-         --  Check if the body contains only a null statement, followed by
-         --  the return statement added during expansion.
-
-         else
-            declare
-               Orig_Bod : constant Node_Id := Body_To_Inline (Decl);
-
-               Stat  : Node_Id;
-               Stat2 : Node_Id;
-
-            begin
-               if Nkind (Orig_Bod) /= N_Subprogram_Body then
-                  return False;
-               else
-                  --  We must skip SCIL nodes because they are currently
-                  --  implemented as special N_Null_Statement nodes.
-
-                  Stat :=
-                     First_Non_SCIL_Node
-                       (Statements (Handled_Statement_Sequence (Orig_Bod)));
-                  Stat2 := Next_Non_SCIL_Node (Stat);
-
-                  return
-                     Is_Empty_List (Declarations (Orig_Bod))
-                       and then Nkind (Stat) = N_Null_Statement
-                       and then
-                        (No (Stat2)
-                          or else
-                            (Nkind (Stat2) = N_Simple_Return_Statement
-                              and then No (Next (Stat2))));
-               end if;
-            end;
-         end if;
-
-      else
-         return False;
-      end if;
-   end Is_Null_Procedure;
 
    --------------------------------------
    -- Is_Secondary_Stack_Return_Object --

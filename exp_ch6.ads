@@ -170,10 +170,6 @@ package Exp_Ch6 is
    --  Return True if E is a return object of a function whose return type is
    --  required to be passed by reference, as defined in (RM 6.2(4-9)).
 
-   function Is_Null_Procedure (Subp : Entity_Id) return Boolean;
-   --  Predicate to recognize stubbed procedures and null procedures, which
-   --  can be inlined unconditionally in all cases.
-
    function Is_Secondary_Stack_Return_Object (E : Entity_Id) return Boolean;
    --  Return True if E is a return object of a function whose return type is
    --  returned on the secondary stack.

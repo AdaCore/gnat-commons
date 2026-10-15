@@ -221,6 +221,9 @@ package Exp_Util is
    --  Returns True if N is a conditional expression whose Expansion_Delayed
    --  flag is set.
 
+   function Is_Null_Procedure (Subp : Entity_Id) return Boolean;
+   --  Predicate to recognize stubbed procedures and null procedures
+
    procedure Unanalyze_Delayed_Conditional_Expression (N : Node_Id);
    --  Schedule the reanalysis of the delayed conditional expression N
 
