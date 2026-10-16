@@ -29,6 +29,7 @@ with Einfo.Utils;    use Einfo.Utils;
 with Elists;         use Elists;
 with Errid;          use Errid;
 with Errout;         use Errout;
+with Freeze;         use Freeze;
 with Language_Features; use Language_Features;
 with Namet;          use Namet;
 with Nlists;         use Nlists;
@@ -2908,8 +2909,8 @@ package body Sem_Case is
                Lit_Node := Lit_Of (Value1);
             end if;
 
-         --  Otherwise is more that one choice value that is missing between
-         --  Value1 and Value2, therefore build a N_Range node of either
+         --  Otherwise there is more than one choice value missing between
+         --  Value1 and Value2, therefore build an N_Range node of either
          --  integer or enumeration literals.
 
          else
@@ -3142,12 +3143,12 @@ package body Sem_Case is
                   then
                      Resolve (Choice, Expected_Type);
 
-                  --  Choice is a subtype name, nothing further to do now
+                  --  Choice is a subtype name
 
                   elsif Is_Entity_Name (Choice)
                     and then Is_Type (Entity (Choice))
                   then
-                     null;
+                     Freeze_Expression (Choice);
 
                   --  Choice is a subtype indication
 
