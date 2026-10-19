@@ -2010,61 +2010,61 @@ package body Sem_Res is
       Kind : Node_Kind;
 
    begin
-      --  Use CASE statement or array???
-
       if Is_Binary then
-         if    Op_Name = Name_Op_And      then
-            Kind := N_Op_And;
-         elsif Op_Name = Name_Op_Or       then
-            Kind := N_Op_Or;
-         elsif Op_Name = Name_Op_Xor      then
-            Kind := N_Op_Xor;
-         elsif Op_Name = Name_Op_Eq       then
-            Kind := N_Op_Eq;
-         elsif Op_Name = Name_Op_Ne       then
-            Kind := N_Op_Ne;
-         elsif Op_Name = Name_Op_Lt       then
-            Kind := N_Op_Lt;
-         elsif Op_Name = Name_Op_Le       then
-            Kind := N_Op_Le;
-         elsif Op_Name = Name_Op_Gt       then
-            Kind := N_Op_Gt;
-         elsif Op_Name = Name_Op_Ge       then
-            Kind := N_Op_Ge;
-         elsif Op_Name = Name_Op_Add      then
-            Kind := N_Op_Add;
-         elsif Op_Name = Name_Op_Subtract then
-            Kind := N_Op_Subtract;
-         elsif Op_Name = Name_Op_Concat   then
-            Kind := N_Op_Concat;
-         elsif Op_Name = Name_Op_Multiply then
-            Kind := N_Op_Multiply;
-         elsif Op_Name = Name_Op_Divide   then
-            Kind := N_Op_Divide;
-         elsif Op_Name = Name_Op_Mod      then
-            Kind := N_Op_Mod;
-         elsif Op_Name = Name_Op_Rem      then
-            Kind := N_Op_Rem;
-         elsif Op_Name = Name_Op_Expon    then
-            Kind := N_Op_Expon;
-         else
-            raise Program_Error;
-         end if;
+         case Op_Name is
+            when Name_Op_And =>
+               Kind := N_Op_And;
+            when Name_Op_Or =>
+               Kind := N_Op_Or;
+            when Name_Op_Xor =>
+               Kind := N_Op_Xor;
+            when Name_Op_Eq =>
+               Kind := N_Op_Eq;
+            when Name_Op_Ne =>
+               Kind := N_Op_Ne;
+            when Name_Op_Lt =>
+               Kind := N_Op_Lt;
+            when Name_Op_Le =>
+               Kind := N_Op_Le;
+            when Name_Op_Gt =>
+               Kind := N_Op_Gt;
+            when Name_Op_Ge =>
+               Kind := N_Op_Ge;
+            when Name_Op_Add =>
+               Kind := N_Op_Add;
+            when Name_Op_Subtract =>
+               Kind := N_Op_Subtract;
+            when Name_Op_Concat =>
+               Kind := N_Op_Concat;
+            when Name_Op_Multiply =>
+               Kind := N_Op_Multiply;
+            when Name_Op_Divide =>
+               Kind := N_Op_Divide;
+            when Name_Op_Mod =>
+               Kind := N_Op_Mod;
+            when Name_Op_Rem =>
+               Kind := N_Op_Rem;
+            when Name_Op_Expon =>
+               Kind := N_Op_Expon;
+            when others =>
+               raise Program_Error;
+         end case;
 
       --  Unary operators
 
       else
-         if    Op_Name = Name_Op_Add      then
-            Kind := N_Op_Plus;
-         elsif Op_Name = Name_Op_Subtract then
-            Kind := N_Op_Minus;
-         elsif Op_Name = Name_Op_Abs      then
-            Kind := N_Op_Abs;
-         elsif Op_Name = Name_Op_Not      then
-            Kind := N_Op_Not;
-         else
-            raise Program_Error;
-         end if;
+         case Op_Name is
+            when Name_Op_Add =>
+               Kind := N_Op_Plus;
+            when Name_Op_Subtract =>
+               Kind := N_Op_Minus;
+            when Name_Op_Abs =>
+               Kind := N_Op_Abs;
+            when Name_Op_Not =>
+               Kind := N_Op_Not;
+            when others =>
+               raise Program_Error;
+         end case;
       end if;
 
       return Kind;
