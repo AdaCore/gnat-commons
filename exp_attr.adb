@@ -9601,7 +9601,8 @@ package body Exp_Attr is
 
          --  If a predicate is present, then we do the predicate test, even if
          --  within the predicate function (infinite recursion is warned about
-         --  in Sem_Attr in that case).
+         --  in Sem_Attr in that case). As for a membership test, suppress
+         --  evaluation of Predicate_Failure.
 
          declare
             Pred_Func : constant Entity_Id := Predicate_Function (Ptyp);
@@ -9611,7 +9612,8 @@ package body Exp_Attr is
                Rewrite (N,
                  Make_And_Then (Loc,
                    Left_Opnd  => Relocate_Node (N),
-                   Right_Opnd => Make_Predicate_Call (Ptyp, Pref)));
+                   Right_Opnd =>
+                     Make_Predicate_Call (Ptyp, Pref, Static_Mem => True)));
             end if;
          end;
 
