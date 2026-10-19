@@ -38,6 +38,7 @@ package body Ch4 is
      (Attribute_Base              |
       Attribute_Body_Version      |
       Attribute_Class             |
+      Attribute_Compiler_Version  |
       Attribute_Constant_Indexing |
       Attribute_Constructor       |
       Attribute_Default_Iterator  |
@@ -51,6 +52,7 @@ package body Ch4 is
       Attribute_Result            |
       Attribute_String_Literal    |
       Attribute_Stub_Type         |
+      Attribute_Target_Name       |
       Attribute_Type_Key          |
       Attribute_Variable_Indexing |
       Attribute_Version           => True,
