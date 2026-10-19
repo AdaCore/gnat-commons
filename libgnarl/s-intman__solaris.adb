@@ -222,7 +222,7 @@ package body System.Interrupt_Management is
       end if;
 
       --  We do not have Signal 0 in reality. We just use this value to
-      --  identify not existing signals (see s-intnam.ads). Therefore, Signal 0
+      --  identify not existing signals (see s-intman.ads). Therefore, Signal 0
       --  should not be used in all signal related operations hence mark it as
       --  reserved.
 

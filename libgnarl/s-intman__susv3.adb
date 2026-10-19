@@ -161,7 +161,7 @@ package body System.Interrupt_Management is
       end if;
 
       --  We do not really have Signal 0. We just use this value to identify
-      --  non-existent signals (see s-intnam.ads). Therefore, Signal should not
+      --  non-existent signals (see s-intman.ads). Therefore, Signal should not
       --  be used in all signal related operations hence mark it as reserved.
 
       Reserve (0) := True;
