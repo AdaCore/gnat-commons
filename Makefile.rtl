@@ -1067,10 +1067,6 @@ EXTRA_LIBGNAT_OBJS=
 # specific header files required to rebuild the runtime library from sources.
 EXTRA_LIBGNAT_SRCS=
 
-# Files that need special handling in order to be picked up in libgnat.lst
-# because they are generated after setup-rts is run.
-GENERATED_LIBGNAT_SRCS=s-oscons.ads
-
 # Additional object files from Ada sources to be added in libgnat
 EXTRA_GNATRTL_NONTASKING_OBJS=
 
@@ -3073,7 +3069,6 @@ ifeq ($(strip $(filter-out darwin%,$(target_os))),)
     g-sercom.adb<libgnat/g-sercom__linux.adb \
     s-tpopsp.adb<libgnarl/s-tpopsp__posix-foreign.adb
   EXTRA_GNATRTL_NONTASKING_OBJS += cfsetxspeed.o
-  GENERATED_LIBGNAT_SRCS += cfsetxspeed.c
 
   ifeq ($(strip $(filter-out %86,$(target_cpu))),)
     LIBGNAT_TARGET_PAIRS += \
@@ -3211,7 +3206,6 @@ ifeq ($(strip $(filter-out linux%,$(target_os))),)
     g-sercom.adb<libgnat/g-sercom__linux.adb
 
   EXTRA_GNATRTL_NONTASKING_OBJS += cfsetxspeed.o
-  GENERATED_LIBGNAT_SRCS += cfsetxspeed.c
 endif
 
 # Turn on shared gnatlib for specific vx7r2 targets for RTP runtimes. Once
@@ -3409,7 +3403,9 @@ setup-rts: rts-err force
 	do \
 	  if [ -f $(RTSDIR)/$$f ]; then echo $$f >> $(RTSDIR)/libgnat.lst; fi \
 	done
-	@for f in $(LIBGNAT_SRCS) $(GENERATED_LIBGNAT_SRCS); do \
+# s-oscons.ads is generated later, so hardcode it here
+	@echo s-oscons.ads >> $(RTSDIR)/libgnat.lst
+	@for f in $(LIBGNAT_SRCS); do \
 	  echo $$f >> $(RTSDIR)/libgnat.lst; \
 	done
 
