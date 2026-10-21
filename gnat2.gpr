@@ -48,6 +48,17 @@ project Gnat2 is
 
    end Builder;
 
+   package Linker is
+      for Switches ("gnat1drv.adb") use
+        external_as_list ("GNAT1_LDFLAGS", " ");
+      for Switches ("gnatbind.adb") use
+        external_as_list ("GNATBIND_LDFLAGS", " ");
+   end Linker;
+
+   package Binder is
+      for Switches ("gnat1drv.adb") use ("-n");
+   end Binder;
+
    package Coverage is
       --  To make building from the oldest supported compiler work, we copy a handful
       --  of fresh source files from the run-time library. We need gnatcov to not instrument
