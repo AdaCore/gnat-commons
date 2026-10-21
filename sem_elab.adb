@@ -18945,17 +18945,7 @@ package body Sem_Elab is
 
             else
                --  No need for multiple entries of the same type
-
-               Elmt := First_Elmt (Inter_Procs);
-               while Present (Elmt) loop
-                  if Node (Elmt) = Proc then
-                     return;
-                  end if;
-
-                  Next_Elmt (Elmt);
-               end loop;
-
-               Append_Elmt (Proc, Inter_Procs);
+               Append_Unique_Elmt (Proc, Inter_Procs);
             end if;
          end if;
       end Add_Task_Proc;

@@ -22382,36 +22382,6 @@ package body Sem_Ch3 is
          Prim_Elmt : Elmt_Id;
          Priv_List : Elist_Id;
 
-         function Contains
-           (E : Entity_Id;
-            L : Elist_Id) return Boolean;
-         --  Determine whether list L contains element E
-
-         --------------
-         -- Contains --
-         --------------
-
-         function Contains
-           (E : Entity_Id;
-            L : Elist_Id) return Boolean
-         is
-            List_Elmt : Elmt_Id;
-
-         begin
-            List_Elmt := First_Elmt (L);
-            while Present (List_Elmt) loop
-               if Node (List_Elmt) = E then
-                  return True;
-               end if;
-
-               Next_Elmt (List_Elmt);
-            end loop;
-
-            return False;
-         end Contains;
-
-      --  Start of processing
-
       begin
          --  If the private view was tagged, copy the new primitive operations
          --  from the private view to the full view.
@@ -22479,10 +22449,8 @@ package body Sem_Ch3 is
                   while Present (Prim_Elmt) loop
                      Prim := Node (Prim_Elmt);
 
-                     if Comes_From_Source (Prim)
-                       and then not Contains (Prim, Full_List)
-                     then
-                        Append_Elmt (Prim, Full_List);
+                     if Comes_From_Source (Prim) then
+                        Append_Unique_Elmt (Prim, Full_List);
                      end if;
 
                      Next_Elmt (Prim_Elmt);
