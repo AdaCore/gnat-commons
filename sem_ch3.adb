@@ -18463,6 +18463,7 @@ package body Sem_Ch3 is
       if Present (Extension) and then Is_Class_Wide_Type (Parent_Type) then
          Error_Msg_N ("parent type must not be a class-wide type", Indic);
          Set_Etype (T, Etype (Parent_Type));
+         Mutate_Ekind (T, E_Record_Type);
          return;
       end if;
 
