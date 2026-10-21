@@ -22218,9 +22218,9 @@ package body Sem_Ch3 is
                   end if;
                end;
 
-               --  Check the rules of 7.3(12): if a partial view has neither
-               --  known or unknown discriminants, then the full type
-               --  declaration shall define a definite subtype.
+            --  Check the rules of 7.3(12): if a partial view has neither
+            --  known or unknown discriminants, then the full type
+            --  declaration shall define a definite subtype.
 
             elsif not Has_Unknown_Discriminants (Priv_T)
               and then not Has_Discriminants (Priv_T)
