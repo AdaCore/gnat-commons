@@ -5092,9 +5092,10 @@ package body Freeze is
          --  are handled elsewhere.
 
          procedure Freeze_Choices_In_Variant_Part (VP : Node_Id);
-         --  Make sure that all types mentioned in Discrete_Choices of the
-         --  variants referenceed by the Variant_Part VP are frozen. This is
-         --  a recursive routine to deal with nested variants.
+         --  Freeze the base types mentioned in the discrete choices of VP.
+         --  Choice subtypes are frozen separately when checking coverage, so
+         --  their predicate dependencies can be processed before continuing
+         --  with the next choice. Recurse to deal with nested variants.
 
          function Has_Explicit_Non_Copy_Constructor
            (Typ : Entity_Id) return Boolean;
@@ -5157,14 +5158,16 @@ package body Freeze is
             Variant := First_Non_Pragma (Variants (VP));
             while Present (Variant) loop
 
-               --  Loop through choices, checking that all types are frozen
+               --  Freeze base types now. Freezing predicated subtypes here
+               --  would queue their actions in choice order, which need not
+               --  match the order of dependencies between their predicates.
 
                Choice := First_Non_Pragma (Discrete_Choices (Variant));
                while Present (Choice) loop
                   if Nkind (Choice) in N_Has_Etype
                     and then Present (Etype (Choice))
                   then
-                     Freeze_And_Append (Etype (Choice), N, Result);
+                     Freeze_And_Append (Base_Type (Etype (Choice)), N, Result);
                   end if;
 
                   Next_Non_Pragma (Choice);
@@ -6106,9 +6109,8 @@ package body Freeze is
             return;
          end if;
 
-         --  Finally we need to check the variant part to make sure that
-         --  all types within choices are properly frozen as part of the
-         --  freezing of the record type.
+         --  Finally freeze the base types used by the variant choices.
+         --  Choice subtypes are frozen when their coverage is checked.
 
          Check_Variant_Part : declare
             D : constant Node_Id := Declaration_Node (Rec);
@@ -6139,11 +6141,9 @@ package body Freeze is
                Freeze_Choices_In_Variant_Part (Variant_Part (C));
             end if;
 
-            --  Note: we used to call Check_Choices here, but it is too early,
-            --  since predicated subtypes are frozen here, but their freezing
-            --  actions are in Analyze_Freeze_Entity, which has not been called
-            --  yet for entities frozen within this procedure, so we moved that
-            --  call to the Analyze_Freeze_Entity for the record type.
+            --  Check_Choices must wait until Analyze_Freeze_Entity for the
+            --  record type, when freeze actions can be analyzed immediately.
+            --  It freezes each choice subtype before using its predicate.
 
          end Check_Variant_Part;
 

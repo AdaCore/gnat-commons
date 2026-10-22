@@ -19384,6 +19384,28 @@ package body Sem_Ch3 is
                  Excludes_Null => Null_Exclusion_Present (P));
          end if;
 
+         --  The base type may need freezing, and this will not be done
+         --  automatically if the object declaration is not in declarative
+         --  part. Deferred constants do not freeze their type, which will
+         --  often be private.
+
+         if Nkind (P) = N_Object_Declaration
+           and then Constant_Present (P)
+           and then No (Expression (P))
+         then
+            null;
+
+         --  Here we freeze the base type of object type to catch premature use
+         --  of discriminated private type without a full view. This must
+         --  precede construction of the constrained subtype, which may need
+         --  the expanded predicate choices of a variant record.
+
+         else
+            Find_Type (Subtype_Mark (Obj_Def));
+            T := Entity (Subtype_Mark (Obj_Def));
+            Freeze_Before (Obj_Def, Base_Type (T));
+         end if;
+
          --  Base name of subtype on object name, which will be unique in
          --  the current scope.
 
@@ -19400,25 +19422,6 @@ package body Sem_Ch3 is
            Make_Subtype_Declaration (Sloc (P),
              Defining_Identifier => T,
              Subtype_Indication  => Relocate_Node (Obj_Def)));
-
-         --  This subtype may need freezing, and this will not be done
-         --  automatically if the object declaration is not in declarative
-         --  part. Since this is an object declaration, the type cannot always
-         --  be frozen here. Deferred constants do not freeze their type
-         --  (which often enough will be private).
-
-         if Nkind (P) = N_Object_Declaration
-           and then Constant_Present (P)
-           and then No (Expression (P))
-         then
-            null;
-
-         --  Here we freeze the base type of object type to catch premature use
-         --  of discriminated private type without a full view.
-
-         else
-            Freeze_Before (Obj_Def, Base_Type (T));
-         end if;
 
       --  Ada 2005 AI-406: the object definition in an object declaration
       --  can be an access definition.

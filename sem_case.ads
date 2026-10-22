@@ -128,7 +128,8 @@ package Sem_Case is
         (N              : Node_Id;
          Alternatives   : List_Id;
          Subtyp         : Entity_Id;
-         Others_Present : out Boolean);
+         Others_Present : out Boolean;
+         Freeze_Point   : Node_Id := Empty);
       --  From a case expression, case statement, or record variant N, this
       --  routine analyzes the corresponding list of discrete choices which
       --  appear in each element of the list Alternatives (for the variant
@@ -141,6 +142,10 @@ package Sem_Case is
       --  Others_Present is set to True if an Others choice is present in the
       --  list of choices, and in this case Others_Discrete_Choices is set in
       --  the N_Others_Choice node.
+      --
+      --  Freeze_Point is the node before which choice subtypes are frozen.
+      --  For record variants this is the record's freeze node, rather than
+      --  the earlier record declaration. If Empty, use the choice itself.
       --
       --  If a Discrete_Choice list contains at least one instance of a subtype
       --  with a static predicate, then the Has_SP_Choice flag is set true in

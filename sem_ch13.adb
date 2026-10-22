@@ -14971,7 +14971,11 @@ package body Sem_Ch13 is
 
                   if Present (VP) then
                      Check_Choices
-                       (VP, Variants (VP), Etype (Name (VP)), Others_Present);
+                       (N              => VP,
+                        Alternatives   => Variants (VP),
+                        Subtyp         => Etype (Name (VP)),
+                        Others_Present => Others_Present,
+                        Freeze_Point   => N);
                   end if;
                end if;
             end Process_Declarations;
@@ -15004,7 +15008,11 @@ package body Sem_Ch13 is
                --  Check choices
 
                Check_Choices
-                 (VP, Variants (VP), Etype (Name (VP)), Others_Present);
+                 (N              => VP,
+                  Alternatives   => Variants (VP),
+                  Subtyp         => Etype (Name (VP)),
+                  Others_Present => Others_Present,
+                  Freeze_Point   => N);
 
                --  If the last variant does not contain the Others choice,
                --  replace it with an N_Others_Choice node since Gigi always

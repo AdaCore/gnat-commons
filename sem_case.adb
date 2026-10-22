@@ -3143,12 +3143,12 @@ package body Sem_Case is
                   then
                      Resolve (Choice, Expected_Type);
 
-                  --  Choice is a subtype name
+                  --  Choice is a subtype name, nothing further to do now
 
                   elsif Is_Entity_Name (Choice)
                     and then Is_Type (Entity (Choice))
                   then
-                     Freeze_Expression (Choice);
+                     null;
 
                   --  Choice is a subtype indication
 
@@ -3208,7 +3208,8 @@ package body Sem_Case is
         (N              : Node_Id;
          Alternatives   : List_Id;
          Subtyp         : Entity_Id;
-         Others_Present : out Boolean)
+         Others_Present : out Boolean;
+         Freeze_Point   : Node_Id := Empty)
       is
          E : Entity_Id;
 
@@ -3681,6 +3682,17 @@ package body Sem_Case is
 
                      else
                         E := Entity (Choice);
+
+                        --  For record variants, wait until the record is
+                        --  frozen before freezing the choice subtype. Its
+                        --  predicate may depend on other predicated subtypes
+                        --  whose freeze actions must be analyzed first.
+                        --  Insert the actions at the record's freeze point,
+                        --  so they follow any previously frozen base type.
+
+                        Freeze_Before
+                          ((if Present (Freeze_Point)
+                            then Freeze_Point else Choice), E);
 
                         --  Case of predicated subtype
 
