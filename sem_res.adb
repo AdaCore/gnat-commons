@@ -6609,11 +6609,20 @@ package body Sem_Res is
 
             Get_First_Interp (Subp,  I, It);
             while Present (It.Typ) loop
+               --  This checks the return type...
                if Covers (Typ, Etype (It.Typ)) then
-                  Nam := It.Typ;
-                  exit;
-               end if;
+                  declare
+                     Success : Boolean;
+                  begin
+                     --  ... and this checks that the actuals match
+                     Analyze_One_Call (N, It.Typ, False, Success);
 
+                     if Success then
+                        Nam := It.Typ;
+                        exit;
+                     end if;
+                  end;
+               end if;
                Get_Next_Interp (I, It);
             end loop;
 

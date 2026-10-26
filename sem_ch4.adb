@@ -154,30 +154,6 @@ package body Sem_Ch4 is
    --  like a function, but instead of a list of actuals, it is presented with
    --  the operand of the operator node.
 
-   procedure Analyze_One_Call
-     (N          : Node_Id;
-      Nam        : Entity_Id;
-      Report     : Boolean;
-      Success    : out Boolean;
-      Skip_First : Boolean := False);
-   --  Check one interpretation of an overloaded subprogram name for
-   --  compatibility with the types of the actuals in a call. If there is a
-   --  single interpretation which does not match, post error if Report is
-   --  set to True.
-   --
-   --  Nam is the entity that provides the formals against which the actuals
-   --  are checked. Nam is either the name of a subprogram, or the internal
-   --  subprogram type constructed for an access_to_subprogram. If the actuals
-   --  are compatible with Nam, then Nam is added to the list of candidate
-   --  interpretations for N, and Success is set to True.
-   --
-   --  The flag Skip_First is used when analyzing a call that was rewritten
-   --  from object notation. In this case the first actual may have to receive
-   --  an explicit dereference, depending on the first formal of the operation
-   --  being called. The caller will have verified that the object is legal
-   --  for the call. If the remaining parameters match, the first parameter
-   --  will rewritten as a dereference if needed, prior to completing analysis.
-
    procedure Check_Misspelled_Selector
      (Prefix : Entity_Id;
       Sel    : Node_Id);
@@ -1371,6 +1347,9 @@ package body Sem_Ch4 is
          --  of a concurrent type. The interpretations are attached to the
          --  simple name of those operations.
 
+         --  ??? Get_First_Interp mentions that the overloading can come from
+         --  the prefix or the selector. Only the selector name is handled
+         --  here. Overloads in the prefix break the compiler.
          if Nkind (Nam) = N_Selected_Component then
             Nam := Selector_Name (Nam);
          end if;
@@ -1378,26 +1357,31 @@ package body Sem_Ch4 is
          Get_First_Interp (Nam, X, It);
          while Present (It.Nam) loop
             Nam_Ent := It.Nam;
+            --  If It.Nam is of an access to subprogram type, Nam_Ent may later
+            --  be set to the designated type to allow parameter matching.
+
             Deref   := False;
 
-            --  Name may be call that returns an access to subprogram, or more
-            --  generally an overloaded expression one of whose interpretations
-            --  yields an access to subprogram. If the name is an entity, we do
-            --  not dereference, because the node is a call that returns the
-            --  access type: note difference between f(x), where the call may
-            --  return an access subprogram type, and f(x)(y), where the type
-            --  returned by the call to f is implicitly dereferenced to analyze
-            --  the outer call.
+            --  Name may be a call that returns an access to subprogram, or
+            --  more generally an overloaded expression one of whose
+            --  interpretations yields an access to subprogram. If the name
+            --  is an entity, we do not dereference, because the node is a
+            --  call that returns the access type: note difference between
+            --  f(x), where the call may return an access subprogram type,
+            --  and f(x)(y), where the type returned by the call to f is
+            --  implicitly dereferenced to analyze the outer call.
 
-            if Is_Access_Type (Nam_Ent) then
+            --  If Nam_Ent (It.Nam) is a type, then the overloaded node is
+            --  not something with a name (e.g. an expression that returns
+            --  an access to subp). This is documented in Add_One_Interp.
+            --  Nam_Ent is made to be the subp type
+            if Is_Access_Subprogram_Type (Nam_Ent) then
                Nam_Ent := Designated_Type (Nam_Ent);
 
-            elsif Is_Access_Type (Etype (Nam_Ent))
-              and then
-                (not Is_Entity_Name (Nam)
+            elsif Is_Access_Subprogram_Type (Etype (Nam_Ent))
+                  and then
+                  (not Is_Entity_Name (Nam)
                    or else Nkind (N) = N_Procedure_Call_Statement)
-              and then Ekind (Designated_Type (Etype (Nam_Ent)))
-                                                          = E_Subprogram_Type
             then
                Nam_Ent := Designated_Type (Etype (Nam_Ent));
 
@@ -1406,15 +1390,23 @@ package body Sem_Ch4 is
                end if;
             end if;
 
-            --  If the call has been rewritten from a prefixed call, the first
+            --  If the prefix is a function call that does not yield an
+            --  access to subp, no need to try harder.
+            if Nkind (Nam) = N_Function_Call
+               and then not Is_Access_Subprogram_Type (It.Typ)
+            then
+               Success := False;
+
+            --  If the call has been rewritten from a prefixed call, the
+            --  first
             --  parameter has been analyzed, but may need a subsequent
             --  dereference, so skip its analysis now.
 
-            if Is_Rewrite_Substitution (N)
-              and then Nkind (Original_Node (N)) = Nkind (N)
-              and then Nkind (Name (N)) /= Nkind (Name (Original_Node (N)))
-              and then Present (Parameter_Associations (N))
-              and then Present (Etype (First (Parameter_Associations (N))))
+            elsif Is_Rewrite_Substitution (N)
+               and then Nkind (Original_Node (N)) = Nkind (N)
+               and then Nkind (Name (N)) /= Nkind (Name (Original_Node (N)))
+               and then Present (Parameter_Associations (N))
+               and then Present (Etype (First (Parameter_Associations (N))))
             then
                Analyze_One_Call
                  (N, Nam_Ent, False, Success, Skip_First => True);
@@ -1424,9 +1416,9 @@ package body Sem_Ch4 is
 
             --  If the interpretation succeeds, mark the proper type of the
             --  prefix (any valid candidate will do). If not, remove the
-            --  candidate interpretation. If this is a parameterless call
-            --  on an anonymous access to subprogram, X is a variable with
-            --  an access discriminant D, the entity in the interpretation is
+            --  candidate interpretation. If this is a parameterless call on
+            --  an anonymous access to subprogram, X is a variable with an
+            --  access discriminant D, the entity in the interpretation is
             --  D, so rewrite X as X.D.all.
 
             if Success then
@@ -1458,7 +1450,7 @@ package body Sem_Ch4 is
                   Set_Etype (Nam, It.Typ);
                end if;
 
-            elsif Nkind (Name (N)) in N_Function_Call | N_Selected_Component
+            elsif Nkind (Name (N)) in N_Selected_Component
             then
                Remove_Interp (X);
             end if;
@@ -1466,11 +1458,15 @@ package body Sem_Ch4 is
             Get_Next_Interp (X, It);
          end loop;
 
-         --  If the name is the result of a function call, it can only be a
-         --  call to a function returning an access to subprogram. Insert
-         --  explicit dereference.
+         --  If the name is the result of a function call and a match has been
+         --  found in previous loop, it can only be a call to a function
+         --  returning an access to subprogram: insert explicit dereference. If
+         --  the loop did not find any match, then Nam contains the first of
+         --  the interpretation and
 
-         if Nkind (Nam) = N_Function_Call then
+         if Nkind (Nam) = N_Function_Call
+           and then Etype (N) /= Any_Type
+         then
             Insert_Explicit_Dereference (Nam);
          end if;
 
@@ -7105,7 +7101,7 @@ package body Sem_Ch4 is
       Err_Mode         : Boolean;
       New_Nam          : Node_Id;
       Num_Actuals      : Natural;
-      Num_Interps      : Natural;
+      Num_Interps      : Natural := 0;
       Void_Interp_Seen : Boolean := False;
 
       Success : Boolean;
@@ -7212,6 +7208,12 @@ package body Sem_Ch4 is
 
          Get_First_Interp (Nam, X, It);
 
+      elsif Nkind (Parent (Nam)) /= N_Selected_Component then
+         while Present (It.Nam) loop
+            Num_Interps := Num_Interps + 1;
+            Get_Next_Interp (X, It);
+         end loop;
+         Get_First_Interp (Nam, X, It);
       else
          Num_Interps := 2; -- at least
       end if;
@@ -7230,7 +7232,18 @@ package body Sem_Ch4 is
             Void_Interp_Seen := True;
          end if;
 
-         Analyze_One_Call (N, It.Nam, True, Success);
+         if Nkind (Nam) = N_Function_Call
+            and then not Is_Access_Subprogram_Type (It.Typ)
+         then
+            Error_Msg_Name_1 := Chars (It.Nam);
+            Error_Msg_Sloc := Sloc (It.Nam);
+
+            Error_Msg_NE
+              ("function % does not return an access to subprogram declared #",
+               Nam, It.Nam);
+         else
+            Analyze_One_Call (N, It.Nam, True, Success);
+         end if;
          Get_Next_Interp (X, It);
       end loop;
 
@@ -7238,6 +7251,7 @@ package body Sem_Ch4 is
          Get_First_Interp (Nam, X, It);
 
          if No (It.Typ)
+           and then Is_Entity_Name (Name (N))
            and then Ekind (Entity (Name (N))) = E_Function
            and then Present (Homonym (Entity (Name (N))))
          then
@@ -7258,7 +7272,6 @@ package body Sem_Ch4 is
                   Error_Msg_Qual_Level := 0;
                end if;
             end;
-
          else
             while Present (It.Nam) loop
                if Ekind (It.Nam) in E_Function | E_Operator then

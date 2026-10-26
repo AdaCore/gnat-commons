@@ -66,6 +66,30 @@ package Sem_Ch4  is
    --  The resolution of the construct requires some semantic information
    --  on the prefix and the indexes.
 
+   procedure Analyze_One_Call
+     (N          : Node_Id;
+      Nam        : Entity_Id;
+      Report     : Boolean;
+      Success    : out Boolean;
+      Skip_First : Boolean := False);
+   --  Check one interpretation of an overloaded subprogram name for
+   --  compatibility with the types of the actuals in a call. If there is a
+   --  single interpretation which does not match, post error if Report is
+   --  set to True.
+   --
+   --  Nam is the entity that provides the formals against which the actuals
+   --  are checked. Nam is either the name of a subprogram, or the internal
+   --  subprogram type constructed for an access_to_subprogram. If the actuals
+   --  are compatible with Nam, then Nam is added to the list of candidate
+   --  interpretations for N, and Success is set to True.
+   --
+   --  The flag Skip_First is used when analyzing a call that was rewritten
+   --  from object notation. In this case the first actual may have to receive
+   --  an explicit dereference, depending on the first formal of the operation
+   --  being called. The caller will have verified that the object is legal
+   --  for the call. If the remaining parameters match, the first parameter
+   --  will rewritten as a dereference if needed, prior to completing analysis.
+
    procedure Nondispatching_Call_To_Abstract_Operation
      (N           : Node_Id;
       Abstract_Op : Entity_Id);
