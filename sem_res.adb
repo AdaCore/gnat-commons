@@ -12697,6 +12697,7 @@ package body Sem_Res is
         and then Is_Imported (Entity (N))
         and then Is_Intrinsic_Subprogram (Entity (N))
       then
+         Generate_Reference (Entity (N), N);
          Resolve_Intrinsic_Unary_Operator (N, Typ);
          return;
       end if;
