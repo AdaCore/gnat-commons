@@ -22230,9 +22230,10 @@ package body Sem_Ch3 is
         and then not Has_Unknown_Discriminants (Priv_T)
         and then not Is_Definite_Subtype (Full_T)
       then
+         Error_Msg_Sloc := Sloc (Parent (Priv_T));
          Error_Msg_N
-           ("full view must define a definite type if partial view "
-            & "has no discriminants",
+           ("full view must be definite since partial view# has no "
+            & "discriminants",
             Full_T);
       end if;
 
