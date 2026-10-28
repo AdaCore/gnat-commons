@@ -9974,69 +9974,19 @@ package body Sem_Util is
    -----------------------------
 
    function Find_Static_Alternative (N : Node_Id) return Node_Id is
-      Expr   : constant Node_Id := Expression (N);
-      Val    : constant Uint    := Expr_Value (Expr);
-      Alt    : Node_Id;
-      Choice : Node_Id;
+      Expr : constant Node_Id := Expression (N);
+      Alt  : Node_Id;
 
    begin
       Alt := First (Alternatives (N));
 
-      Search : loop
-         if Nkind (Alt) /= N_Pragma then
-            Choice := First (Discrete_Choices (Alt));
-            while Present (Choice) loop
-
-               --  Others choice, always matches
-
-               if Nkind (Choice) = N_Others_Choice then
-                  exit Search;
-
-               --  Range, check if value is in the range
-
-               elsif Nkind (Choice) = N_Range then
-                  exit Search when
-                    Val >= Expr_Value (Low_Bound (Choice))
-                      and then
-                    Val <= Expr_Value (High_Bound (Choice));
-
-               --  Choice is a subtype name. Note that we know it must
-               --  be a static subtype, since otherwise it would have
-               --  been diagnosed as illegal.
-
-               elsif Is_Entity_Name (Choice)
-                 and then Is_Type (Entity (Choice))
-               then
-                  exit Search when Is_In_Range (Expr, Etype (Choice),
-                                                Assume_Valid => False);
-
-               --  Choice is a subtype indication
-
-               elsif Nkind (Choice) = N_Subtype_Indication then
-                  declare
-                     C : constant Node_Id := Constraint (Choice);
-                     R : constant Node_Id := Range_Expression (C);
-
-                  begin
-                     exit Search when
-                       Val >= Expr_Value (Low_Bound  (R))
-                         and then
-                       Val <= Expr_Value (High_Bound (R));
-                  end;
-
-               --  Choice is a simple expression
-
-               else
-                  exit Search when Val = Expr_Value (Choice);
-               end if;
-
-               Next (Choice);
-            end loop;
-         end if;
+      loop
+         exit when Nkind (Alt) /= N_Pragma
+           and then Choices_Match (Expr, Discrete_Choices (Alt)) = Match;
 
          Next (Alt);
          pragma Assert (Present (Alt));
-      end loop Search;
+      end loop;
 
       --  The above loop *must* terminate by finding a match, since we know the
       --  case statement is valid, and the value of the expression is known at
