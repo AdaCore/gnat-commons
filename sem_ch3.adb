@@ -22157,6 +22157,12 @@ package body Sem_Ch3 is
               and then Has_Discriminants (Base_Type (Priv_Parent))
             then
                declare
+                  Full_Inherits_Discr : constant Boolean :=
+                    not (Nkind (Parent (Full_T)) = N_Full_Type_Declaration
+                          and then
+                            Present
+                              (Discriminant_Specifications (Parent (Full_T))));
+
                   Priv_Indic  : constant Node_Id :=
                                   Subtype_Indication (Parent (Priv_T));
 
@@ -22168,11 +22174,11 @@ package body Sem_Ch3 is
                                       Is_Constrained (Entity (Priv_Indic));
 
                   Full_Constr : constant Boolean :=
-                                  Is_Constrained (Full_Parent)
-                                    or else
-                                      Nkind (Full_Indic) = N_Subtype_Indication
-                                    or else
-                                      Is_Constrained (Entity (Full_Indic));
+                    Full_Inherits_Discr
+                    and then
+                      (Is_Constrained (Full_Parent)
+                        or else Nkind (Full_Indic) = N_Subtype_Indication
+                        or else Is_Constrained (Entity (Full_Indic)));
 
                   Priv_Discr : Entity_Id;
                   Full_Discr : Entity_Id;
@@ -22196,7 +22202,10 @@ package body Sem_Ch3 is
                      Next_Discriminant (Full_Discr);
                   end loop;
 
-                  if Present (Priv_Discr) or else Present (Full_Discr) then
+                  if not Full_Inherits_Discr
+                    or else Present (Priv_Discr)
+                    or else Present (Full_Discr)
+                  then
                      Error_Msg_N
                        ("full view must inherit discriminants of the parent "
                         & "type used in the private extension", Full_Indic);
