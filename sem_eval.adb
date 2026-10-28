@@ -703,22 +703,37 @@ package body Sem_Eval is
      (Expr   : Node_Id;
       Choice : Node_Id) return Match_Result
    is
-      Etyp : constant Entity_Id := Etype (Expr);
-      Val  : Uint;
-      ValR : Ureal;
-      ValS : Node_Id;
+      Etyp   : constant Entity_Id := Etype (Expr);
+      Val    : Uint;
+      ValR   : Ureal;
+      ValS   : Node_Id;
+      Result : Match_Result;
 
    begin
       pragma Assert (Compile_Time_Known_Value (Expr));
       pragma Assert (Is_Scalar_Type (Etyp) or else Is_String_Type (Etyp));
 
+      --  A subtype indication must satisfy its explicit range constraint as
+      --  well as any static predicate of its subtype mark.
+
+      if Nkind (Choice) = N_Subtype_Indication
+        and then Nkind (Constraint (Choice)) = N_Range_Constraint
+      then
+         Result :=
+           Choice_Matches (Expr, Range_Expression (Constraint (Choice)));
+
+         if Result /= Match then
+            return Result;
+         end if;
+      end if;
+
       if not Is_OK_Static_Choice (Choice) then
          Set_Raises_Constraint_Error (Choice);
          return Non_Static;
 
-      --  When the choice denotes a subtype with a static predictate, check the
-      --  expression against the predicate values. Different procedures apply
-      --  to discrete and non-discrete types.
+      --  When the choice denotes a subtype with a static predicate, check the
+      --  expression against the predicate values. Different handling applies
+      --  to discrete and nondiscrete types.
 
       elsif (Nkind (Choice) = N_Subtype_Indication
               or else (Is_Entity_Name (Choice)
