@@ -45,12 +45,15 @@ package Exp_Intr is
    --  see g-souinf.ads for documentation of these intrinsics.
 
    procedure Expand_Intrinsic_Call (N : Node_Id; E : Entity_Id);
-   --  N is either a function call node, a procedure call statement node, or
-   --  an operator where the corresponding subprogram is intrinsic (i.e. was
-   --  the subject of an Import or Interface pragma specifying the subprogram
-   --  as intrinsic. The effect is to replace the call with appropriate
-   --  specialized nodes. The second argument is the entity for the
-   --  subprogram spec.
+   --  N is a function call node or procedure call statement node whose
+   --  corresponding subprogram is intrinsic (i.e. was the subject of an
+   --  Import or Interface pragma specifying the subprogram as intrinsic).
+   --  The effect is to replace the call with appropriate specialized nodes.
+   --  The second argument is the entity for the subprogram spec.
+
+   procedure Expand_Intrinsic_Logical_Operator (N : Node_Id);
+   --  Expand an intrinsic "and", "or" or "xor" operator, converting the
+   --  operands and result through an unsigned type when needed.
 
    procedure Expand_Intrinsic_Operator (N : Node_Id);
    --  Rewrite an intrinsic arithmetic operator as the corresponding predefined

@@ -63,10 +63,6 @@ package body Exp_Intr is
    -- Local Subprograms --
    -----------------------
 
-   procedure Expand_Binary_Operator_Call (N : Node_Id);
-   --  Expand a call to an intrinsic arithmetic operator when the operand
-   --  types or sizes are not identical.
-
    procedure Expand_Dispatching_Constructor_Call (N : Node_Id);
    --  Expand a call to an instantiation of Generic_Dispatching_Constructor
    --  into a dispatching call to the actual subprogram associated with the
@@ -178,67 +174,6 @@ package body Exp_Intr is
             raise Program_Error;
       end case;
    end Add_Source_Info;
-
-   ---------------------------------
-   -- Expand_Binary_Operator_Call --
-   ---------------------------------
-
-   procedure Expand_Binary_Operator_Call (N : Node_Id) is
-      T1  : constant Entity_Id := Underlying_Type (Etype (Left_Opnd  (N)));
-      T2  : constant Entity_Id := Underlying_Type (Etype (Right_Opnd (N)));
-      TR  : constant Entity_Id := Etype (N);
-      T3  : Entity_Id;
-      Res : Node_Id;
-
-      Siz : constant Uint := UI_Max (RM_Size (T1), RM_Size (T2));
-      --  Maximum of operand sizes
-
-   begin
-      --  Nothing to do if the operands have the same modular type
-
-      if Base_Type (T1) = Base_Type (T2)
-        and then Is_Modular_Integer_Type (T1)
-      then
-         return;
-      end if;
-
-      --  Use the appropriate type for the size
-
-      if Siz <= 32 then
-         T3 := RTE (RE_Unsigned_32);
-
-      elsif Siz <= 64 then
-         T3 := RTE (RE_Unsigned_64);
-
-      else pragma Assert (Siz <= 128);
-         T3 := RTE (RE_Unsigned_128);
-      end if;
-
-      --  Copy operator node, and reset type and entity fields, for
-      --  subsequent reanalysis.
-
-      Res := New_Copy (N);
-      Set_Etype (Res, T3);
-
-      case Nkind (N) is
-         when N_Op_And => Set_Entity (Res, Standard_Op_And);
-         when N_Op_Or  => Set_Entity (Res, Standard_Op_Or);
-         when N_Op_Xor => Set_Entity (Res, Standard_Op_Xor);
-         when others   => raise Program_Error;
-      end case;
-
-      --  Convert operands to large enough intermediate type
-
-      Set_Left_Opnd (Res,
-        Unchecked_Convert_To (T3, Relocate_Node (Left_Opnd (N))));
-      Set_Right_Opnd (Res,
-        Unchecked_Convert_To (T3, Relocate_Node (Right_Opnd (N))));
-
-      --  Analyze and resolve result formed by conversion to target type
-
-      Rewrite (N, Unchecked_Convert_To (TR, Res));
-      Analyze_And_Resolve (N, TR);
-   end Expand_Binary_Operator_Call;
 
    -----------------------------------------
    -- Expand_Dispatching_Constructor_Call --
@@ -688,9 +623,6 @@ package body Exp_Intr is
       elsif Present (Alias (E)) then
          Expand_Intrinsic_Call (N, Alias (E));
 
-      elsif Nkind (N) in N_Binary_Op then
-         Expand_Binary_Operator_Call (N);
-
       --  The only other case is where an external name was specified, since
       --  this is the only way that an otherwise unrecognized name could
       --  escape the checking in Sem_Prag. Nothing needs to be done in such
@@ -700,6 +632,67 @@ package body Exp_Intr is
          null;
       end if;
    end Expand_Intrinsic_Call;
+
+   ---------------------------------------
+   -- Expand_Intrinsic_Logical_Operator --
+   ---------------------------------------
+
+   procedure Expand_Intrinsic_Logical_Operator (N : Node_Id) is
+      T1  : constant Entity_Id := Underlying_Type (Etype (Left_Opnd  (N)));
+      T2  : constant Entity_Id := Underlying_Type (Etype (Right_Opnd (N)));
+      TR  : constant Entity_Id := Etype (N);
+      T3  : Entity_Id;
+      Res : Node_Id;
+
+      Siz : constant Uint := UI_Max (RM_Size (T1), RM_Size (T2));
+      --  Maximum of operand sizes
+
+   begin
+      --  Nothing to do if the operands have the same modular type
+
+      if Base_Type (T1) = Base_Type (T2)
+        and then Is_Modular_Integer_Type (T1)
+      then
+         return;
+      end if;
+
+      --  Use the appropriate type for the size
+
+      if Siz <= 32 then
+         T3 := RTE (RE_Unsigned_32);
+
+      elsif Siz <= 64 then
+         T3 := RTE (RE_Unsigned_64);
+
+      else pragma Assert (Siz <= 128);
+         T3 := RTE (RE_Unsigned_128);
+      end if;
+
+      --  Copy operator node, and reset type and entity fields, for
+      --  subsequent reanalysis.
+
+      Res := New_Copy (N);
+      Set_Etype (Res, T3);
+
+      case Nkind (N) is
+         when N_Op_And => Set_Entity (Res, Standard_Op_And);
+         when N_Op_Or  => Set_Entity (Res, Standard_Op_Or);
+         when N_Op_Xor => Set_Entity (Res, Standard_Op_Xor);
+         when others   => raise Program_Error;
+      end case;
+
+      --  Convert operands to large enough intermediate type
+
+      Set_Left_Opnd (Res,
+        Unchecked_Convert_To (T3, Relocate_Node (Left_Opnd (N))));
+      Set_Right_Opnd (Res,
+        Unchecked_Convert_To (T3, Relocate_Node (Right_Opnd (N))));
+
+      --  Analyze and resolve result formed by conversion to target type
+
+      Rewrite (N, Unchecked_Convert_To (TR, Res));
+      Analyze_And_Resolve (N, TR);
+   end Expand_Intrinsic_Logical_Operator;
 
    -------------------------------
    -- Expand_Intrinsic_Operator --
