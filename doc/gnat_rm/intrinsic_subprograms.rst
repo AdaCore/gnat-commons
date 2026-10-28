@@ -30,7 +30,7 @@ Intrinsic Operators
 
 .. index:: Intrinsic operator
 
-All the predefined numeric operators in package Standard
+All the predefined numeric operators in package Standard can be used
 in ``pragma Import (Intrinsic,..)``
 declarations.  In the binary operator case, the operands must have the same
 size.  The operand or operands must also be appropriate for
