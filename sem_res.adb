@@ -279,10 +279,9 @@ package body Sem_Res is
    --  function with no arguments, and the return value is indexed.
 
    procedure Resolve_Intrinsic_Operator (N : Node_Id; Typ : Entity_Id);
-   --  A call to a user-defined intrinsic operator is rewritten as a call to
-   --  the corresponding predefined operator, with suitable conversions. Note
-   --  that this applies only for intrinsic operators that denote predefined
-   --  operators, not ones that are intrinsic imports of back-end builtins.
+   --  Resolve the operands of a user-defined intrinsic arithmetic operator.
+   --  Rewriting to the corresponding predefined operator, with suitable
+   --  conversions, is deferred to expansion.
 
    procedure Resolve_Intrinsic_Unary_Operator (N : Node_Id; Typ : Entity_Id);
    --  Ditto, for arithmetic unary operators
@@ -300,12 +299,10 @@ package body Sem_Res is
    --  operands are resolved properly. Recall that predefined operators do not
    --  have a full signature and special resolution rules apply.
 
-   procedure Rewrite_Renamed_Operator
-     (N   : Node_Id;
-      Op  : Entity_Id;
-      Typ : Entity_Id);
+   procedure Rewrite_Renamed_Operator (N : Node_Id; Op : Entity_Id);
    --  An operator can rename another, e.g. in an instantiation. In that
-   --  case, the proper operator node must be constructed and resolved.
+   --  case, the proper operator node must be constructed. The caller then
+   --  resolves its operands using the selected interpretation's context.
 
    procedure Set_String_Literal_Subtype (N : Node_Id; Typ : Entity_Id);
    --  The String_Literal_Subtype is built for all strings that are not
@@ -1946,35 +1943,7 @@ package body Sem_Res is
 
       Rewrite (N, Op_Node);
 
-      --  If this is an arithmetic operator and the result type is private,
-      --  the operands and the result must be wrapped in conversion to
-      --  expose the underlying numeric type and expand the proper checks,
-      --  e.g. on division.
-
-      if Is_Private_Type (Typ) then
-         case Nkind (N) is
-            when N_Op_Add
-               | N_Op_Divide
-               | N_Op_Expon
-               | N_Op_Mod
-               | N_Op_Multiply
-               | N_Op_Rem
-               | N_Op_Subtract
-            =>
-               Resolve_Intrinsic_Operator (N, Typ);
-
-            when N_Op_Abs
-               | N_Op_Minus
-               | N_Op_Plus
-            =>
-               Resolve_Intrinsic_Unary_Operator (N, Typ);
-
-            when others =>
-               Resolve (N, Typ);
-         end case;
-      else
-         Resolve (N, Typ);
-      end if;
+      Resolve (N, Typ);
    end Make_Call_Into_Operator;
 
    -------------------------------------
@@ -3381,14 +3350,7 @@ package body Sem_Res is
                 Nkind (Parent (Parent (Entity (N)))) =
                                     N_Subprogram_Renaming_Declaration
             then
-               Rewrite_Renamed_Operator (N, Alias (Entity (N)), Typ);
-
-               --  If the node is rewritten, it will be fully resolved in
-               --  Rewrite_Renamed_Operator.
-
-               if Analyzed (N) then
-                  return;
-               end if;
+               Rewrite_Renamed_Operator (N, Alias (Entity (N)));
             end if;
          end if;
 
@@ -9927,155 +9889,22 @@ package body Sem_Res is
    -- Resolve_Intrinsic_Operator --
    --------------------------------
 
-   procedure Resolve_Intrinsic_Operator  (N : Node_Id; Typ : Entity_Id) is
-      Is_Stoele_Mod : constant Boolean :=
-        Nkind (N) = N_Op_Mod
-          and then Is_RTE (First_Subtype (Typ), RE_Storage_Offset)
-          and then Is_RTE (Etype (Left_Opnd (N)), RE_Address);
-      --  True if this is the special mod operator of System.Storage_Elements,
-      --  which needs to be resolved to the type of the left operand in order
-      --  to implement the correct semantics.
-
-      Btyp : constant Entity_Id :=
-        (if Is_Stoele_Mod
-          then Implementation_Base_Type (Etype (Left_Opnd (N)))
-          else Implementation_Base_Type (Typ));
-      --  The base type to be used for the operator
-
-      function Convert_Operand (Opnd : Node_Id) return Node_Id;
-      --  If the operand is a literal, it cannot be the expression in a
-      --  conversion. Use a qualified expression instead.
-
-      ---------------------
-      -- Convert_Operand --
-      ---------------------
-
-      function Convert_Operand (Opnd : Node_Id) return Node_Id is
-         Loc : constant Source_Ptr := Sloc (Opnd);
-         Res : Node_Id;
-
-      begin
-         if Nkind (Opnd) in N_Integer_Literal | N_Real_Literal then
-            Res :=
-              Make_Qualified_Expression (Loc,
-                Subtype_Mark => New_Occurrence_Of (Btyp, Loc),
-                Expression   => Relocate_Node (Opnd));
-            Analyze (Res);
-
-         else
-            Res := Unchecked_Convert_To (Btyp, Opnd);
-         end if;
-
-         return Res;
-      end Convert_Operand;
-
-      --  Local variables
-
-      Arg1 : Node_Id;
-      Arg2 : Node_Id;
-      Op   : Entity_Id;
-
-   --  Start of processing for Resolve_Intrinsic_Operator
+   procedure Resolve_Intrinsic_Operator (N : Node_Id; Typ : Entity_Id) is
+      Op : constant Entity_Id := Entity (N);
 
    begin
-      --  We must preserve the original entity in a generic setting, so that
-      --  the legality of the operation can be verified in an instance.
+      --  Resolve operands using the intrinsic's profile, preserving the
+      --  original entity and operand types until expansion.
 
-      if not Expander_Active then
-         return;
-      end if;
+      pragma Assert (Ekind (Op) = E_Function);
 
-      case N_Binary_Op'(Nkind (N)) is
-         when N_Op_Add =>
-            Op := Standard_Op_Add;
-         when N_Op_Expon =>
-            Op := Standard_Op_Expon;
-         when N_Op_Subtract =>
-            Op := Standard_Op_Subtract;
-         when N_Op_Divide =>
-            Op := Standard_Op_Divide;
-         when N_Op_Mod =>
-            Op := Standard_Op_Mod;
-         when N_Op_Multiply =>
-            Op := Standard_Op_Multiply;
-         when N_Op_Rem =>
-            Op := Standard_Op_Rem;
+      Resolve (Left_Opnd (N), Base_Type (Etype (First_Formal (Op))));
+      Resolve (Right_Opnd (N),
+        Base_Type (Etype (Next_Formal (First_Formal (Op)))));
 
-         --  Non-arithmetic operators are handled elsewhere
-
-         when N_Op_Boolean
-            | N_Op_Concat
-            | N_Op_Shift
-         =>
-            raise Program_Error;
-      end case;
-
-      Set_Entity (N, Op);
-      Set_Is_Overloaded (N, False);
-
-      --  If the result or operand types are private, rewrite with unchecked
-      --  conversions on the operands and the result, to expose the proper
-      --  underlying numeric type. Likewise for the special mod operator of
-      --  System.Storage_Elements, to expose the modified base type.
-
-      if Is_Private_Type (Typ)
-        or else Is_Private_Type (Etype (Left_Opnd (N)))
-        or else Is_Private_Type (Etype (Right_Opnd (N)))
-        or else Is_Stoele_Mod
-      then
-         Arg1 := Convert_Operand (Left_Opnd (N));
-
-         if Nkind (N) = N_Op_Expon then
-            Arg2 := Unchecked_Convert_To (Standard_Integer, Right_Opnd (N));
-         else
-            Arg2 := Convert_Operand (Right_Opnd (N));
-         end if;
-
-         if Nkind (Arg1) = N_Type_Conversion then
-            Save_Interps (Left_Opnd (N),  Expression (Arg1));
-         end if;
-
-         if Nkind (Arg2) = N_Type_Conversion then
-            Save_Interps (Right_Opnd (N), Expression (Arg2));
-         end if;
-
-         Set_Left_Opnd  (N, Arg1);
-         Set_Right_Opnd (N, Arg2);
-
-         Set_Etype (N, Btyp);
-         Rewrite (N, Unchecked_Convert_To (Typ, N));
-         Resolve (N, Typ);
-
-      elsif Typ /= Etype (Left_Opnd (N))
-        or else Typ /= Etype (Right_Opnd (N))
-      then
-         --  Add explicit conversion where needed, and save interpretations in
-         --  case operands are overloaded.
-
-         Arg1 := Convert_To (Typ, Left_Opnd  (N));
-         Arg2 := Convert_To (Typ, Right_Opnd (N));
-
-         if Nkind (Arg1) = N_Type_Conversion then
-            Save_Interps (Left_Opnd (N), Expression (Arg1));
-         else
-            Save_Interps (Left_Opnd (N), Arg1);
-         end if;
-
-         if Nkind (Arg2) = N_Type_Conversion then
-            Save_Interps (Right_Opnd (N), Expression (Arg2));
-         else
-            Save_Interps (Right_Opnd (N), Arg2);
-         end if;
-
-         Rewrite (Left_Opnd  (N), Arg1);
-         Rewrite (Right_Opnd (N), Arg2);
-         Analyze (Arg1);
-         Analyze (Arg2);
-         Resolve_Arithmetic_Op (N, Typ);
-
-      else
-         Resolve_Arithmetic_Op (N, Typ);
-      end if;
+      Set_Etype (N, Base_Type (Typ));
+      Check_Unset_Reference (Left_Opnd (N));
+      Check_Unset_Reference (Right_Opnd (N));
    end Resolve_Intrinsic_Operator;
 
    --------------------------------------
@@ -10086,47 +9915,17 @@ package body Sem_Res is
      (N   : Node_Id;
       Typ : Entity_Id)
    is
-      Btyp : constant Entity_Id := Base_Type (Underlying_Type (Typ));
-      Op   : Entity_Id;
-      Arg2 : Node_Id;
+      Op : constant Entity_Id := Entity (N);
 
    begin
-      --  We must preserve the original entity in a generic setting, so that
-      --  the legality of the operation can be verified in an instance.
+      --  Preserve the intrinsic operator and its operand type until expansion
 
-      if not Expander_Active then
-         return;
-      end if;
+      pragma Assert (Ekind (Op) = E_Function);
 
-      case N_Unary_Op'(Nkind (N)) is
-         when N_Op_Abs =>
-            Op := Standard_Op_Abs;
-         when N_Op_Minus =>
-            Op := Standard_Op_Minus;
-         when N_Op_Plus =>
-            Op := Standard_Op_Plus;
+      Resolve (Right_Opnd (N), Base_Type (Etype (First_Formal (Op))));
 
-         --  Non-arithmetic operators are handled elsewhere
-
-         when N_Op_Not =>
-            raise Program_Error;
-      end case;
-
-      Set_Entity (N, Op);
-
-      if Is_Private_Type (Typ) then
-         Arg2 := Unchecked_Convert_To (Btyp, Right_Opnd (N));
-         Save_Interps (Right_Opnd (N), Expression (Arg2));
-
-         Set_Right_Opnd (N, Arg2);
-
-         Set_Etype (N, Btyp);
-         Rewrite (N, Unchecked_Convert_To (Typ, N));
-         Resolve (N, Typ);
-
-      else
-         Resolve_Unary_Op (N, Typ);
-      end if;
+      Set_Etype (N, Base_Type (Typ));
+      Check_Unset_Reference (Right_Opnd (N));
    end Resolve_Intrinsic_Unary_Operator;
 
    ------------------------
@@ -12692,8 +12491,7 @@ package body Sem_Res is
    begin
       --  Deal with intrinsic unary operators
 
-      if Comes_From_Source (N)
-        and then Ekind (Entity (N)) = E_Function
+      if Ekind (Entity (N)) = E_Function
         and then Is_Imported (Entity (N))
         and then Is_Intrinsic_Subprogram (Entity (N))
       then
@@ -12971,11 +12769,7 @@ package body Sem_Res is
    -- Rewrite_Renamed_Operator --
    ------------------------------
 
-   procedure Rewrite_Renamed_Operator
-     (N   : Node_Id;
-      Op  : Entity_Id;
-      Typ : Entity_Id)
-   is
+   procedure Rewrite_Renamed_Operator (N : Node_Id; Op : Entity_Id) is
       Nam       : constant Name_Id := Chars (Op);
       Is_Binary : constant Boolean := Nkind (N) in N_Binary_Op;
       Op_Node   : Node_Id;
@@ -13016,34 +12810,10 @@ package body Sem_Res is
       Generate_Reference (Entity (N), N);
       Generate_Reference (Op, N);
 
+      --  Leave resolution to the caller. The operator's type may still be
+      --  that of another interpretation until its operands are resolved.
+
       Rewrite (N, Op_Node);
-
-      --  If the context type is private, add the appropriate conversions so
-      --  that the operator is applied to the full view. This is done in the
-      --  routines that resolve intrinsic operators.
-
-      if Is_Intrinsic_Subprogram (Op) and then Is_Private_Type (Typ) then
-         case Nkind (N) is
-            when N_Op_Add
-               | N_Op_Divide
-               | N_Op_Expon
-               | N_Op_Mod
-               | N_Op_Multiply
-               | N_Op_Rem
-               | N_Op_Subtract
-            =>
-               Resolve_Intrinsic_Operator (N, Typ);
-
-            when N_Op_Abs
-               | N_Op_Minus
-               | N_Op_Plus
-            =>
-               Resolve_Intrinsic_Unary_Operator (N, Typ);
-
-            when others =>
-               Resolve (N, Typ);
-         end case;
-      end if;
    end Rewrite_Renamed_Operator;
 
    -----------------------
