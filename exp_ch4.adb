@@ -7868,7 +7868,7 @@ package body Exp_Ch4 is
          Adjust_Result_Type (N, Typ);
 
       elsif Is_Intrinsic_Subprogram (Entity (N)) then
-         Expand_Intrinsic_Call (N, Entity (N));
+         Expand_Intrinsic_Logical_Operator (N);
       end if;
 
       Expand_Nonbinary_Modular_Op (N);
@@ -10370,7 +10370,7 @@ package body Exp_Ch4 is
          Adjust_Result_Type (N, Typ);
 
       elsif Is_Intrinsic_Subprogram (Entity (N)) then
-         Expand_Intrinsic_Call (N, Entity (N));
+         Expand_Intrinsic_Logical_Operator (N);
       end if;
 
       Expand_Nonbinary_Modular_Op (N);
@@ -10658,7 +10658,7 @@ package body Exp_Ch4 is
          Adjust_Result_Type (N, Typ);
 
       elsif Is_Intrinsic_Subprogram (Entity (N)) then
-         Expand_Intrinsic_Call (N, Entity (N));
+         Expand_Intrinsic_Logical_Operator (N);
       end if;
 
       Expand_Nonbinary_Modular_Op (N);
