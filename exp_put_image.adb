@@ -2083,7 +2083,17 @@ package body Exp_Put_Image is
                              Implementation_Base_Type
                                (Etype (Defining_Identifier (Item)));
                         begin
-                           if Has_To_String_Support (Parent_Type) then
+                           if Is_Null_Record_Type
+                                (Parent_Type, Ignore_Privacy => True)
+                             and then No
+                               (Find_Aspect (Parent_Type, Aspect_To_String,
+                                             Or_Rep_Item => True))
+                           then
+                              --  An empty default parent contributes no text
+
+                              null;
+
+                           elsif Has_To_String_Support (Parent_Type) then
                               Append_Component_Attr
                                 (Result, Defining_Identifier (Item));
 
@@ -2371,7 +2381,10 @@ package body Exp_Put_Image is
             declare
                Type_Name : constant String_Id := Formatter_Type_Name (Btyp);
             begin
-               if Is_Null_Record_Type (Btyp, Ignore_Privacy => True) then
+               if Is_Null_Record_Type (Btyp, Ignore_Privacy => True)
+                 and then No (Find_Aspect (Btyp, Aspect_To_String,
+                                          Or_Rep_Item => True))
+               then
                   --  Empty record: Open_Record + Close
 
                   Append_To (Stms,

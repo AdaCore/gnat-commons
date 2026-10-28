@@ -3278,6 +3278,11 @@ the runtime task identity via ``Put_UTF_8`` before any discriminants.
 ``Open_Protected`` is reserved for a future correct implementation of
 protected-type ``To_String``; see `Default To_String Procedure`_.
 
+For a tagged extension, the parent part is omitted if the parent type has
+no components (including discriminants and inherited components) and no
+user-defined ``To_String``, whether specified directly or on an ancestor.
+No formatter callbacks are generated for such a parent part.
+
 **Array structure**
 
 ``Open_Array`` is called first with the fully qualified type name.
