@@ -52,4 +52,11 @@ package Exp_Intr is
    --  specialized nodes. The second argument is the entity for the
    --  subprogram spec.
 
+   procedure Expand_Intrinsic_Operator (N : Node_Id);
+   --  Rewrite an intrinsic arithmetic operator as the corresponding predefined
+   --  operator, converting its operands and result to expose numeric types.
+
+   procedure Expand_Intrinsic_Unary_Operator (N : Node_Id);
+   --  Ditto, for arithmetic unary operators
+
 end Exp_Intr;

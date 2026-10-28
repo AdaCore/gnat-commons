@@ -7730,6 +7730,11 @@ package body Exp_Ch4 is
       Typ  : constant Entity_Id  := Etype (N);
 
    begin
+      if Ekind (Entity (N)) = E_Function then
+         Expand_Intrinsic_Unary_Operator (N);
+         return;
+      end if;
+
       Unary_Op_Validity_Checks (N);
 
       --  Check for MINIMIZED/ELIMINATED overflow mode
@@ -7785,6 +7790,11 @@ package body Exp_Ch4 is
       Typ : constant Entity_Id := Etype (N);
 
    begin
+      if Ekind (Entity (N)) = E_Function then
+         Expand_Intrinsic_Operator (N);
+         return;
+      end if;
+
       Binary_Op_Validity_Checks (N);
 
       --  Check for MINIMIZED/ELIMINATED overflow mode
@@ -7979,6 +7989,11 @@ package body Exp_Ch4 is
       Rval  : Uint;
 
    begin
+      if Ekind (Entity (N)) = E_Function then
+         Expand_Intrinsic_Operator (N);
+         return;
+      end if;
+
       Binary_Op_Validity_Checks (N);
 
       --  Check for MINIMIZED/ELIMINATED overflow mode
@@ -8892,6 +8907,11 @@ package body Exp_Ch4 is
    --  Start of processing for Expand_N_Op_Expon
 
    begin
+      if Ekind (Entity (N)) = E_Function then
+         Expand_Intrinsic_Operator (N);
+         return;
+      end if;
+
       Binary_Op_Validity_Checks (N);
 
       --  CodePeer wants to see the unexpanded N_Op_Expon node
@@ -9566,6 +9586,11 @@ package body Exp_Ch4 is
       Typ : constant Entity_Id  := Etype (N);
 
    begin
+      if Ekind (Entity (N)) = E_Function then
+         Expand_Intrinsic_Unary_Operator (N);
+         return;
+      end if;
+
       Unary_Op_Validity_Checks (N);
 
       --  Check for MINIMIZED/ELIMINATED overflow mode
@@ -9632,6 +9657,11 @@ package body Exp_Ch4 is
       pragma Warnings (Off, Lhi);
 
    begin
+      if Ekind (Entity (N)) = E_Function then
+         Expand_Intrinsic_Operator (N);
+         return;
+      end if;
+
       Binary_Op_Validity_Checks (N);
 
       --  Check for MINIMIZED/ELIMINATED overflow mode
@@ -9813,6 +9843,11 @@ package body Exp_Ch4 is
       Typ  : Entity_Id          := Etype (N);
 
    begin
+      if Ekind (Entity (N)) = E_Function then
+         Expand_Intrinsic_Operator (N);
+         return;
+      end if;
+
       Binary_Op_Validity_Checks (N);
 
       --  Check for MINIMIZED/ELIMINATED overflow mode
@@ -10349,6 +10384,11 @@ package body Exp_Ch4 is
       Typ : constant Entity_Id := Etype (N);
 
    begin
+      if Ekind (Entity (N)) = E_Function then
+         Expand_Intrinsic_Unary_Operator (N);
+         return;
+      end if;
+
       Unary_Op_Validity_Checks (N);
 
       --  Check for MINIMIZED/ELIMINATED overflow mode
@@ -10385,6 +10425,11 @@ package body Exp_Ch4 is
       --  Set if corresponding operand can be negative
 
    begin
+      if Ekind (Entity (N)) = E_Function then
+         Expand_Intrinsic_Operator (N);
+         return;
+      end if;
+
       Binary_Op_Validity_Checks (N);
 
       --  Check for MINIMIZED/ELIMINATED overflow mode
@@ -10543,6 +10588,11 @@ package body Exp_Ch4 is
       Typ : constant Entity_Id := Etype (N);
 
    begin
+      if Ekind (Entity (N)) = E_Function then
+         Expand_Intrinsic_Operator (N);
+         return;
+      end if;
+
       Binary_Op_Validity_Checks (N);
 
       --  Check for MINIMIZED/ELIMINATED overflow mode

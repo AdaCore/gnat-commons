@@ -701,6 +701,142 @@ package body Exp_Intr is
       end if;
    end Expand_Intrinsic_Call;
 
+   -------------------------------
+   -- Expand_Intrinsic_Operator --
+   -------------------------------
+
+   procedure Expand_Intrinsic_Operator (N : Node_Id) is
+      Typ        : constant Entity_Id := Etype (N);
+      Right_Type : constant Entity_Id :=
+        (if Nkind (N) = N_Op_Expon then Standard_Integer else Typ);
+
+      Is_Stoele_Mod : constant Boolean :=
+        Nkind (N) = N_Op_Mod
+          and then Is_RTE (First_Subtype (Typ), RE_Storage_Offset)
+          and then Is_RTE (Etype (Left_Opnd (N)), RE_Address);
+      --  True if this is the special mod operator of System.Storage_Elements,
+      --  which needs to be resolved to the type of the left operand in order
+      --  to implement the correct semantics.
+
+      Btyp : constant Entity_Id :=
+        (if Is_Stoele_Mod
+          then Implementation_Base_Type (Etype (Left_Opnd (N)))
+          else Implementation_Base_Type (Typ));
+      --  The base type to be used for the operator
+
+      Arg1 : Node_Id;
+      Arg2 : Node_Id;
+      Op   : Entity_Id;
+
+   begin
+      case N_Binary_Op'(Nkind (N)) is
+         when N_Op_Add =>
+            Op := Standard_Op_Add;
+         when N_Op_Expon =>
+            Op := Standard_Op_Expon;
+         when N_Op_Subtract =>
+            Op := Standard_Op_Subtract;
+         when N_Op_Divide =>
+            Op := Standard_Op_Divide;
+         when N_Op_Mod =>
+            Op := Standard_Op_Mod;
+         when N_Op_Multiply =>
+            Op := Standard_Op_Multiply;
+         when N_Op_Rem =>
+            Op := Standard_Op_Rem;
+
+         --  Non-arithmetic operators are handled elsewhere
+
+         when N_Op_Boolean
+            | N_Op_Concat
+            | N_Op_Shift
+         =>
+            raise Program_Error;
+      end case;
+
+      Set_Entity (N, Op);
+
+      --  If the result or operand types are private, rewrite with unchecked
+      --  conversions on the operands and the result, to expose the proper
+      --  underlying numeric type. Likewise for the special mod operator of
+      --  System.Storage_Elements, to expose the modified base type. The
+      --  operands are already resolved, so folded literals retain their
+      --  original types for the unchecked conversions.
+
+      if Is_Private_Type (Typ)
+        or else Is_Private_Type (Etype (Left_Opnd (N)))
+        or else Is_Private_Type (Etype (Right_Opnd (N)))
+        or else Is_Stoele_Mod
+      then
+         Arg1 := Unchecked_Convert_To (Btyp, Left_Opnd (N));
+
+         if Nkind (N) = N_Op_Expon then
+            Arg2 := Unchecked_Convert_To (Standard_Integer, Right_Opnd (N));
+         else
+            Arg2 := Unchecked_Convert_To (Btyp, Right_Opnd (N));
+         end if;
+
+         Set_Left_Opnd (N, Arg1);
+         Set_Right_Opnd (N, Arg2);
+
+         Set_Etype (N, Btyp);
+         Rewrite (N, Unchecked_Convert_To (Typ, N));
+         Resolve (N, Typ);
+
+      elsif Typ /= Etype (Left_Opnd (N))
+        or else Right_Type /= Etype (Right_Opnd (N))
+      then
+         --  Add explicit conversions where needed
+
+         Arg1 := Convert_To (Typ, Left_Opnd (N));
+         Arg2 := Convert_To (Right_Type, Right_Opnd (N));
+
+         Rewrite (Left_Opnd (N), Arg1);
+         Rewrite (Right_Opnd (N), Arg2);
+         Analyze (Arg1);
+         Analyze (Arg2);
+         Resolve (N, Typ);
+
+      else
+         Resolve (N, Typ);
+      end if;
+   end Expand_Intrinsic_Operator;
+
+   -------------------------------------
+   -- Expand_Intrinsic_Unary_Operator --
+   -------------------------------------
+
+   procedure Expand_Intrinsic_Unary_Operator (N : Node_Id) is
+      Typ  : constant Entity_Id := Etype (N);
+      Btyp : constant Entity_Id := Base_Type (Underlying_Type (Typ));
+      Op   : Entity_Id;
+
+   begin
+      case N_Unary_Op'(Nkind (N)) is
+         when N_Op_Abs =>
+            Op := Standard_Op_Abs;
+         when N_Op_Minus =>
+            Op := Standard_Op_Minus;
+         when N_Op_Plus =>
+            Op := Standard_Op_Plus;
+
+         --  Non-arithmetic operators are handled elsewhere
+
+         when N_Op_Not =>
+            raise Program_Error;
+      end case;
+
+      Set_Entity (N, Op);
+
+      if Is_Private_Type (Typ) then
+         Set_Right_Opnd (N, Unchecked_Convert_To (Btyp, Right_Opnd (N)));
+         Set_Etype (N, Btyp);
+         Rewrite (N, Unchecked_Convert_To (Typ, N));
+      end if;
+
+      Resolve (N, Typ);
+   end Expand_Intrinsic_Unary_Operator;
+
    ------------------
    -- Expand_Shift --
    ------------------
