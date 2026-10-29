@@ -34,9 +34,6 @@
 
 --  Note : This file *must* be compiled with debugging information
 
---  Do not add any dependency on GNARL packages since this package is used in
---  both normal and restricted (ravenscar) environments.
-
 package body System.Tasking.Debug is
 
    First_Task : Task_Id := null;
