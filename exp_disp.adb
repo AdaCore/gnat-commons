@@ -912,7 +912,11 @@ package body Exp_Disp is
         and then Has_Controlling_Result (Subp)
         and then Is_Tagged_Type (Etype (Subp))
       then
-         Set_Etype          (Subp_Typ, Class_Wide_Type (Etype (Subp)));
+         --  Use the result type of the called operation, which may differ
+         --  from that of its alias when the operation is inherited.
+
+         Set_Etype
+           (Subp_Typ, Class_Wide_Type (Etype (Entity (Name (Call_Node)))));
          Set_Returns_By_Ref (Subp_Typ, True);
       else
          Set_Etype          (Subp_Typ, Etype (Subp));
