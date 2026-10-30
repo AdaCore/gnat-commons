@@ -3277,7 +3277,7 @@ package body Sem_Type is
       --  Find end of interp list and copy downward to erase the discarded one
 
       II := I + 1;
-      while Present (All_Interp.Table (II).Typ) loop
+      while All_Interp.Table (II) /= No_Interp loop
          II := II + 1;
       end loop;
 

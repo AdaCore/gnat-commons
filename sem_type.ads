@@ -58,7 +58,7 @@ package Sem_Type is
    --  between interpretations and types: for user-defined subprograms the type
    --  is the declared result type Typ. For operators, the type is determined
    --  either only by the result type Typ for arithmetic operators or by the
-   --  result type and the type of the operands Opnd_Typ for comparisoon and
+   --  result type and the type of the operands Opnd_Typ for comparison and
    --  equality operators. If the operands are themselves overloaded, we enter
    --  the operator name in the names table for each possible result type.
 
@@ -124,10 +124,9 @@ package Sem_Type is
    --  For calls and operators, i.e. for nodes that have a name field, E is an
    --  overloadable entity, and T is its type. For constructs such as indexed
    --  expressions, the caller sets E equal to T, because the overloading comes
-   --  from other fields, and the node itself has no name to resolve. Hidden
-   --  denotes whether an interpretation has been disabled by an abstract
-   --  operator. Add_One_Interp includes semantic processing to deal with
-   --  adding entries that hide one another etc.
+   --  from other fields, and the node itself has no name to resolve.
+   --  Add_One_Interp includes semantic processing to deal with adding entries
+   --  that hide one another etc.
    --
    --  For operators, the legality of the operation depends on the visibility
    --  of T and its scope. If the operator is an equality or comparison, T is
