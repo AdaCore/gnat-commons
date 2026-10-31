@@ -753,13 +753,17 @@ package body Exp_Ch2 is
          LB         : constant Node_Id := Low_Bound (First_Index (Typ));
          Str_Elem   : Node_Id;
          Str_Length : Nat;
-         Typ_Length : Nat;
+         Typ_Length : Uint;
 
       begin
          if Compile_Time_Known_Value (LB)
            and then Compile_Time_Known_Value (HB)
          then
-            Typ_Length := UI_To_Int (Expr_Value (HB) - Expr_Value (LB) + 1);
+            --  Compute the length handling null ranges; use Uint types to
+            --  handle also large index ranges.
+
+            Typ_Length :=
+              UI_Max (Uint_0, Expr_Value (HB) - Expr_Value (LB) + 1);
 
             --  Compute the minimum length of the interpolated string: the
             --  length of the concatenation of the string literals composing
