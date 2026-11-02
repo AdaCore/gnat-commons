@@ -31715,6 +31715,48 @@ package body Sem_Util is
       end if;
    end Validated_View;
 
+   -----------------------------------
+   -- View_Conversion_Compatibility --
+   -----------------------------------
+
+   function View_Conversion_Compatibility
+     (Target_Typ  : Entity_Id;
+      Operand_Typ : Entity_Id) return Scalar_View_Conversion_Compatibility
+   is
+      Target_Default  : constant Boolean := Has_Default_Aspect (Target_Typ);
+      Operand_Default : constant Boolean := Has_Default_Aspect (Operand_Typ);
+      Target_View     : Entity_Id := Target_Typ;
+      Operand_View    : Entity_Id := Operand_Typ;
+
+   begin
+      if Target_Default /= Operand_Default then
+         return Default_Value_Presence_Mismatch;
+
+      elsif not Target_Default then
+         return Compatible;
+      end if;
+
+      if Is_Private_Type (Target_Typ)
+        and then Present (Full_View (Target_Typ))
+      then
+         Target_View := Full_View (Target_Typ);
+      end if;
+
+      if Is_Private_Type (Operand_Typ)
+        and then Present (Full_View (Operand_Typ))
+      then
+         Operand_View := Full_View (Operand_Typ);
+      end if;
+
+      if Root_Type (Base_Type (Target_View)) /=
+         Root_Type (Base_Type (Operand_View))
+      then
+         return Incompatible_Ancestry;
+      else
+         return Compatible;
+      end if;
+   end View_Conversion_Compatibility;
+
    -----------------------
    -- Visible_Ancestors --
    -----------------------

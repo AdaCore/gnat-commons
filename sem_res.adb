@@ -3652,6 +3652,10 @@ package body Sem_Res is
       --  interpretation, but the form of the actual can only be determined
       --  once the primitive operation is identified.
 
+      procedure Default_Value_Error (Msg : String);
+      --  Report a Default_Value mismatch in an out view conversion. In an
+      --  instance body this is a warning about a failing runtime check.
+
       procedure Insert_Default;
       --  If the actual is missing in a call, insert in the actuals list
       --  an instance of the default expression. The insertion is always
@@ -3941,6 +3945,21 @@ package body Sem_Res is
             end if;
          end if;
       end Check_Prefixed_Call;
+
+      -------------------------
+      -- Default_Value_Error --
+      -------------------------
+
+      procedure Default_Value_Error (Msg : String) is
+      begin
+         if In_Instance_Body then
+            Error_Msg_Warn := SPARK_Mode /= On;
+            Error_Msg_N (Msg & "<<", A);
+            Error_Msg_N ("\Program_Error [<<", A);
+         else
+            Error_Msg_N (Msg, A);
+         end if;
+      end Default_Value_Error;
 
       --------------------
       -- Insert_Default --
@@ -4417,19 +4436,22 @@ package body Sem_Res is
                   elsif Ekind (F) = E_Out_Parameter
                     and then Is_Scalar_Type (Etype (F))
                   then
-                     if Has_Default_Aspect (Etype (F)) /=
-                        Has_Default_Aspect (Expr_Typ)
-                     then
-                        Error_Msg_N
-                          ("view conversion requires Default_Value on both " &
-                           "types (RM 6.4.1)", A);
-                     elsif Has_Default_Aspect (Expr_Typ)
-                       and then not Same_Ancestor (Etype (F), Expr_Typ)
-                     then
-                        Error_Msg_N
-                          ("view conversion between unrelated types with "
-                           & "Default_Value not allowed (RM 6.4.1)", A);
-                     end if;
+                     case View_Conversion_Compatibility
+                            (Etype (F), Expr_Typ)
+                     is
+                        when Compatible =>
+                           null;
+
+                        when Default_Value_Presence_Mismatch =>
+                           Default_Value_Error
+                             ("view conversion requires Default_Value on " &
+                              "both types (RM 6.4.1)");
+
+                        when Incompatible_Ancestry =>
+                           Default_Value_Error
+                             ("view conversion between unrelated types with "
+                              & "Default_Value not allowed (RM 6.4.1)");
+                     end case;
                   end if;
                end;
 

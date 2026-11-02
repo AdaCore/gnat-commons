@@ -1682,6 +1682,22 @@ package body Exp_Ch6 is
          then
             Init := New_Occurrence_Of (Var, Loc);
 
+         --  A scalar view conversion used as an out actual is illegal if
+         --  exactly one type has a specified Default_Value, or if both have
+         --  one but share no ancestor other than a root numeric type. But in
+         --  an instance body, these cases are legal and instead raise
+         --  Program_Error after evaluating the operand of the view conversion.
+
+         elsif Ekind (Formal) = E_Out_Parameter
+           and then Is_Scalar_Type (F_Typ)
+           and then Nkind (Actual) = N_Type_Conversion
+           and then View_Conversion_Compatibility (F_Typ, V_Typ) /=
+                      Compatible
+         then
+            Insert_Action (N,
+              Make_Raise_Program_Error (Loc, Reason => PE_Explicit_Raise));
+            Init := Empty;
+
          --  View conversions when the formal type has the Default_Value aspect
          --  require passing in the value of the conversion's operand. The type
          --  of that operand also has Default_Value, as required by AI12-0074

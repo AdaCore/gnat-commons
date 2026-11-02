@@ -3708,6 +3708,21 @@ package Sem_Util is
    --  or its full view or nonlimited view, while stripping away concurrency,
    --  untagged derivation, and privacy.
 
+   type Scalar_View_Conversion_Compatibility is
+     (Compatible,
+      Default_Value_Presence_Mismatch,
+      Incompatible_Ancestry);
+
+   function View_Conversion_Compatibility
+     (Target_Typ  : Entity_Id;
+      Operand_Typ : Entity_Id) return Scalar_View_Conversion_Compatibility;
+   --  Classify the Default_Value compatibility of scalar types Target_Typ
+   --  and Operand_Typ for a view conversion used as an out actual. Both types
+   --  must have a specified Default_Value or neither may have one. If both
+   --  have one, check their ancestry. Semantic analysis uses the result to
+   --  select a diagnostic; expansion uses it to generate Program_Error for
+   --  a failing check in an instance body (RM 6.4.1(15.1/5)).
+
    function Visible_Ancestors (Typ : Entity_Id) return Elist_Id;
    --  [Ada 2012:AI-0125-1]: Collect all the visible parents and progenitors
    --  of a type extension or private extension declaration. If the full-view
