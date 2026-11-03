@@ -66,8 +66,6 @@ package Gen_IL.Internals is
 
    ----------------
 
-   type Fields_Present_Array is array (Field_Enum) of Type_Set;
-
    type Field_Set is array (Field_Enum) of Boolean;
    type Fields_Per_Node_Type is array (Node_Or_Entity_Type) of Field_Set;
 
