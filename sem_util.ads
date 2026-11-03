@@ -1137,7 +1137,8 @@ package Sem_Util is
       Into                  : Elist_Id;
       Report_Errors         : out Boolean;
       Allow_Compile_Time    : Boolean := False;
-      Include_Interface_Tag : Boolean := False);
+      Include_Interface_Tag : Boolean := False;
+      Check_Values          : Boolean := False);
    --  The purpose of this procedure is to gather the valid components in a
    --  record type according to the values of its discriminants, in order to
    --  validate the components of a record aggregate.
@@ -1165,6 +1166,9 @@ package Sem_Util is
    --
    --    Include_Interface_Tag if set to True, gather any interface tag
    --     component, otherwise exclude them.
+   --
+   --    Check_Values if set to True, check nonstatic governing discriminant
+   --     values against their nominal subtypes, as required for aggregates.
    --
    --  This procedure is also used when building a record subtype. If the
    --  discriminant constraint of the subtype is static, the components of the

@@ -201,17 +201,20 @@ package body Sem_Aggr is
    --     First_Discriminant and Next_Discriminant to give the correct list
    --     of discriminants, in the correct order.
    --
-   --  4. After all the discriminant values have been gathered, we can set the
-   --     Etype of the record aggregate. If Typ contains no discriminants this
-   --     is straightforward: the Etype of N is just Typ, otherwise a new
-   --     implicit constrained subtype of Typ is built to be the Etype of N.
-   --
-   --  5. Gather the remaining record components according to the discriminant
+   --  4. Gather the remaining record components according to the discriminant
    --     values. This involves recursively traversing the record type
    --     structure to see what variants are selected by the given discriminant
    --     values. This processing is a little more convoluted if Typ is a
    --     derived tagged types since we need to retrieve the record structure
    --     of all the ancestors of Typ.
+   --
+   --     For evaluated aggregates, check nonstatic governing discriminants
+   --     against their nominal subtypes. Case-choice patterns are not
+   --     evaluated and do not need these checks.
+   --
+   --  5. Set the Etype of the record aggregate. If Typ has no discriminants,
+   --     the Etype of N is just Typ. Otherwise, build a constrained subtype
+   --     using the checked discriminant values.
    --
    --  6. After gathering the record components we look for their values in the
    --     record aggregate and emit appropriate error messages should we not
@@ -5478,6 +5481,9 @@ package body Sem_Aggr is
    ------------------------------
 
    procedure Resolve_Record_Aggregate (N : Node_Id; Typ : Entity_Id) is
+      Check_Discriminants : constant Boolean := not Is_Case_Choice_Pattern (N);
+      --  Only evaluated aggregates need checks on discriminant values
+
       New_Assoc_List : constant List_Id := New_List;
       --  New_Assoc_List is the newly built list of N_Component_Association
       --  nodes.
@@ -6427,26 +6433,9 @@ package body Sem_Aggr is
 
       end Step_3;
 
-      --  STEP 4: Set the Etype of the record aggregate
+      --  STEP 4: Get remaining components according to discriminant values
 
-      if Has_Discriminants (Typ)
-
-         --  Handle types with unknown discriminants, excluding mutably tagged
-         --  class-wide types because, although they do not have discriminants,
-         --  all class-wide types are considered to have unknown discriminants.
-
-        or else (not Is_Mutably_Tagged_Type (Typ)
-                  and then Has_Unknown_Discriminants (Typ)
-                  and then Present (Underlying_Record_View (Typ)))
-      then
-         Build_Constrained_Itype (N, Typ, New_Assoc_List);
-      else
-         Set_Etype (N, Typ);
-      end if;
-
-      --  STEP 5: Get remaining components according to discriminant values
-
-      Step_5 : declare
+      Step_4 : declare
          Dnode           : Node_Id;
          Errors_Found    : Boolean := False;
          Record_Def      : Node_Id;
@@ -6524,7 +6513,8 @@ package body Sem_Aggr is
                      Component_List (Record_Def),
                      Governed_By   => New_Assoc_List,
                      Into          => Components,
-                     Report_Errors => Errors_Found);
+                     Report_Errors => Errors_Found,
+                     Check_Values  => Check_Discriminants);
 
                   if Errors_Found then
                      Error_Msg_N
@@ -6594,7 +6584,8 @@ package body Sem_Aggr is
                  Component_List (Record_Extension_Part (Record_Def)),
                  Governed_By   => New_Assoc_List,
                  Into          => Components,
-                 Report_Errors => Errors_Found);
+                 Report_Errors => Errors_Found,
+                 Check_Values  => Check_Discriminants);
 
                Next_Elmt (Parent_Elmt);
             end loop;
@@ -6619,7 +6610,8 @@ package body Sem_Aggr is
                   Component_List (Record_Def),
                   Governed_By   => New_Assoc_List,
                   Into          => Components,
-                  Report_Errors => Errors_Found);
+                  Report_Errors => Errors_Found,
+                  Check_Values  => Check_Discriminants);
 
             else
                Gather_Components
@@ -6627,14 +6619,33 @@ package body Sem_Aggr is
                   Component_List (Record_Def),
                   Governed_By   => New_Assoc_List,
                   Into          => Components,
-                  Report_Errors => Errors_Found);
+                  Report_Errors => Errors_Found,
+                  Check_Values  => Check_Discriminants);
             end if;
          end if;
 
          if Errors_Found then
             return;
          end if;
-      end Step_5;
+      end Step_4;
+
+      --  STEP 5: Set the Etype of the record aggregate. Governing discriminant
+      --  values must be checked before constraining the aggregate's subtype.
+
+      if Has_Discriminants (Typ)
+
+         --  Handle types with unknown discriminants, excluding mutably tagged
+         --  class-wide types because, although they do not have discriminants,
+         --  all class-wide types are considered to have unknown discriminants.
+
+        or else (not Is_Mutably_Tagged_Type (Typ)
+                  and then Has_Unknown_Discriminants (Typ)
+                  and then Present (Underlying_Record_View (Typ)))
+      then
+         Build_Constrained_Itype (N, Typ, New_Assoc_List);
+      else
+         Set_Etype (N, Typ);
+      end if;
 
       --  STEP 6: Find component Values
 

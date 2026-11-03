@@ -10267,7 +10267,8 @@ package body Sem_Util is
       Into                  : Elist_Id;
       Report_Errors         : out Boolean;
       Allow_Compile_Time    : Boolean := False;
-      Include_Interface_Tag : Boolean := False)
+      Include_Interface_Tag : Boolean := False;
+      Check_Values          : Boolean := False)
    is
       Assoc           : Node_Id;
       Variant         : Node_Id;
@@ -10610,11 +10611,64 @@ package body Sem_Util is
                   return;
                end if;
             end;
+
+            if Check_Values
+              and then Expander_Active
+              and then not Range_Checks_Suppressed (Discrim_Value_Subtype)
+            then
+               --  Use a checked value when constraining the aggregate's
+               --  subtype. A separate check would still let the back end
+               --  propagate an invalid constant into the subtype and remove
+               --  components that are needed by the aggregate.
+
+               declare
+                  Loc : constant Source_Ptr := Sloc (Discrim_Value);
+                  Value : constant Entity_Id :=
+                    Make_Temporary (Loc, 'V', Discrim_Value);
+                  Temp : constant Entity_Id :=
+                    Make_Temporary (Loc, 'D', Discrim_Value);
+                  Decl : Node_Id;
+               begin
+                  --  Preserve the nominal subtype even if a conversion to
+                  --  the wider discriminant type has been introduced. The
+                  --  unchecked conversion lets Valid inspect the raw value.
+
+                  Decl := Make_Object_Declaration (Loc,
+                    Defining_Identifier => Value,
+                    Constant_Present    => True,
+                    Object_Definition   =>
+                      New_Occurrence_Of (Discrim_Value_Subtype, Loc),
+                    Expression => Unchecked_Convert_To
+                      (Discrim_Value_Subtype,
+                       Relocate_Node (Discrim_Value)));
+                  Insert_Action (Discrim_Value, Decl);
+
+                  Decl := Make_Object_Declaration (Loc,
+                    Defining_Identifier => Temp,
+                    Constant_Present    => True,
+                    Object_Definition   =>
+                      New_Occurrence_Of (Discrim_Value_Subtype, Loc),
+                    Expression => Make_If_Expression (Loc,
+                      Expressions => New_List (
+                        Make_Attribute_Reference (Loc,
+                          Prefix => New_Occurrence_Of (Value, Loc),
+                          Attribute_Name => Name_Valid),
+                        New_Occurrence_Of (Value, Loc),
+                        Make_Raise_Expression (Loc,
+                          Name => New_Occurrence_Of
+                            (Standard_Constraint_Error, Loc)))));
+                  Insert_Action (Discrim_Value, Decl);
+                  Rewrite (Discrim_Value, New_Occurrence_Of (Temp, Loc));
+                  Analyze_And_Resolve
+                    (Discrim_Value, Discrim_Value_Subtype);
+               end;
+            end if;
          end if;
 
          Gather_Components
            (Typ, Component_List (Variant), Governed_By, Into,
-            Report_Errors, Allow_Compile_Time);
+            Report_Errors, Allow_Compile_Time,
+            Check_Values => Check_Values);
       end if;
    end Gather_Components;
 
