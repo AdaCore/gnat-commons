@@ -30,7 +30,6 @@
 ------------------------------------------------------------------------------
 
 with System.Storage_Elements;
-with System.Address_To_Access_Conversions;
 with Interfaces;
 
 package System.Stack_Usage is
@@ -269,9 +268,6 @@ package System.Stack_Usage is
    pragma Export (C, Output_Results, "__gnat_stack_usage_output_results");
 
 private
-
-   package Unsigned_32_Addr is new
-     System.Address_To_Access_Conversions (Interfaces.Unsigned_32);
 
    subtype Pattern_Type is Interfaces.Unsigned_32;
    Bytes_Per_Pattern : constant := Pattern_Type'Object_Size / Storage_Unit;
