@@ -137,8 +137,7 @@ package body System.Tasking.Protected_Objects.Entries is
    -------------------------------------
 
    function Has_Interrupt_Or_Attach_Handler
-     (Object : Protection_Entries_Access)
-      return   Boolean
+     (Object : access Protection_Entries) return Boolean
    is
       pragma Warnings (Off, Object);
    begin

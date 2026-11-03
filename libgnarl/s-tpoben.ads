@@ -168,12 +168,13 @@ package System.Tasking.Protected_Objects.Entries is
    --  Returns the new ceiling priority of the protected object
 
    function Has_Interrupt_Or_Attach_Handler
-     (Object : Protection_Entries_Access) return Boolean;
+     (Object : access Protection_Entries) return Boolean;
    --  Returns True if an Interrupt_Handler or Attach_Handler pragma applies
    --  to the protected object. That is to say this primitive returns False for
-   --  Protection, but is overridden to return True when interrupt handlers are
-   --  declared so the check required by C.3.1(11) can be implemented in
-   --  System.Tasking.Protected_Objects.Initialize_Protection.
+   --  Protection_Entries, but is overridden to return True when interrupt
+   --  handlers are declared. The access parameter makes this a dispatching
+   --  operation for the check required by C.3.1(11) in
+   --  Initialize_Protection_Entries.
 
    procedure Initialize_Protection_Entries
      (Object            : Protection_Entries_Access;
