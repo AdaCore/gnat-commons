@@ -94,7 +94,7 @@ package body System.Image_I is
       Value := T;
 
       --  We now populate digits from the end of the string to the beginning
-      for J in reverse  1 .. Nb_Digits loop
+      for J in reverse 1 .. Nb_Digits loop
          S (P + J) := Character'Val (48 - (Value rem 10));
          Value := Value / 10;
       end loop;

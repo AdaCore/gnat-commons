@@ -366,7 +366,7 @@ package body Sem_Elim is
 
                Scop := Scope (E);
 
-               for J in reverse  Elmt.Entity_Scope'Range loop
+               for J in reverse Elmt.Entity_Scope'Range loop
                   while Ekind (Scop) = E_Block
                     or else
                      (Ekind (Scop) = E_Package

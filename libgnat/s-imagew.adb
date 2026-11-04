@@ -110,7 +110,7 @@ package body System.Image_W is
 
       --  We now populate digits from the end of the value to the beginning
       T := V;
-      for J in reverse  P .. P + Nb_Digits - 1 loop
+      for J in reverse P .. P + Nb_Digits - 1 loop
          S (J) := Character'Val (T mod 10 + Character'Pos ('0'));
          T := T / 10;
       end loop;
