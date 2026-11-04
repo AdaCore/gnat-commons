@@ -5813,9 +5813,51 @@ package body Sem_Eval is
 
    function Is_Static_Subtype (Typ : Entity_Id) return Boolean is
       Base_T   : constant Entity_Id := Base_Type (Typ);
-      Anc_Subt : Entity_Id;
+      Anc_Subt : Entity_Id := Empty;
+
+      function Has_Static_Bounds return Boolean;
+      --  Check the bounds of Typ, including any constraint it adds
+
+      -----------------------
+      -- Has_Static_Bounds --
+      -----------------------
+
+      function Has_Static_Bounds return Boolean is
+      begin
+         if Is_Scalar_Type (Typ) then
+            return Is_Static_Expression (Type_Low_Bound (Typ))
+              and then Is_Static_Expression (Type_High_Bound (Typ));
+
+         elsif Is_String_Type (Typ) then
+            return Is_Static_Subtype (Etype (First_Index (Typ)));
+
+         else
+            return False;
+         end if;
+      end Has_Static_Bounds;
 
    begin
+      --  Only scalar and string types can be static. Other types can have
+      --  incomplete declarations during error recovery.
+
+      if Is_Scalar_Type (Typ) or else Is_String_Type (Typ) then
+         Anc_Subt := Nearest_Ancestor (Typ);
+      end if;
+
+      --  Within its own predicate function, the current instance has the
+      --  nominal subtype before applying the directly specified predicate
+      --  (AI12-0068). Check the subtype named in the declaration and any
+      --  added constraint.
+
+      if Has_Predicates (Typ)
+        and then Present (Predicate_Function (Typ))
+        and then In_Open_Scopes (Predicate_Function (Typ))
+      then
+         if Present (Anc_Subt) then
+            return Is_Static_Subtype (Anc_Subt) and then Has_Static_Bounds;
+         end if;
+      end if;
+
       --  First a quick check on the non static subtype flag. As described
       --  in further detail in Einfo, this flag is not decisive in all cases,
       --  but if it is set, then the subtype is definitely non-static.
@@ -5823,8 +5865,6 @@ package body Sem_Eval is
       if Is_Non_Static_Subtype (Typ) then
          return False;
       end if;
-
-      Anc_Subt := Ancestor_Subtype (Typ);
 
       if Anc_Subt = Empty then
          Anc_Subt := Base_T;
@@ -5836,15 +5876,18 @@ package body Sem_Eval is
          return False;
 
       --  If there is a non-static predicate for the type (declared or
-      --  inherited) the expression is not static.
+      --  inherited) the subtype is not static.
 
       elsif Has_Dynamic_Predicate_Aspect (Typ)
         or else (Is_Derived_Type (Typ)
+                  and then Has_Predicates (Typ)
                   and then Has_Aspect (Typ, Aspect_Dynamic_Predicate))
         or else Has_Ghost_Predicate_Aspect (Typ)
         or else (Is_Derived_Type (Typ)
+                 and then Has_Predicates (Typ)
                  and then Has_Aspect (Typ, Aspect_Ghost_Predicate))
-        or else (Has_Aspect (Typ, Aspect_Predicate)
+        or else (Has_Predicates (Typ)
+                  and then Has_Aspect (Typ, Aspect_Predicate)
                   and then not Has_Static_Predicate (Typ))
       then
          return False;
@@ -5855,7 +5898,7 @@ package body Sem_Eval is
          return
            Ekind (Typ) = E_String_Literal_Subtype
              or else (Is_Static_Subtype (Component_Type (Typ))
-                       and then Is_Static_Subtype (Etype (First_Index (Typ))));
+                       and then Has_Static_Bounds);
 
       --  Scalar types
 
@@ -5864,9 +5907,7 @@ package body Sem_Eval is
             return True;
 
          else
-            return     Is_Static_Subtype (Anc_Subt)
-              and then Is_Static_Expression (Type_Low_Bound (Typ))
-              and then Is_Static_Expression (Type_High_Bound (Typ));
+            return Is_Static_Subtype (Anc_Subt) and then Has_Static_Bounds;
          end if;
 
       --  Types other than string and scalar types are never static
