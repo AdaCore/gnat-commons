@@ -37,6 +37,7 @@ with Nmake;          use Nmake;
 with Opt;            use Opt;
 with Sem;            use Sem;
 with Sem_Aux;        use Sem_Aux;
+with Sem_Ch8;        use Sem_Ch8;
 with Sem_Eval;       use Sem_Eval;
 with Sem_Res;        use Sem_Res;
 with Sem_Util;       use Sem_Util;
@@ -3614,6 +3615,9 @@ package body Sem_Case is
          if Is_OK_Static_Subtype (Subtyp) then
             if not Has_Predicates (Subtyp)
               or else Has_Static_Predicate (Subtyp)
+              or else (Present (Predicate_Function (Subtyp))
+                        and then
+                          In_Open_Scopes (Predicate_Function (Subtyp)))
             then
                Bounds_Type := Subtyp;
             else

@@ -12485,8 +12485,10 @@ package body Sem_Res is
       --  Ada 2012: Once the type conversion is resolved, check whether the
       --  operand satisfies a static predicate of the target subtype, if any.
       --  In the static expression case, a predicate check failure is an error.
+      --  Exclude internally validated conversions, such as those generated
+      --  for Default_Value initialization, which is checked at run time.
 
-      if Has_Predicates (Target_Typ) then
+      if Has_Predicates (Target_Typ) and then not Conv_OK then
          Check_Expression_Against_Static_Predicate
            (N, Target_Typ, Static_Failure_Is_Error => True);
       end if;
