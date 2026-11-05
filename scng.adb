@@ -1529,7 +1529,8 @@ package body Scng is
                goto Scan_Wide_Character;
 
             else
-               Error_Msg_S ("illegal character, replaced by ""(""");
+               Error_Msg_Feature (Feature_Aggregate_Notation, Token_Ptr);
+               Error_Msg_S ("\illegal character, replaced by ""(""");
                Scan_Ptr := Scan_Ptr + 1;
                Token := Tok_Left_Paren;
                return;
@@ -1963,7 +1964,8 @@ package body Scng is
                Token := Tok_Right_Bracket;
 
             else
-               Error_Msg_S ("illegal character, replaced by "")""");
+               Error_Msg_Feature (Feature_Aggregate_Notation, Token_Ptr);
+               Error_Msg_S ("\illegal character, replaced by "")""");
                Token := Tok_Right_Paren;
             end if;
 

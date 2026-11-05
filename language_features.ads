@@ -140,6 +140,7 @@ package Language_Features is
       Feature_Access_Definition_In_Loop_Parameter,
       Feature_Aggregate_Aspect,
       Feature_Aggregate_Expression_Function,
+      Feature_Aggregate_Notation,
       Feature_Aspect_On_Formal_Parameter,
       Feature_Declare_Expression,
       Feature_Default_For_Formal_Type,
@@ -566,6 +567,13 @@ package Language_Features is
       Feature_Aggregate_Expression_Function =>
         (Name                       =>
            new String'("!aggregates as expression function"),
+         Ada_Since                  => Ada_2022,
+         Extensions_Level           => No_Extensions,
+         Flare_Since                => No_Flare,
+         Disabled_In_Pedantic_Flare => False),
+
+      Feature_Aggregate_Notation =>
+        (Name                       => new String'("aggregate notation"),
          Ada_Since                  => Ada_2022,
          Extensions_Level           => No_Extensions,
          Flare_Since                => No_Flare,
