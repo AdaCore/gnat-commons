@@ -3597,6 +3597,14 @@ package body Sem_Ch3 is
          Generate_Definition (Def_Id);
       end if;
 
+      --  When the type is declared immediately within a package private part,
+      --  set the Declared_In_Private_Part flag on the type entity.
+
+      if Ekind (Current_Scope) = E_Package then
+         Set_Declared_In_Private_Part
+           (Defining_Identifier (N), In_Private_Part (Current_Scope));
+      end if;
+
       if Chars (Scope (Def_Id)) = Name_System
         and then Chars (Def_Id) = Name_Address
         and then In_Predefined_Unit (N)

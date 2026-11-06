@@ -338,6 +338,28 @@ package Sem_Ch13 is
    --  Callers should check that Has_Delayed_Aspects (E) is True before calling
    --  this routine.
 
+   procedure Check_Function_For_Indexing_Aspect
+     (ASN                 : Node_Id;
+      Typ                 : Entity_Id;
+      Subp                : Entity_Id;
+      Valid               : out Boolean;
+      Has_Eligible_Func   : Boolean;
+      Error_On_Ineligible : Boolean);
+   --  Check Subp to see whether it's a valid function for Typ's indexing
+   --  aspect ASN (as specified by the rules given in RM 4.1.6(1-3)). If valid
+   --  for indexing, then Subp is added to ASN's Aspect_Subprograms list, and
+   --  Valid is set to True (otherwise False).
+   --
+   --  If Has_Eligible_Func is True, then it's known that the aspect has at
+   --  least one eligible function, which combined with Error_On_Ineligible
+   --  will determine whether ineligible functions are flagged as errors.
+   --
+   --  If Error_On_Ineligible is True, then an error will be issued when Subp
+   --  is ineligible for the indexing aspect; otherwise, only a warning may be
+   --  reported (except in cases that are likely to be false positives, such as
+   --  when Subp is not declared immediately within the same scope as the type,
+   --  or has a different type for its first formal).
+
    procedure Inherit_Aspects_At_Freeze_Point (Typ : Entity_Id);
    --  Given an entity Typ that denotes a derived type or a subtype, this
    --  routine performs the inheritance of aspects at the freeze point.

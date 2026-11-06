@@ -864,9 +864,9 @@ package Einfo is
 --       E_Package).
 
 --    Declared_In_Private_Part
---       Defined in all entities. Can be set only in objects and
---       overloadable entities. Indicates that the declaration of the
---       entity occurs in the private part of a package.
+--       Defined in all entities. Is set only in object, overloadable, and
+--       type entities. Indicates that the declaration associated with the
+--       entity occurs immediately within the private part of a package.
 
 --    Default_Aspect_Component_Value [base type only]
 --       Defined in array types. Holds the static value specified in a

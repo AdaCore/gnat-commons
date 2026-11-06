@@ -55,6 +55,7 @@ with Sem_Ch3;        use Sem_Ch3;
 with Sem_Ch6;        use Sem_Ch6;
 with Sem_Ch8;        use Sem_Ch8;
 with Sem_Ch12;       use Sem_Ch12;
+with Sem_Ch13;       use Sem_Ch13;
 with Sem_Dim;        use Sem_Dim;
 with Sem_Disp;       use Sem_Disp;
 with Sem_Dist;       use Sem_Dist;
@@ -8796,20 +8797,27 @@ package body Sem_Ch4 is
       --  the behavior of Try_Container_Indexing might not be strictly
       --  following the rules of the RM.
 
-      function Indexing_Interpretations
+      function Indexing_Aspect_Name
         (T           : Entity_Id;
          Aspect_Kind : Aspect_Id) return Node_Id;
-      --  Return a set of interpretations reflecting all of the functions
-      --  associated with an indexing aspect of type T of the given kind.
+      --  Returns an N_Identifier node denoting the name of the given aspect
+      --  (without Entity being set on that node by this function; but its
+      --  Chars field is set to be the name given for the aspect), or returns
+      --  Empty if T does not have the requested aspect.
 
       function Try_Indexing_Function
-        (Func_Name : Node_Id;
-         Assoc     : List_Id) return Entity_Id;
-      --  Build a call to the given indexing function name with the given
-      --  parameter associations; if there are several indexing functions
-      --  the call is analyzed for each of the interpretation; if there are
-      --  several successfull candidates, resolution is handled by result.
-      --  Return the Etype of the built function call.
+        (Cont_Type     : Entity_Id;
+         Indexing_Kind : Aspect_Id;
+         Func_Name     : Node_Id;
+         Actuals       : List_Id) return Entity_Id;
+      --  Builds a call to the given indexing function name (Func_Name),
+      --  with actual parameter associations given by Actuals, for container
+      --  type Cont_Type, and analyzes it, adding dereferencing interpretations
+      --  when appropriate. If the call has multiple interpretations, then
+      --  resolution will eventually be handled by result. Also validates that
+      --  interpretations are eligible for indexing of the form indicated
+      --  by Indexing_Kind. Returns the Etype of the built function call,
+      --  or else Any_Type if the analysis results in no valid interpretations.
 
       --------------------------
       -- Constant_Indexing_OK --
@@ -9347,176 +9355,186 @@ package body Sem_Ch4 is
          return False;
       end Constant_Indexing_OK;
 
-      ------------------------------
-      -- Indexing_Interpretations --
-      ------------------------------
+      --------------------------
+      -- Indexing_Aspect_Name --
+      --------------------------
 
-      function Indexing_Interpretations
+      function Indexing_Aspect_Name
         (T           : Entity_Id;
          Aspect_Kind : Aspect_Id) return Node_Id
       is
          pragma Assert (Aspect_Kind in Aspect_Constant_Indexing
                                      | Aspect_Variable_Indexing);
 
-         Indexing_Aspect    : constant Node_Id := Find_Aspect (T, Aspect_Kind);
-         Indexing_Func_Elmt : Elmt_Id;
-         Subp_Id            : Entity_Id;
-         Indexing_Func      : Node_Id := Empty;
+         Indexing_Aspect : constant Node_Id := Find_Aspect (T, Aspect_Kind);
 
       begin
-         if No (Indexing_Aspect)
-           --  Protect against the case where there was an error on the aspect
-           or else No (Aspect_Subprograms (Indexing_Aspect))
-         then
+         if No (Indexing_Aspect) then
             return Empty;
+
+         --  The case where the aspect specifies a selected_component as its
+         --  name should probably not be legal, because an attempt to use
+         --  a (class-wide) function from a nested package in a generalized
+         --  indexing will be rejected due to the equivalence rule in
+         --  RM 4.1.6(17/3): The equivalent prefixed call to such a function
+         --  using the selected name given in the aspect won't be resolvable
+         --  (due to the selector in the prefix being a selected_component).
+         --  But this form of aspect seems currently allowed due to rule
+         --  changes coming from RM22-0154. For now just return the selector
+         --  name, since returning an N_Selected_Component would result in
+         --  a malformed tree for the function call. ???
+
+         elsif Nkind (Expression (Indexing_Aspect)) = N_Selected_Component then
+            return
+              Make_Identifier (Sloc (N),
+                Chars (Selector_Name (Expression (Indexing_Aspect))));
+
+         else
+            return
+              Make_Identifier (Sloc (N), Chars (Expression (Indexing_Aspect)));
          end if;
-
-         Indexing_Func_Elmt :=
-           First_Elmt (Aspect_Subprograms (Indexing_Aspect));
-
-         pragma Assert (Present (Indexing_Func_Elmt));
-
-         while Present (Indexing_Func_Elmt) loop
-            Subp_Id := Node (Indexing_Func_Elmt);
-
-            if Present (Indexing_Func) then
-               Add_One_Interp (Indexing_Func, Subp_Id, Etype (Subp_Id));
-
-            --  Otherwise this is the first interpretation. Create a
-            --  reference where all remaining interpretations will be
-            --  collected.
-
-            else
-               Indexing_Func := New_Occurrence_Of (Subp_Id, Sloc (N));
-            end if;
-
-            Next_Elmt (Indexing_Func_Elmt);
-         end loop;
-
-         return Indexing_Func;
-      end Indexing_Interpretations;
+      end Indexing_Aspect_Name;
 
       ---------------------------
       -- Try_Indexing_Function --
       ---------------------------
 
       function Try_Indexing_Function
-        (Func_Name : Node_Id;
-         Assoc     : List_Id) return Entity_Id
+        (Cont_Type     : Entity_Id;
+         Indexing_Kind : Aspect_Id;
+         Func_Name     : Node_Id;
+         Actuals       : List_Id) return Entity_Id
       is
-         Loc      : constant Source_Ptr := Sloc (N);
-         Func     : Entity_Id;
-         Indexing : Node_Id;
+         Loc             : constant Source_Ptr := Sloc (N);
+         Indexing        : Node_Id;
+         Indexing_Aspect : constant Node_Id :=
+                             Find_Aspect (Cont_Type, Indexing_Kind);
 
       begin
-         if not Is_Overloaded (Func_Name) then
-            Func := Entity (Func_Name);
+         Indexing :=
+           Make_Function_Call (Loc,
+             Name                   => Func_Name,
+             Parameter_Associations => Actuals);
 
-            Indexing :=
-              Make_Function_Call (Loc,
-                Name                   => New_Occurrence_Of (Func, Loc),
-                Parameter_Associations => Assoc);
+         Set_Parent (Indexing, Parent (N));
+         Set_Generalized_Indexing (N, Indexing);
+         Analyze (Indexing);
 
-            Set_Parent (Indexing, Parent (N));
-            Set_Generalized_Indexing (N, Indexing);
-            Analyze (Indexing);
-            Set_Etype (N, Etype (Indexing));
+         if Etype (Indexing) = Any_Type then
+            return Any_Type;
+         end if;
 
-            --  If the return type of the indexing function is a reference
-            --  type, add the dereference as a possible interpretation. Note
-            --  that the indexing aspect may be a function that returns the
-            --  element type with no intervening implicit dereference, and
-            --  that the reference discriminant is not the first discriminant.
+         --  Add each interpretation of the analyzed call to N, and when
+         --  the return type of a given call interpretation is a reference
+         --  type, add the dereference as a possible interpretation. Note
+         --  that the indexing aspect may denote functions that return the
+         --  element type with no intervening implicit dereference.
 
-            if Has_Discriminants (Etype (Func)) then
-               Check_Implicit_Dereference (N, Etype (Func));
-            end if;
+         declare
+            I                 : Interp_Index;
+            It                : Interp;
+            Valid             : Boolean := False;
+            Valid_Interp      : Interp := No_Interp;
+            Valid_Interps_Cnt : Natural := 0;
 
-         else
-            --  If there are multiple indexing functions, build a function
-            --  call and analyze it for each of the possible interpretations.
+         begin
+            if Is_Overloaded (Name (Indexing)) then
+               Set_Etype (N, Any_Type);
 
-            Indexing :=
-              Make_Function_Call (Loc,
-                Name                   =>
-                  Make_Identifier (Loc, Chars (Func_Name)),
-                Parameter_Associations => Assoc);
-            Set_Parent (Indexing, Parent (N));
-            Set_Generalized_Indexing (N, Indexing);
-            Set_Etype (N, Any_Type);
-            Set_Etype (Name (Indexing), Any_Type);
-
-            declare
-               I       : Interp_Index;
-               It      : Interp;
-               Success : Boolean;
-
-            begin
-               Get_First_Interp (Func_Name, I, It);
-               Set_Etype (Indexing, Any_Type);
-
-               --  Analyze each candidate function with the given actuals
+               Get_First_Interp (Name (Indexing), I, It);
 
                while Present (It.Nam) loop
-                  Analyze_One_Call (Indexing, It.Nam, False, Success);
+                  Check_Function_For_Indexing_Aspect
+                    (ASN                 => Indexing_Aspect,
+                     Typ                 => Cont_Type,
+                     Subp                => It.Nam,
+                     Valid               => Valid,
+                     Has_Eligible_Func   => False,
+                     Error_On_Ineligible => False);
+
+                  if Valid then
+                     Add_One_Interp (N, It.Nam, It.Typ);
+                     Valid_Interp  := It;
+                     Valid_Interps_Cnt := Valid_Interps_Cnt + 1;
+
+                     --  Add a dereference interpretation if the result type
+                     --  has an Implicit_Dereference discriminant. Note: That's
+                     --  tested in Check_Implicit_Dereference, but we also test
+                     --  here in order to know we can bump Valid_Interps_Cnt.
+
+                     if Has_Discriminants (Etype (It.Nam))
+                       and then
+                         Has_Implicit_Dereference (Base_Type (Etype (It.Nam)))
+                     then
+                        Check_Implicit_Dereference (N, Etype (It.Nam));
+                        Valid_Interps_Cnt := Valid_Interps_Cnt + 1;
+                     end if;
+
+                  else
+                     Remove_Interp (I);
+                  end if;
+
                   Get_Next_Interp (I, It);
                end loop;
 
-               --  If there are several successful candidates, resolution will
-               --  be by result. Mark the interpretations of the function name
-               --  itself.
+               if Valid_Interps_Cnt = 0 then
+                  return Any_Type;
 
-               if Is_Overloaded (Indexing) then
-                  Get_First_Interp (Indexing, I, It);
+               --  Set Entity of indexing call to a known valid interpretation,
+               --  since the original Entity might have denoted an ineligible
+               --  interpretation that was not included.
 
-                  while Present (It.Nam) loop
-                     Add_One_Interp (Name (Indexing), It.Nam, It.Typ);
-                     Get_Next_Interp (I, It);
-                  end loop;
+               elsif Valid_Interps_Cnt >= 1 then
+                  Set_Entity (Name (Indexing), Valid_Interp.Nam);
 
-               else
-                  Set_Etype (Name (Indexing), Etype (Indexing));
-               end if;
+                  --  If only one valid interpretation remains, then mark the
+                  --  indexing call and its name as not overloaded, since we
+                  --  may have removed existing interpretations.
 
-               --  Now add the candidate interpretations to the indexing node
-               --  itself, to be replaced later by the function call.
-
-               if Is_Overloaded (Name (Indexing)) then
-                  Get_First_Interp (Name (Indexing), I, It);
-
-                  while Present (It.Nam) loop
-                     Add_One_Interp (N, It.Nam, It.Typ);
-
-                     --  Add dereference interpretation if the result type has
-                     --  implicit reference discriminants.
-
-                     if Has_Discriminants (Etype (It.Nam)) then
-                        Check_Implicit_Dereference (N, Etype (It.Nam));
-                     end if;
-
-                     Get_Next_Interp (I, It);
-                  end loop;
-
-               else
-                  Set_Etype (N, Etype (Name (Indexing)));
-
-                  if Has_Discriminants (Etype (N)) then
-                     Check_Implicit_Dereference (N, Etype (N));
+                  if Valid_Interps_Cnt = 1 then
+                     Set_Is_Overloaded (Indexing, False);
+                     Set_Is_Overloaded (Name (Indexing), False);
                   end if;
                end if;
-            end;
-         end if;
+
+            --  Nonoverloaded case
+
+            else
+               Check_Function_For_Indexing_Aspect
+                 (ASN                 => Indexing_Aspect,
+                  Typ                 => Cont_Type,
+                  Subp                => Entity (Name (Indexing)),
+                  Valid               => Valid,
+                  Has_Eligible_Func   => False,
+                  Error_On_Ineligible => False);
+
+               if not Valid then
+                  return Any_Type;
+
+               else
+                  Set_Etype (N, Etype (Indexing));
+               end if;
+
+               --  Add a dereference interpretation if the result type has
+               --  an Implicit_Dereference discriminant.
+
+               if Has_Discriminants (Etype (N)) then
+                  Check_Implicit_Dereference (N, Etype (N));
+               end if;
+            end if;
+         end;
 
          return Etype (Indexing);
       end Try_Indexing_Function;
 
       --  Local variables
 
-      Loc       : constant Source_Ptr := Sloc (N);
-      Assoc     : List_Id;
-      C_Type    : Entity_Id;
-      Func_Name : Node_Id;
-      Idx_Type  : Entity_Id;
+      Loc           : constant Source_Ptr := Sloc (N);
+      Assoc         : List_Id;
+      C_Type        : Entity_Id;
+      Func_Name     : Node_Id;
+      Idx_Type      : Entity_Id;
+      Indexing_Kind : Aspect_Id := No_Aspect;
 
    --  Start of processing for Try_Container_Indexing
 
@@ -9572,15 +9590,15 @@ package body Sem_Ch4 is
       --  of the indexing functions from aspect Constant_Indexing.
 
       if Constant_Indexing_OK then
-         Func_Name :=
-           Indexing_Interpretations (C_Type, Aspect_Constant_Indexing);
+         Func_Name := Indexing_Aspect_Name (C_Type, Aspect_Constant_Indexing);
+         Indexing_Kind := Aspect_Constant_Indexing;
       end if;
 
       --  Otherwise attempt variable indexing
 
       if No (Func_Name) then
-         Func_Name :=
-           Indexing_Interpretations (C_Type, Aspect_Variable_Indexing);
+         Func_Name := Indexing_Aspect_Name (C_Type, Aspect_Variable_Indexing);
+         Indexing_Kind := Aspect_Variable_Indexing;
       end if;
 
       --  The type is not subject to either form of indexing, therefore the
@@ -9602,14 +9620,16 @@ package body Sem_Ch4 is
          else
             return False;
          end if;
-
-      --  Handle cascaded errors
-
-      elsif No (Entity (Func_Name)) then
-         return False;
       end if;
 
-      Assoc := New_List (Relocate_Node (Prefix));
+      --  Rewrite the function name in the form <prefix>.<function-name> to
+      --  implement the equivalence specified in RM 4.1.6 (17/3).
+
+      Assoc := New_List;
+      Rewrite (Func_Name,
+               Make_Selected_Component (Loc,
+                 Prefix        => Relocate_Node (Prefix),
+                 Selector_Name => New_Copy (Func_Name)));
 
       --  A generalized indexing may have nore than one index expression, so
       --  transfer all of them to the argument list to be used in the call.
@@ -9647,7 +9667,8 @@ package body Sem_Ch4 is
          end loop;
       end;
 
-      Idx_Type := Try_Indexing_Function (Func_Name, Assoc);
+      Idx_Type :=
+        Try_Indexing_Function (C_Type, Indexing_Kind, Func_Name, Assoc);
 
       --  Last chance handling for heuristics: Given that prefix notation
       --  calls have not yet been resolved, when the type of the prefix has
@@ -9672,23 +9693,25 @@ package body Sem_Ch4 is
 
          begin
             Func_Name :=
-              Indexing_Interpretations (C_Type,
-                Aspect_Constant_Indexing);
+              Indexing_Aspect_Name (C_Type, Aspect_Constant_Indexing);
 
             if Present (Func_Name)
               and then Func_Name /= Tried_Func_Name
             then
-               Idx_Type := Try_Indexing_Function (Func_Name, Assoc);
+               Idx_Type :=
+                 Try_Indexing_Function
+                   (C_Type, Aspect_Constant_Indexing, Func_Name, Assoc);
 
             else
                Func_Name :=
-                 Indexing_Interpretations (C_Type,
-                   Aspect_Variable_Indexing);
+                 Indexing_Aspect_Name (C_Type, Aspect_Variable_Indexing);
 
                if Present (Func_Name)
                  and then Func_Name /= Tried_Func_Name
                then
-                  Idx_Type := Try_Indexing_Function (Func_Name, Assoc);
+                  Idx_Type :=
+                    Try_Indexing_Function
+                      (C_Type, Aspect_Variable_Indexing, Func_Name, Assoc);
                end if;
             end if;
          end;

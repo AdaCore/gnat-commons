@@ -169,28 +169,6 @@ package body Sem_Ch13 is
    --  node N for the given type (entity) of the aspect does not appear too
    --  late according to the rules in RM 13.1(9) and 13.1(10).
 
-   procedure Check_Function_For_Indexing_Aspect
-     (ASN                 : Node_Id;
-      Typ                 : Entity_Id;
-      Subp                : Entity_Id;
-      Valid               : out Boolean;
-      Has_Eligible_Func   : Boolean;
-      Error_On_Ineligible : Boolean);
-   --  Check Subp to see whether it's a valid function for Typ's indexing
-   --  aspect ASN (as specified by the rules given in RM 4.1.6(1-3)). If valid
-   --  for indexing, then Subp is added to ASN's Aspect_Subprograms list, and
-   --  Valid is set to True (otherwise False).
-   --
-   --  If Has_Eligible_Func is True, then it's known that the aspect has at
-   --  least one eligible function, which combined with Error_On_Ineligible
-   --  will determine whether ineligible functions are flagged as errors.
-   --
-   --  If Error_On_Ineligible is True, then an error will be issued when Subp
-   --  is ineligible for the indexing aspect; otherwise, only a warning may be
-   --  reported (except in cases that are likely to be false positives, such as
-   --  when Subp is not declared immediately within the same scope as the type,
-   --  or has a different type for its first formal).
-
    procedure Check_Iterator_Functions (Typ : Entity_Id; Expr : Node_Id);
    --  Check that there is a single function in the type's Default_Iterator
    --  aspect that has the proper type structure. Expr is the name given in
@@ -1283,6 +1261,13 @@ package body Sem_Ch13 is
             Cursor      : Entity_Id          := First_Entity (Subp);
          begin
             if Return_Typ = E
+
+              --  Needed for rare case where the subprogram occurs before
+              --  the full type and the return type refers to an incomplete
+              --  view of the type.
+
+              or else Underlying_Type (Return_Typ) = E
+
               or else (Ekind (Return_Typ) in Access_Kind
                         and then Directly_Designated_Type (Return_Typ) = E)
             then
@@ -1291,6 +1276,13 @@ package body Sem_Ch13 is
             elsif Present (Cursor) then
                loop
                   if Etype (Cursor) = E
+
+                    --  Needed for rare case where subprogram occurs before the
+                    --  full type and the formal's type refers to an incomplete
+                    --  view of the type.
+
+                    or else Underlying_Type (Etype (Cursor)) = E
+
                     or else (Ekind (Cursor) in Access_Kind
                               and then Directly_Designated_Type (Cursor) = E)
                   then
@@ -13058,9 +13050,6 @@ package body Sem_Ch13 is
          Typ : constant Entity_Id :=
            Look_Through_Anon_Access (Param_Type);
 
-         Aspect_Specification_Is_Inherited : constant Boolean :=
-           Is_Derived_Type (Specific_Type)
-             and then Has_Aspect (Etype (Specific_Type), Aspect);
       begin
          if not Is_Class_Wide_Type (Typ) then
             return False;
@@ -13072,11 +13061,7 @@ package body Sem_Ch13 is
             Specific_2 : constant Entity_Id :=
               Implementation_Base_Type (Specific_Type);
          begin
-            if Aspect_Specification_Is_Inherited then
-               return Is_Ancestor (T1 => Specific_1, T2 => Specific_2);
-            else
-               return Specific_1 = Specific_2;
-            end if;
+            return Specific_1 = Specific_2;
          end;
       end Is_CW_Or_Access_To_CW;
 
@@ -13160,6 +13145,15 @@ package body Sem_Ch13 is
       --  can result in reporting many false positives (such as on subprograms
       --  in used packages).
 
+      --  Note: The case of a class-wide function in a nested package appears
+      --  useless, because if an attempt is made to use it in a generalized
+      --  indexing, the equivalent prefixed call will be rejected. But an
+      --  indexing aspect referencing such a nested function is currently
+      --  allowed due to rule changes made by AI22-0154, even though useless
+      --  for indexing. If that change is ever reversed, then the condition
+      --  here that excludes class-wide functions from the scope restriction
+      --  should be removed, which will cause the aspect to be rejected. ???
+
       if Scope (Subp) /= Scope (Typ)
         and then not Has_Class_Wide_First_Formal
       then
@@ -13168,6 +13162,36 @@ package body Sem_Ch13 is
               ("indexing aspect requires function with same scope as type&");
          end if;
 
+         return;
+
+      --  Exclude private functions from eligibility, except when the type is
+      --  declared in the private part and specifies the aspect (rather than
+      --  the aspect being specified on a partial view of the type). Similarly,
+      --  exclude functions declared in a package body, unless the type is
+      --  also declared in that body. (This exclusion is only relevant for
+      --  checking eligibility on actual calls to indexing functions, since
+      --  checking eligibility on resolution of indexing aspects necessarily
+      --  occurs before the declaration of any additional functions that
+      --  would be excluded by this test.)
+
+      elsif
+        --  If function is declared immediately in the private part, the type
+        --  has a partial view, and the aspect is given on the partial view,
+        --  then the function is not eligible for indexing.
+
+        (Declared_In_Private_Part (Subp)
+          and then (not Declared_In_Private_Part (Typ)
+                     or else (Has_Private_Declaration (Typ)
+                               and then Aspect_On_Partial_View (ASN))))
+
+        --  If function is declared immediately within a package body and
+        --  the type is declared within the package spec, then the function
+        --  is not eligible for indexing.
+
+        or else
+          (Declared_In_Package_Body (Subp)
+            and then not Declared_In_Package_Body (Typ))
+      then
          return;
 
       --  Only flag an entity that is not a function when errors are
