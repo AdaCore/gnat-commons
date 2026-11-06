@@ -771,6 +771,8 @@ package body System.Traceback.Symbolic is
       "__gl_exception_tracebacks_symbolic");
    --  Boolean indicating whether symbolic tracebacks should be generated.
 
+   package body Oslibs is separate;
+
    use Standard_Library;
 begin
    --  If this version of this package is available, and the binder switch -Es

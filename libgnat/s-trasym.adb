@@ -127,4 +127,7 @@ package body System.Traceback.Symbolic is
    begin
       return "???";
    end Calling_Entity;
+
+   package body Oslibs is separate;
+
 end System.Traceback.Symbolic;

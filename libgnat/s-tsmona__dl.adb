@@ -29,17 +29,14 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
---  This is the GNU/Linux specific version of this package
+--  This version of the Module_Name package resorts to dl_iterate_phrd and
+--  dladdr.
 
 with Interfaces.C; use Interfaces.C;
 
 separate (System.Traceback.Symbolic)
 
 package body Module_Name is
-
-   pragma Linker_Options ("-ldl");
-   --  Needed for dladdr on old distros (RH8 or older). Usually provided by
-   --  libc otherwise.
 
    function Is_Shared_Lib (Base : Address) return Boolean;
    --  Returns True if a shared library

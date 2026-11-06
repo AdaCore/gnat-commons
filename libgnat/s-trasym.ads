@@ -108,4 +108,10 @@ package System.Traceback.Symbolic is
    function Calling_Entity return String;
    --  Return the name of the caller of the current subprogram if it's
    --  available. Otherwise return "???".
+
+private
+   --  Dummy spec that will allow target specific Linker_Options
+   --  through a "separate" body.
+   package Oslibs is
+   end Oslibs;
 end System.Traceback.Symbolic;
