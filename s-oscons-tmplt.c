@@ -125,6 +125,10 @@ pragma Style_Checks ("N");
 #include <poll.h>
 #endif
 
+#if !defined(__MINGW32__)
+#include <sys/mman.h>
+#endif
+
 #include "adaint.h"
 
 #ifdef DUMMY
@@ -2147,6 +2151,44 @@ CND(WSANOTINITIALISED,  "Winsock not initialized")
 CND(WSAEDISCON,         "Disconnected")
 
 #endif /* __MINGW32__ */
+
+#if !defined (__MINGW32__) || defined (DUMMY)
+
+/*
+
+   --------------------
+   -- MMap constants --
+   --------------------
+
+*/
+
+#ifdef PROT_NONE
+CND(PROT_NONE,   "PROT_NONE")
+#endif
+#ifdef PROT_READ
+CND(PROT_READ,   "PROT_READ")
+#endif
+#ifdef PROT_WRITE
+CND(PROT_WRITE,  "PROT_WRITE")
+#endif
+#ifdef PROT_EXEC
+CND(PROT_EXEC,   "PROT_EXEC")
+#endif
+
+#ifdef MAP_NONE
+CND(MAP_NONE,    "MAP_NONE")
+#endif
+#ifdef MAP_SHARED
+CND(MAP_SHARED,  "MAP_SHARED")
+#endif
+#ifdef MAP_PRIVATE
+CND(MAP_PRIVATE, "MAP_PRIVATE")
+#endif
+#ifdef MAP_FIXED
+CND(MAP_FIXED,   "MAP_FIXED")
+#endif
+
+#endif
 
 /**
  ** End of constants definitions

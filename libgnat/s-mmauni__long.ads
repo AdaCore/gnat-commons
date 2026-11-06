@@ -32,22 +32,23 @@
 --  Declaration of off_t/mmap/munmap. This particular implementation
 --  supposes off_t is long.
 
+with System.OS_Constants;
 with System.OS_Lib;
 with Interfaces.C;
 
 package System.Mmap.Unix is
 
    type Mmap_Prot is new Interfaces.C.int;
---     PROT_NONE  : constant Mmap_Prot := 16#00#;
---     PROT_EXEC  : constant Mmap_Prot := 16#04#;
-   PROT_READ  : constant Mmap_Prot := 16#01#;
-   PROT_WRITE : constant Mmap_Prot := 16#02#;
+--     PROT_NONE  : constant Mmap_Prot := System.OS_Constants.PROT_NONE;
+--     PROT_EXEC  : constant Mmap_Prot := System.OS_Constants.PROT_EXEC;
+   PROT_READ  : constant Mmap_Prot := System.OS_Constants.PROT_READ;
+   PROT_WRITE : constant Mmap_Prot := System.OS_Constants.PROT_WRITE;
 
    type Mmap_Flags is new Interfaces.C.int;
---     MAP_NONE    : constant Mmap_Flags := 16#00#;
---     MAP_FIXED   : constant Mmap_Flags := 16#10#;
-   MAP_SHARED  : constant Mmap_Flags := 16#01#;
-   MAP_PRIVATE : constant Mmap_Flags := 16#02#;
+--     MAP_NONE    : constant Mmap_Flags := System.OS_Constants.MAP_NONE;
+--     MAP_FIXED   : constant Mmap_Flags := System.OS_Constants.MAP_FIXED;
+   MAP_SHARED  : constant Mmap_Flags := System.OS_Constants.MAP_SHARED;
+   MAP_PRIVATE : constant Mmap_Flags := System.OS_Constants.MAP_PRIVATE;
 
    type off_t is new Long_Integer;
 
