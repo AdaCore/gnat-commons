@@ -67,10 +67,9 @@ package body System.Regexp is
      (Alphabet_Size : Column_Index;
       Num_States    : State_Index) is
    record
-      Map            : Mapping;
-      Case_Sensitive : Boolean;
-      States         : Regexp_Array (1 .. Num_States, 0 .. Alphabet_Size);
-      Is_Final       : Boolean_Array (1 .. Num_States);
+      Map      : Mapping;
+      States   : Regexp_Array (1 .. Num_States, 0 .. Alphabet_Size);
+      Is_Final : Boolean_Array (1 .. Num_States);
    end record;
    --  Deterministic finite-state machine
 
@@ -1555,8 +1554,15 @@ package body System.Regexp is
          begin
             R := new Regexp_Value (Alphabet_Size => Alphabet_Size,
                                    Num_States    => Nb_State);
-            R.Map            := Map;
-            R.Case_Sensitive := Case_Sensitive;
+            R.Map := Map;
+
+            --  Fold case in the map so that matching needs no conversion
+
+            if not Case_Sensitive then
+               for C in Character loop
+                  R.Map (C) := Map (System.Case_Util.To_Lower (C));
+               end loop;
+            end if;
 
             for S in 1 .. Nb_State loop
                R.Is_Final (S) := Meta_States (S)(End_State);
@@ -1597,8 +1603,7 @@ package body System.Regexp is
                        Num_States    => 1,
                        Map           => [others => 0],
                        States        => [others => [others => 1]],
-                       Is_Final      => [others => True],
-                       Case_Sensitive => True));
+                       Is_Final      => [others => True]));
       end if;
 
       if not Case_Sensitive then
@@ -1680,20 +1685,12 @@ package body System.Regexp is
          raise Constraint_Error;
       end if;
 
-      for Char in S'Range loop
-
-         if R.R.Case_Sensitive then
-            Current_State := R.R.States (Current_State, R.R.Map (S (Char)));
-         else
-            Current_State :=
-              R.R.States (Current_State,
-                          R.R.Map (System.Case_Util.To_Lower (S (Char))));
-         end if;
+      for Char of S loop
+         Current_State := R.R.States (Current_State, R.R.Map (Char));
 
          if Current_State = 0 then
             return False;
          end if;
-
       end loop;
 
       return R.R.Is_Final (Current_State);
