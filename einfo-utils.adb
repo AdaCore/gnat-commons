@@ -635,7 +635,12 @@ package body Einfo.Utils is
       Last : constant Entity_Id := Last_Entity (Scop);
 
    begin
+      if Last = Id then
+         return;
+      end if;
+
       Set_Scope (Id, Scop);
+      Set_Next_Entity (Id, Empty);  --  Id --> Empty
       Set_Prev_Entity (Id, Empty);  --  Empty <-- Id
 
       --  The entity chain is empty
@@ -648,12 +653,6 @@ package body Einfo.Utils is
       else
          Link_Entities (Last, Id);  --  Last <-- Id, Last --> Id
       end if;
-
-      --  NOTE: The setting of the Next_Entity attribute of Id must happen
-      --  here as opposed to at the beginning of the routine because doing
-      --  so causes the binder to hang. It is not clear why ???
-
-      Set_Next_Entity (Id, Empty);  --  Id --> Empty
 
       Set_Last_Entity (Scop, Id);
    end Append_Entity;
