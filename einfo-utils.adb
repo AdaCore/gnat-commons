@@ -641,12 +641,12 @@ package body Einfo.Utils is
 
       Set_Scope (Id, Scop);
       Set_Next_Entity (Id, Empty);  --  Id --> Empty
-      Set_Prev_Entity (Id, Empty);  --  Empty <-- Id
 
       --  The entity chain is empty
 
       if No (Last) then
          Set_First_Entity (Scop, Id);
+         Set_Prev_Entity (Id, Empty);  --  Empty <-- Id
 
       --  Otherwise the entity chain has at least one element
 
