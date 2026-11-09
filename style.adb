@@ -35,6 +35,7 @@ with Nlists;         use Nlists;
 with Opt;            use Opt;
 with Sinfo.Nodes;    use Sinfo.Nodes;
 with Sinput;         use Sinput;
+with Sloc_Utils;     use Sloc_Utils;
 with Snames;         use Snames;
 with Stylesw;        use Stylesw;
 

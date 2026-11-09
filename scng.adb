@@ -25,9 +25,7 @@
 
 with Atree;    use Atree;
 with Csets;    use Csets;
-with Errout;   use Errout;
 with Hostparm; use Hostparm;
-with Language_Features; use Language_Features;
 with Lib;      use Lib;
 with Namet;    use Namet;
 with Opt;      use Opt;

@@ -23,17 +23,18 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
-with Debug;   use Debug;
-with Binderr; use Binderr;
-with Opt;     use Opt;
-with Output;  use Output;
-with Osint;   use Osint;
-with Scans;   use Scans;
-with Fname;   use Fname;
+with Debug;             use Debug;
+with Binderr;           use Binderr;
+with Opt;               use Opt;
+with Output;            use Output;
+with Osint;             use Osint;
+with Scans;             use Scans;
+with Fname;             use Fname;
+with Language_Features; use Language_Features;
 with Scng;
 with Sinput.C;
 with Stringt;
-with Errid;  use Errid;
+with Errid;             use Errid;
 with Styleg;
 
 with System.OS_Lib; use System.OS_Lib;
@@ -56,6 +57,9 @@ package body ALI.Util is
    procedure Error_Msg_SP
      (Msg : String; Error_Code : Diagnostic_Id := No_Diagnostic_Id) is null;
 
+   procedure Error_Msg_Feature
+     (Feature : Feature_Id; Loc : Source_Ptr) is null;
+
    --  Instantiation of Styleg, needed to instantiate Scng
 
    package Style is new Styleg
@@ -65,7 +69,8 @@ package body ALI.Util is
    --  Get_File_Checksum).
 
    package Scanner is new Scng
-     (Post_Scan, Error_Msg, Error_Msg_S, Error_Msg_SC, Error_Msg_SP, Style);
+     (Post_Scan, Error_Msg, Error_Msg_S, Error_Msg_SC, Error_Msg_SP,
+      Error_Msg_Feature, Style);
 
    type Header_Num is range 0 .. 1_000;
 

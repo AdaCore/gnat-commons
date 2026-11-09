@@ -31,11 +31,11 @@ with Atree;          use Atree;
 with Casing;         use Casing;
 with Csets;          use Csets;
 with Err_Vars;       use Err_Vars;
-with Errout;
 with Opt;            use Opt;
 with Scans;          use Scans;
 with Sinfo.Nodes;    use Sinfo.Nodes;
 with Sinput;         use Sinput;
+with Sloc_Utils;
 with Stylesw;        use Stylesw;
 with Uintp;          use Uintp;
 
@@ -1060,7 +1060,7 @@ package body Styleg is
       then
          Error_Msg -- CODEFIX
            ("(style) redundant parentheses?x?",
-            Errout.First_Sloc (N), GNAT0157);
+            Sloc_Utils.First_Sloc (N), GNAT0157);
       end if;
    end Check_Xtra_Parens;
 

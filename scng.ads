@@ -26,11 +26,12 @@
 --  This is a generic lexical analyzer, used for scanning Ada source files, and
 --  also for preprocessor files.
 
-with Casing; use Casing;
-with Errid;  use Errid;
-with Scans;  use Scans;
+with Casing;            use Casing;
+with Errid;             use Errid;
+with Language_Features; use Language_Features;
+with Scans;             use Scans;
 with Styleg;
-with Types;  use Types;
+with Types;             use Types;
 
 generic
    with procedure Post_Scan;
@@ -58,6 +59,11 @@ generic
      (Msg        : String;
       Error_Code : Diagnostic_Id := No_Diagnostic_Id);
    --  Output a message at the start of the previous token
+
+   with procedure Error_Msg_Feature
+     (Feature : Feature_Id;
+      Loc     : Source_Ptr);
+   --  Diagnose a feature unavailable in the current language mode
 
    with package Style is new Styleg
      (Error_Msg, Error_Msg_S, Error_Msg_SC, Error_Msg_SP);

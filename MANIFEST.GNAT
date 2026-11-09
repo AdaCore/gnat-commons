@@ -481,6 +481,8 @@ sinput-l.adb
 sinput-l.ads
 sinput.adb
 sinput.ads
+sloc_utils.adb
+sloc_utils.ads
 snames.adb-tmpl
 snames.ads-tmpl
 snames.h-tmpl

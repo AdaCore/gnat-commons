@@ -52,6 +52,7 @@ with Sem_Util;       use Sem_Util;
 with Sinfo.Nodes;    use Sinfo.Nodes;
 with Sinfo.Utils;    use Sinfo.Utils;
 with Sinput;         use Sinput;
+with Sloc_Utils;     use Sloc_Utils;
 with Snames;         use Snames;
 with Stringt;        use Stringt;
 with Stand;          use Stand;

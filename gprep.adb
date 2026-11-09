@@ -23,20 +23,21 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
-with Atree;    use Atree;
+with Atree;             use Atree;
 with Csets;
 with Errutil;
-with Namet;    use Namet;
+with Language_Features; use Language_Features;
+with Namet;             use Namet;
 with Opt;
-with Osint;    use Osint;
-with Output;   use Output;
-with Prep;     use Prep;
+with Osint;             use Osint;
+with Output;            use Output;
+with Prep;              use Prep;
 with Scng;
 with Sinput.C;
 with Snames;
-with Stringt;  use Stringt;
-with Switch;   use Switch;
-with Types;    use Types;
+with Stringt;           use Stringt;
+with Switch;            use Switch;
+with Types;             use Types;
 with Uintp;
 
 with Ada.Command_Line; use Ada.Command_Line;
@@ -96,12 +97,17 @@ package body GPrep is
    procedure Post_Scan is null;
    --  Needed by instantiation of Scng below
 
+   procedure Error_Msg_Feature
+     (Feature : Feature_Id; Loc : Source_Ptr) is null;
+   --  Preprocessing does not enforce the language mode of the source
+
    package Scanner is new Scng
      (Post_Scan,
       Errutil.Error_Msg,
       Errutil.Error_Msg_S,
       Errutil.Error_Msg_SC,
       Errutil.Error_Msg_SP,
+      Error_Msg_Feature,
       Errutil.Style);
    --  The scanner for the preprocessor
 
