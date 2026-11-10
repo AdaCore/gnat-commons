@@ -8314,7 +8314,10 @@ package body Exp_Ch3 is
                      Rewrite_As_Renaming := True;
                   end if;
 
-                  Obj_Id := Make_Temporary (Loc, 'D', Expr_Q);
+                  Obj_Id :=
+                    Make_Defining_Identifier (Loc,
+                      Chars => New_External_Name (Chars (Def_Id), 'D'));
+                  Set_Related_Expression (Obj_Id, Expr_Q);
 
                   --  Replace
                   --     IW : I'Class := Expr;
@@ -8464,7 +8467,9 @@ package body Exp_Ch3 is
                     and then
                       Nkind (Prefix (Tag_Comp)) = N_Unchecked_Type_Conversion);
 
-                  Ptr_Obj_Id := Make_Temporary (Loc, 'R');
+                  Ptr_Obj_Id :=
+                    Make_Defining_Identifier (Loc,
+                      Chars => New_External_Name (Chars (Def_Id), 'R'));
 
                   Ptr_Obj_Decl :=
                     Make_Object_Declaration (Loc,
