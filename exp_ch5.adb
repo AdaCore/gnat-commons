@@ -1299,8 +1299,9 @@ package body Exp_Ch5 is
       --  Now construct the assignment statement
 
       declare
-         ExprL : constant List_Id := New_List;
-         ExprR : constant List_Id := New_List;
+         ExprL    : constant List_Id := New_List;
+         ExprR    : constant List_Id := New_List;
+         Rhs_Comp : Node_Id;
 
       begin
          for J in 1 .. Ndim loop
@@ -1308,16 +1309,28 @@ package body Exp_Ch5 is
             Append_To (ExprR, New_Occurrence_Of (Rnn (J), Loc));
          end loop;
 
+         Rhs_Comp :=
+           Make_Indexed_Component (Loc,
+             Prefix      => Duplicate_Subexpr (Rarray, Name_Req => True),
+             Expressions => ExprR);
+
+         --  Internal string conversions can have distinct character component
+         --  types. Preserve the conversion when copying individual components.
+
+         if Is_Character_Type (Component_Type (L_Type))
+           and then Base_Type (Component_Type (L_Type)) /=
+                    Base_Type (Component_Type (R_Type))
+         then
+            Rhs_Comp := Convert_To (Component_Type (L_Type), Rhs_Comp);
+         end if;
+
          Assign :=
            Make_Assignment_Statement (Loc,
              Name =>
                Make_Indexed_Component (Loc,
                  Prefix      => Duplicate_Subexpr (Larray, Name_Req => True),
                  Expressions => ExprL),
-             Expression =>
-               Make_Indexed_Component (Loc,
-                 Prefix      => Duplicate_Subexpr (Rarray, Name_Req => True),
-                 Expressions => ExprR));
+             Expression => Rhs_Comp);
 
          --  We set assignment OK, since there are some cases, e.g. in object
          --  declarations, where we are actually assigning into a constant.
