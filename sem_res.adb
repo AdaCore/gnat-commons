@@ -3656,6 +3656,10 @@ package body Sem_Res is
       --  Report a Default_Value mismatch in an out view conversion. In an
       --  instance body this is a warning about a failing runtime check.
 
+      procedure Explain_Non_Dispatching_Call (Typ : Entity_Id);
+      --  Report that Nam is not a dispatching operation of Typ. When its
+      --  declaration is misplaced, explain where its specification belongs.
+
       procedure Insert_Default;
       --  If the actual is missing in a call, insert in the actuals list
       --  an instance of the default expression. The insertion is always
@@ -3960,6 +3964,124 @@ package body Sem_Res is
             Error_Msg_N (Msg, A);
          end if;
       end Default_Value_Error;
+
+      ----------------------------------
+      -- Explain_Non_Dispatching_Call --
+      ----------------------------------
+
+      procedure Explain_Non_Dispatching_Call (Typ : Entity_Id) is
+         Decl        : Node_Id;
+         Decl_Region : Node_Id;
+         Typ_Decl    : Entity_Id := Base_Type (Typ);
+         Typ_Region  : Node_Id;
+         View        : Entity_Id;
+
+      begin
+         if not Is_Subprogram (Nam) or else not Comes_From_Source (Nam) then
+            return;
+         end if;
+
+         Error_Msg_Node_2 := Typ;
+         Error_Msg_NE ("\& is not a dispatching operation of &", A, Nam);
+
+         if In_Instance then
+            return;
+         end if;
+
+         --  A named access formal cannot control dispatching, even when the
+         --  operation is declared in the same specification as the type.
+
+         if Is_Access_Type (F_Typ)
+           and then Ekind (F_Typ) /= E_Anonymous_Access_Type
+         then
+            Error_Msg_Node_2 := F_Typ;
+            Error_Msg_NE
+              ("\parameter & has named access type &", A, F);
+            Error_Msg_Node_2 := Typ;
+            Error_Msg_NE
+              ("\to make it controlling, use an anonymous access parameter "
+               & "`& : access "
+               & (if Is_Access_Constant (F_Typ) then "constant " else "")
+               & "&`", A, F);
+            return;
+
+         --  Moving the declaration does not fix an existing dispatching
+         --  operation whose actual is associated with a noncontrolling formal.
+
+         elsif Is_Dispatching_Operation (Nam) then
+            return;
+         end if;
+
+         Decl := Unit_Declaration_Node (Nam);
+         Decl_Region := Parent (Decl);
+
+         if Nkind (Decl) not in N_Subprogram_Declaration | N_Subprogram_Body
+           or else (Nkind (Decl) = N_Subprogram_Body
+                     and then not Acts_As_Spec (Decl))
+         then
+            return;
+         end if;
+
+         View := Incomplete_Or_Partial_View (Typ_Decl);
+         if Present (View) then
+            Typ_Decl := View;
+         end if;
+
+         Typ_Region := Parent (Declaration_Node (Typ_Decl));
+
+         --  When the type is also declared in a package body, both the type
+         --  and the operation specification need a package specification.
+
+         if Nkind (Typ_Region) = N_Package_Body then
+            if Decl_Region = Typ_Region then
+               Error_Msg_NE
+                 ("\& is declared in the package body", A, Typ_Decl);
+               Error_Msg_Node_2 := Typ_Decl;
+               Error_Msg_Sloc := Sloc (Typ_Decl);
+               Error_Msg_NE
+                 ("\to make & dispatching, declare its specification in a "
+                  & "package specification together with & declared#", A, Nam);
+            end if;
+
+            return;
+
+         elsif Nkind (Typ_Region) /= N_Package_Specification then
+            return;
+         end if;
+
+         --  The type is declared in a package specification. Identify why
+         --  the operation is not declared immediately within that spec.
+
+         if Nkind (Decl_Region) = N_Package_Body
+           and then Corresponding_Spec (Decl_Region) = Scope (Typ_Decl)
+         then
+            if Nkind (Decl) = N_Subprogram_Body then
+               Error_Msg_NE
+                 ("\& is declared only in the package body", A, Nam);
+            else
+               Error_Msg_NE
+                 ("\& is declared in the package body", A, Nam);
+            end if;
+
+         elsif Is_Subprogram (Scope (Nam)) then
+            Error_Msg_Node_2 := Scope (Nam);
+            Error_Msg_NE
+              ("\& is declared inside subprogram &", A, Nam);
+
+         elsif Scope (Nam) /= Scope (Typ_Decl) then
+            Error_Msg_Node_2 := Scope (Typ_Decl);
+            Error_Msg_NE
+              ("\& is declared outside package &", A, Nam);
+
+         else
+            return;
+         end if;
+
+         Error_Msg_Sloc := Sloc (Typ_Decl);
+         Error_Msg_NE
+           ("\to make it dispatching, declare its specification in the "
+            & "same package specification as & declared#", A, Typ_Decl);
+      end Explain_Non_Dispatching_Call;
 
       --------------------
       -- Insert_Default --
@@ -5152,11 +5274,7 @@ package body Sem_Res is
             then
                Error_Msg_N ("class-wide argument not allowed here!", A);
 
-               if Is_Subprogram (Nam) and then Comes_From_Source (Nam) then
-                  Error_Msg_Node_2 := F_Typ;
-                  Error_Msg_NE
-                    ("& is not a dispatching operation of &!", A, Nam);
-               end if;
+               Explain_Non_Dispatching_Call (F_Typ);
 
             --  Apply the checks described in 3.10.2(27): if the context is a
             --  specific access-to-object, the actual cannot be class-wide.
@@ -5182,11 +5300,7 @@ package body Sem_Res is
                Error_Msg_N
                  ("access to class-wide argument not allowed here!", A);
 
-               if Is_Subprogram (Nam) and then Comes_From_Source (Nam) then
-                  Error_Msg_Node_2 := Designated_Type (F_Typ);
-                  Error_Msg_NE
-                    ("& is not a dispatching operation of &!", A, Nam);
-               end if;
+               Explain_Non_Dispatching_Call (Designated_Type (F_Typ));
             end if;
 
             Check_Aliased_Parameter;
