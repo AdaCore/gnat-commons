@@ -435,6 +435,14 @@ package body Freeze is
 
       if Ekind (Old_S) = E_Function
         and then Is_Entity_Name (Result_Definition (Spec))
+
+         --  Guard this Etype query; it is not available when the type of
+         --  the function result is an occurrence of an itype built for an
+         --  anonymous access-to-protected-subprogram result (see Replace_
+         --  Anonymous_Access_To_Protected_Subprogram). Such a type is never
+         --  a limited view.
+
+        and then Present (Etype (Result_Definition (Spec)))
       then
          declare
             Ret_Type : constant Entity_Id := Etype (Result_Definition (Spec));
@@ -469,7 +477,7 @@ package body Freeze is
                  (Make_Explicit_Dereference (Loc, Relocate_Node (Pref)));
 
             elsif Is_Access_Type (Form_Type)
-              and then not Is_Access_Type (Pref)
+              and then not Is_Access_Type (Pref_Type)
             then
                Actuals :=
                  New_List (
