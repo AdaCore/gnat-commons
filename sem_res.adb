@@ -3657,8 +3657,8 @@ package body Sem_Res is
       --  instance body this is a warning about a failing runtime check.
 
       procedure Explain_Non_Dispatching_Call (Typ : Entity_Id);
-      --  Report that Nam is not a dispatching operation of Typ. When its
-      --  declaration is misplaced, explain where its specification belongs.
+      --  Report an illegal class-wide actual with a diagnostic identifier
+      --  for its cause, and explain how to make the operation dispatching.
 
       procedure Insert_Default;
       --  If the actual is missing in a call, insert in the actuals list
@@ -3970,117 +3970,178 @@ package body Sem_Res is
       ----------------------------------
 
       procedure Explain_Non_Dispatching_Call (Typ : Entity_Id) is
+         Access_Call : constant Boolean := Is_Access_Type (F_Typ);
          Decl        : Node_Id;
          Decl_Region : Node_Id;
-         Typ_Decl    : Entity_Id := Base_Type (Typ);
+         Error_Code  : Diagnostic_Id;
+         Tagged_Typ  : Entity_Id := Base_Type (Typ);
          Typ_Region  : Node_Id;
          View        : Entity_Id;
 
+         function Diagnostic_For_Call return Diagnostic_Id;
+         --  Classify the cause before emitting the primary error, so that
+         --  all its continuations can use the same diagnostic identifier.
+
+         -------------------------
+         -- Diagnostic_For_Call --
+         -------------------------
+
+         function Diagnostic_For_Call return Diagnostic_Id is
+            Default_Code : constant Diagnostic_Id :=
+              (if Access_Call then GNAT0505 else GNAT0504);
+
+         begin
+            if not Is_Subprogram (Nam)
+              or else not Comes_From_Source (Nam)
+              or else In_Instance
+            then
+               return Default_Code;
+            end if;
+
+            --  A named access formal cannot control dispatching, even when
+            --  the operation is declared in the specification of the type.
+
+            if Access_Call
+              and then Ekind (F_Typ) /= E_Anonymous_Access_Type
+            then
+               return GNAT0506;
+
+            --  Moving the declaration does not fix an existing dispatching
+            --  operation with an actual for a noncontrolling formal.
+
+            elsif Is_Dispatching_Operation (Nam) then
+               return Default_Code;
+            end if;
+
+            Decl := Unit_Declaration_Node (Nam);
+            Decl_Region := Parent (Decl);
+
+            if Nkind (Decl) not in N_Subprogram_Declaration | N_Subprogram_Body
+              or else (Nkind (Decl) = N_Subprogram_Body
+                        and then not Acts_As_Spec (Decl))
+            then
+               return Default_Code;
+            end if;
+
+            View := Incomplete_Or_Partial_View (Tagged_Typ);
+            if Present (View) then
+               Tagged_Typ := View;
+            end if;
+
+            Typ_Region := Parent (Declaration_Node (Tagged_Typ));
+
+            if Nkind (Typ_Region) = N_Package_Body then
+               if Decl_Region = Typ_Region then
+                  return (if Access_Call then GNAT0512 else GNAT0507);
+               else
+                  return Default_Code;
+               end if;
+
+            elsif Nkind (Typ_Region) /= N_Package_Specification then
+               return Default_Code;
+            end if;
+
+            if Nkind (Decl_Region) = N_Package_Body
+              and then Corresponding_Spec (Decl_Region) = Scope (Tagged_Typ)
+            then
+               if Nkind (Decl) = N_Subprogram_Body then
+                  return (if Access_Call then GNAT0513 else GNAT0508);
+               else
+                  return (if Access_Call then GNAT0514 else GNAT0509);
+               end if;
+
+            elsif Is_Subprogram (Scope (Nam)) then
+               return (if Access_Call then GNAT0515 else GNAT0510);
+
+            elsif Scope (Nam) /= Scope (Tagged_Typ) then
+               return (if Access_Call then GNAT0516 else GNAT0511);
+
+            else
+               return Default_Code;
+            end if;
+         end Diagnostic_For_Call;
+
+      --  Start of processing for Explain_Non_Dispatching_Call
+
       begin
+         Error_Code := Diagnostic_For_Call;
+
+         if Access_Call then
+            Error_Msg_N
+              ("access to class-wide argument not allowed here!", A,
+               Error_Code => Error_Code);
+         else
+            Error_Msg_N
+              ("class-wide argument not allowed here!", A,
+               Error_Code => Error_Code);
+         end if;
+
          if not Is_Subprogram (Nam) or else not Comes_From_Source (Nam) then
             return;
          end if;
 
          Error_Msg_Node_2 := Typ;
-         Error_Msg_NE ("\& is not a dispatching operation of &", A, Nam);
+         Error_Msg_NE
+           ("\& is not a dispatching operation of &", A, Nam,
+            Error_Code => Error_Code);
 
-         if In_Instance then
-            return;
-         end if;
-
-         --  A named access formal cannot control dispatching, even when the
-         --  operation is declared in the same specification as the type.
-
-         if Is_Access_Type (F_Typ)
-           and then Ekind (F_Typ) /= E_Anonymous_Access_Type
-         then
-            Error_Msg_Node_2 := F_Typ;
-            Error_Msg_NE
-              ("\parameter & has named access type &", A, F);
-            Error_Msg_Node_2 := Typ;
-            Error_Msg_NE
-              ("\to make it controlling, use an anonymous access parameter "
-               & "`& : access "
-               & (if Is_Access_Constant (F_Typ) then "constant " else "")
-               & "&`", A, F);
-            return;
-
-         --  Moving the declaration does not fix an existing dispatching
-         --  operation whose actual is associated with a noncontrolling formal.
-
-         elsif Is_Dispatching_Operation (Nam) then
-            return;
-         end if;
-
-         Decl := Unit_Declaration_Node (Nam);
-         Decl_Region := Parent (Decl);
-
-         if Nkind (Decl) not in N_Subprogram_Declaration | N_Subprogram_Body
-           or else (Nkind (Decl) = N_Subprogram_Body
-                     and then not Acts_As_Spec (Decl))
-         then
-            return;
-         end if;
-
-         View := Incomplete_Or_Partial_View (Typ_Decl);
-         if Present (View) then
-            Typ_Decl := View;
-         end if;
-
-         Typ_Region := Parent (Declaration_Node (Typ_Decl));
-
-         --  When the type is also declared in a package body, both the type
-         --  and the operation specification need a package specification.
-
-         if Nkind (Typ_Region) = N_Package_Body then
-            if Decl_Region = Typ_Region then
+         case Error_Code is
+            when GNAT0506 =>
+               Error_Msg_Node_2 := F_Typ;
                Error_Msg_NE
-                 ("\& is declared in the package body", A, Typ_Decl);
-               Error_Msg_Node_2 := Typ_Decl;
-               Error_Msg_Sloc := Sloc (Typ_Decl);
+                 ("\parameter & has named access type &", A, F,
+                  Error_Code => Error_Code);
+               Error_Msg_Node_2 := Typ;
+               Error_Msg_NE
+                 ("\to make it controlling, use an anonymous access parameter "
+                  & "`& : access "
+                  & (if Is_Access_Constant (F_Typ) then "constant " else "")
+                  & "&`", A, F, Error_Code => Error_Code);
+               return;
+
+            when GNAT0507 | GNAT0512 =>
+               Error_Msg_NE
+                 ("\& is declared in the package body", A, Tagged_Typ,
+                  Error_Code => Error_Code);
+               Error_Msg_Node_2 := Tagged_Typ;
+               Error_Msg_Sloc := Sloc (Tagged_Typ);
                Error_Msg_NE
                  ("\to make & dispatching, declare its specification in a "
-                  & "package specification together with & declared#", A, Nam);
-            end if;
+                  & "package specification together with & declared#", A, Nam,
+                  Error_Code => Error_Code);
+               return;
 
-            return;
-
-         elsif Nkind (Typ_Region) /= N_Package_Specification then
-            return;
-         end if;
-
-         --  The type is declared in a package specification. Identify why
-         --  the operation is not declared immediately within that spec.
-
-         if Nkind (Decl_Region) = N_Package_Body
-           and then Corresponding_Spec (Decl_Region) = Scope (Typ_Decl)
-         then
-            if Nkind (Decl) = N_Subprogram_Body then
+            when GNAT0508 | GNAT0513 =>
                Error_Msg_NE
-                 ("\& is declared only in the package body", A, Nam);
-            else
+                 ("\& is declared only in the package body", A, Nam,
+                  Error_Code => Error_Code);
+
+            when GNAT0509 | GNAT0514 =>
                Error_Msg_NE
-                 ("\& is declared in the package body", A, Nam);
-            end if;
+                 ("\& is declared in the package body", A, Nam,
+                  Error_Code => Error_Code);
 
-         elsif Is_Subprogram (Scope (Nam)) then
-            Error_Msg_Node_2 := Scope (Nam);
-            Error_Msg_NE
-              ("\& is declared inside subprogram &", A, Nam);
+            when GNAT0510 | GNAT0515 =>
+               Error_Msg_Node_2 := Scope (Nam);
+               Error_Msg_NE
+                 ("\& is declared inside subprogram &", A, Nam,
+                  Error_Code => Error_Code);
 
-         elsif Scope (Nam) /= Scope (Typ_Decl) then
-            Error_Msg_Node_2 := Scope (Typ_Decl);
-            Error_Msg_NE
-              ("\& is declared outside package &", A, Nam);
+            when GNAT0511 | GNAT0516 =>
+               Error_Msg_Node_2 := Scope (Tagged_Typ);
+               Error_Msg_NE
+                 ("\& is declared outside package &", A, Nam,
+                  Error_Code => Error_Code);
 
-         else
-            return;
-         end if;
+            when others =>
+               return;
+         end case;
 
-         Error_Msg_Sloc := Sloc (Typ_Decl);
+         Error_Msg_Sloc := Sloc (Tagged_Typ);
          Error_Msg_NE
            ("\to make it dispatching, declare its specification in the "
-            & "same package specification as & declared#", A, Typ_Decl);
+            & "same package specification as & declared#", A, Tagged_Typ,
+            Error_Code => Error_Code);
       end Explain_Non_Dispatching_Call;
 
       --------------------
@@ -5272,8 +5333,6 @@ package body Sem_Res is
               and then not Is_Mutably_Tagged_CW_Equivalent_Type (A_Typ)
               and then not Is_Init_Proc (Nam)
             then
-               Error_Msg_N ("class-wide argument not allowed here!", A);
-
                Explain_Non_Dispatching_Call (F_Typ);
 
             --  Apply the checks described in 3.10.2(27): if the context is a
@@ -5297,9 +5356,6 @@ package body Sem_Res is
                   and then Is_Imported (Entity (Name (N)))
                   and then Convention (Entity (Name (N))) = Convention_CPP)
             then
-               Error_Msg_N
-                 ("access to class-wide argument not allowed here!", A);
-
                Explain_Non_Dispatching_Call (Designated_Type (F_Typ));
             end if;
 

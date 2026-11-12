@@ -3001,5 +3001,85 @@ package Errid.Diagnostic_Repository is
          Human_Id    =>
            new String'("No_Use_Of_Entity_Restriction_Violation"),
          Switch      => No_Switch_Id,
-         Restriction => No_Use_Of_Entity));
+         Restriction => No_Use_Of_Entity),
+      GNAT0504         =>
+        (Status      => Active,
+         Human_Id    =>
+           new String'("Class_Wide_Argument_Not_Controlling_Error"),
+         Switch      => No_Switch_Id,
+         Restriction => Not_A_Restriction_Id),
+      GNAT0505         =>
+        (Status      => Active,
+         Human_Id    =>
+           new String'("Access_Class_Wide_Argument_Not_Controlling_Error"),
+         Switch      => No_Switch_Id,
+         Restriction => Not_A_Restriction_Id),
+      GNAT0506         =>
+        (Status      => Active,
+         Human_Id    =>
+           new String'("Access_Class_Wide_Named_Access_Formal_Error"),
+         Switch      => No_Switch_Id,
+         Restriction => Not_A_Restriction_Id),
+      GNAT0507         =>
+        (Status      => Active,
+         Human_Id    =>
+           new String'("Class_Wide_Type_Declared_In_Body_Error"),
+         Switch      => No_Switch_Id,
+         Restriction => Not_A_Restriction_Id),
+      GNAT0508         =>
+        (Status      => Active,
+         Human_Id    =>
+           new String'("Class_Wide_Operation_Body_Only_Error"),
+         Switch      => No_Switch_Id,
+         Restriction => Not_A_Restriction_Id),
+      GNAT0509         =>
+        (Status      => Active,
+         Human_Id    =>
+           new String'("Class_Wide_Operation_Spec_In_Body_Error"),
+         Switch      => No_Switch_Id,
+         Restriction => Not_A_Restriction_Id),
+      GNAT0510         =>
+        (Status      => Active,
+         Human_Id    =>
+           new String'("Class_Wide_Operation_Nested_In_Subprogram_Error"),
+         Switch      => No_Switch_Id,
+         Restriction => Not_A_Restriction_Id),
+      GNAT0511         =>
+        (Status      => Active,
+         Human_Id    =>
+           new String'("Class_Wide_Operation_Outside_Type_Package_Error"),
+         Switch      => No_Switch_Id,
+         Restriction => Not_A_Restriction_Id),
+      GNAT0512         =>
+        (Status      => Active,
+         Human_Id    =>
+           new String'("Access_Class_Wide_Type_Declared_In_Body_Error"),
+         Switch      => No_Switch_Id,
+         Restriction => Not_A_Restriction_Id),
+      GNAT0513         =>
+        (Status      => Active,
+         Human_Id    =>
+           new String'("Access_Class_Wide_Operation_Body_Only_Error"),
+         Switch      => No_Switch_Id,
+         Restriction => Not_A_Restriction_Id),
+      GNAT0514         =>
+        (Status      => Active,
+         Human_Id    =>
+           new String'("Access_Class_Wide_Operation_Spec_In_Body_Error"),
+         Switch      => No_Switch_Id,
+         Restriction => Not_A_Restriction_Id),
+      GNAT0515         =>
+        (Status      => Active,
+         Human_Id    =>
+           new String'("Access_Class_Wide_Operation_" &
+                       "Nested_In_Subprogram_Error"),
+         Switch      => No_Switch_Id,
+         Restriction => Not_A_Restriction_Id),
+      GNAT0516         =>
+        (Status      => Active,
+         Human_Id    =>
+           new String'("Access_Class_Wide_Operation_" &
+                       "Outside_Type_Package_Error"),
+         Switch      => No_Switch_Id,
+         Restriction => Not_A_Restriction_Id));
 end Errid.Diagnostic_Repository;

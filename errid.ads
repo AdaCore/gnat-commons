@@ -533,7 +533,20 @@ package Errid is
       GNAT0500,
       GNAT0501,
       GNAT0502,
-      GNAT0503);
+      GNAT0503,
+      GNAT0504,
+      GNAT0505,
+      GNAT0506,
+      GNAT0507,
+      GNAT0508,
+      GNAT0509,
+      GNAT0510,
+      GNAT0511,
+      GNAT0512,
+      GNAT0513,
+      GNAT0514,
+      GNAT0515,
+      GNAT0516);
 
    type Diagnostic_Id_Array is array (Positive range <>) of Diagnostic_Id;
    type Diagnostic_Id_Array_Access is access Diagnostic_Id_Array;
