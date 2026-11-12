@@ -111,7 +111,6 @@ package body Sem_Attr is
    Attribute_83 : constant Attribute_Set :=
      (Attribute_Address                      |
       Attribute_Aft                          |
-      Attribute_Alignment                    |
       Attribute_Base                         |
       Attribute_Callable                     |
       Attribute_Constrained                  |
@@ -127,7 +126,6 @@ package body Sem_Attr is
       Attribute_Large                        |
       Attribute_Last                         |
       Attribute_Last_Bit                     |
-      Attribute_Leading_Part                 |
       Attribute_Length                       |
       Attribute_Machine_Emax                 |
       Attribute_Machine_Emin                 |
@@ -162,6 +160,8 @@ package body Sem_Attr is
       Attribute_Mod                          |
       Attribute_Priority                     |
       Attribute_Stream_Size                  |
+      Attribute_Wide_Wide_Image               |
+      Attribute_Wide_Wide_Value               |
       Attribute_Wide_Wide_Width              => True,
       others                                 => False);
 
@@ -189,7 +189,8 @@ package body Sem_Attr is
       Attribute_Index                        |
       Attribute_Object_Size                  |
       Attribute_Preelaborable_Initialization |
-      Attribute_Put_Image                    => True,
+      Attribute_Put_Image                    |
+      Attribute_Reduce                       => True,
       others                                 => False);
 
    --  The following array contains all attributes that imply a modification
