@@ -11004,8 +11004,8 @@ package body Sem_Ch13 is
          if Present (Predicate_Function (T)) then
             pragma Assert (Has_Predicates (Typ));
 
-            --  Build the call to the predicate function of T. The type may be
-            --  derived, so use an unchecked conversion for the actual.
+            --  Build the call to the predicate function of T. The conversion
+            --  also handles any necessary change of representation.
 
             declare
                Dynamic_Mem : Node_Id := Empty;
@@ -11026,7 +11026,7 @@ package body Sem_Ch13 is
                  Make_Predicate_Call
                    (Typ  => T,
                     Expr =>
-                      Unchecked_Convert_To (T,
+                      OK_Convert_To (T,
                         Make_Identifier (Loc, Object_Name)),
                     Dynamic_Mem => Dynamic_Mem);
             end;

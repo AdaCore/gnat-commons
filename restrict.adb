@@ -1089,6 +1089,56 @@ package body Restrict is
    ------------------------
 
    function Restricted_Profile return Boolean is
+      function Implied_Restriction (R : Restriction_Id) return Boolean;
+      --  Whether the RM restrictions imply an older profile restriction
+
+      -------------------------
+      -- Implied_Restriction --
+      -------------------------
+
+      function Implied_Restriction (R : Restriction_Id) return Boolean is
+      begin
+         case R is
+            when No_Terminate_Alternatives
+               | Max_Asynchronous_Select_Nesting
+               | Max_Select_Alternatives
+            =>
+               return Restriction_Active (No_Select_Statements);
+
+            when No_Asynchronous_Control | No_Task_Attributes_Package =>
+               declare
+                  Unit_Name : constant String :=
+                    (if R = No_Asynchronous_Control
+                     then "asynchronous_task_control"
+                     else "task_attributes");
+               begin
+                  for J in No_Dependences.First .. No_Dependences.Last loop
+                     declare
+                        ND : ND_Entry renames No_Dependences.Table (J);
+                        U  : constant Node_Id := ND.Unit;
+                     begin
+                        if not ND.Warn
+                          and then Nkind (U) = N_Selected_Component
+                          and then Nkind (Prefix (U)) = N_Identifier
+                          and then Chars (Prefix (U)) = Name_Ada
+                          and then Get_Name_String
+                                     (Chars (Selector_Name (U))) = Unit_Name
+                        then
+                           return True;
+                        end if;
+                     end;
+                  end loop;
+               end;
+
+               return False;
+
+            when others =>
+               return False;
+         end case;
+      end Implied_Restriction;
+
+   --  Start of processing for Restricted_Profile
+
    begin
       if Restricted_Profile_Cached then
          return Restricted_Profile_Result;
@@ -1103,6 +1153,10 @@ package body Restrict is
             V : Restriction_Values renames
                   Profile_Info (Restricted_Tasking).Value;
          begin
+            --  Accept the equivalent RM restrictions locally, without
+            --  changing the restriction flags used by other optimizations
+            --  or recorded in ALI files.
+
             for J in R'Range loop
                if R (J)
                  and then (Restrictions.Set (J) = False
@@ -1110,6 +1164,7 @@ package body Restrict is
                             or else
                               (J in All_Parameter_Restrictions
                                 and then Restrictions.Value (J) > V (J)))
+                 and then not Implied_Restriction (J)
                then
                   Restricted_Profile_Result := False;
                   exit;
@@ -1525,6 +1580,13 @@ package body Restrict is
       ND : ND_Entry;
 
    begin
+      --  A new mandatory dependence restriction can complete the restricted
+      --  profile, including when it replaces an existing warning restriction.
+
+      if not Warn and then not Restricted_Profile_Result then
+         Restricted_Profile_Cached := False;
+      end if;
+
       --  Loop to check for duplicate entry
 
       for J in No_Dependences.First .. No_Dependences.Last loop
