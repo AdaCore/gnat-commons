@@ -381,7 +381,7 @@ package body Sem_Elim is
                      then
                         goto Continue;
 
-                     --  For simple protected declarations, retrieve the source
+                     --  For single protected declarations, retrieve the source
                      --  name of the object, which appeared in the Eliminate
                      --  pragma.
 

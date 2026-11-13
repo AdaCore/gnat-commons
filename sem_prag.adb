@@ -5838,7 +5838,7 @@ package body Sem_Prag is
             Pragma_Misplaced;
 
          --  When the related context is an anonymous object created for a
-         --  simple concurrent type, the type must be a task
+         --  single concurrent type, the type must be a task
          --  (SPARK RM 6.1.4(6)).
 
          elsif Is_Single_Concurrent_Object (Spec_Id)
@@ -26865,7 +26865,7 @@ package body Sem_Prag is
 
                if Present (Entity) then
 
-                  --  A simple protected or task type is transformed into an
+                  --  A single protected or task type is transformed into an
                   --  anonymous type whose name cannot be used to issue error
                   --  messages. Recover the original entity of the type.
 
