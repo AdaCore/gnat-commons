@@ -28851,7 +28851,9 @@ package body Sem_Prag is
             Check_Arg_Is_Local_Name (Arg1);
             E_Id := Get_Pragma_Arg (Arg1);
 
-            if Etype (E_Id) = Any_Type then
+            if Etype (E_Id) = Any_Type
+              or else Rep_Item_Too_Early (Etype (E_Id), N)
+            then
                return;
             end if;
 

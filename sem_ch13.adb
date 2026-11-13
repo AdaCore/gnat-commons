@@ -4104,6 +4104,7 @@ package body Sem_Ch13 is
                       | Aspect_Effective_Reads
                       | Aspect_Effective_Writes
                       | Aspect_Preelaborable_Initialization
+                      | Aspect_Universal_Aliasing
                       | Aspect_Unsigned_Base_Range
       then
          Error_Msg_Name_1 := Nam;
@@ -4118,9 +4119,8 @@ package body Sem_Ch13 is
                Aspect);
          end if;
 
-         --  Not allowed for formal type declarations in previous
-         --  versions of the language. Allowed for them only for
-         --  shared variable control aspects.
+         --  Not allowed for formal type declarations prior to Ada 2022.
+         --  Allowed for them only for selected aspects.
 
          --  Original node is used in case expansion rewrote the node -
          --  as is the case with generic derived types.
@@ -4142,6 +4142,7 @@ package body Sem_Ch13 is
                             | Aspect_Effective_Reads
                             | Aspect_Effective_Writes
                             | Aspect_Preelaborable_Initialization
+                            | Aspect_Universal_Aliasing
             then
                Error_Msg_N
                  ("aspect % not allowed for formal type declaration",

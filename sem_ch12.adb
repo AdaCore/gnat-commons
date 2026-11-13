@@ -16426,6 +16426,16 @@ package body Sem_Ch12 is
            Class_Wide_Type (Act_T));
       end if;
 
+      --  A generic scalar type is a first subtype for which we generate
+      --  an anonymous base type. Indicate that the instance of this base
+      --  type is the base type of the actual.
+
+      if Is_Scalar_Type (A_Gen_T) then
+         Set_Instance_Of (Etype (A_Gen_T), Etype (Act_T));
+      end if;
+
+      --  If the formal is not abstract, then the actual may not be abstract
+
       if not Is_Abstract_Type (A_Gen_T)
         and then Is_Abstract_Type (Act_T)
       then
@@ -16433,12 +16443,14 @@ package body Sem_Ch12 is
            ("actual of non-abstract formal cannot be abstract", Actual);
       end if;
 
-      --  A generic scalar type is a first subtype for which we generate
-      --  an anonymous base type. Indicate that the instance of this base
-      --  is the base type of the actual.
+      --  If the formal is Universal_Aliasing, then the actual must match
 
-      if Is_Scalar_Type (A_Gen_T) then
-         Set_Instance_Of (Etype (A_Gen_T), Etype (Act_T));
+      if Universal_Aliasing (A_Gen_T)
+        and then not Universal_Aliasing (Act_T)
+      then
+         Error_Msg_NE
+           ("actual for& must have Universal_Aliasing aspect", Actual,
+            A_Gen_T);
       end if;
 
       Check_Shared_Variable_Control_Aspects;

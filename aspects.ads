@@ -697,7 +697,7 @@ package Aspects is
       Aspect_Suppress_Initialization      => False,
       Aspect_Thread_Local_Storage         => True,
       Aspect_Unchecked_Union              => True,
-      Aspect_Universal_Aliasing           => False,
+      Aspect_Universal_Aliasing           => True,
       Aspect_Unmodified                   => False,
       Aspect_Unreferenced                 => False,
       Aspect_Unreferenced_Objects         => False,
