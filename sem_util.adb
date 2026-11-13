@@ -6348,12 +6348,11 @@ package body Sem_Util is
                         else Empty);
 
                   begin
-                     --  Don't complain if the corresponding concurrent type
-                     --  doesn't come from source (i.e. a single task/protected
-                     --  object).
+                     --  For a single concurrent object, avoid referring to
+                     --  its anonymous type in the continuation message.
 
                      if Present (Conc_Typ)
-                       and then not Comes_From_Source (Conc_Typ)
+                       and then Is_Single_Concurrent_Type (Conc_Typ)
                      then
                         Error_Msg ("\Constraint_Error [<<", Eloc, N);
 
