@@ -4269,13 +4269,13 @@ package body Sem_Warn is
                Discard_Node
                  (Compile_Time_Constraint_Error
                    (N          => X,
-                    Msg        => "?w?string index should be positive",
+                    Msg        => "string index should be positive?w?",
                     Error_Code => GNAT0364));
             else
                Discard_Node
                  (Compile_Time_Constraint_Error
                    (N          => X,
-                    Msg        => "?w?index out of the allowed range",
+                    Msg        => "index out of the allowed range?w?",
                     Error_Code => GNAT0365));
             end if;
          end Warn_On_Index_Below_Lower_Bound;
