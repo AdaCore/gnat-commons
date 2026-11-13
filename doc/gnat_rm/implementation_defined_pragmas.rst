@@ -7295,6 +7295,11 @@ strict type-based aliasing optimizations and the situations in which
 they need to be suppressed, see the section on
 ``Optimization and Strict Aliasing`` in the :title:`GNAT User's Guide`.
 
+In Ada 2022 and later, ``type_LOCAL_NAME`` may also refer to a formal type
+declaration in the current generic formal part.  In this case, the effect
+is to require that the pragma (or the equivalent aspect) be also present
+in the declaration of the corresponding actual type.
+
 .. _Pragma-Unmodified:
 
 Pragma Unmodified
