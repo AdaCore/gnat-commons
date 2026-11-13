@@ -6232,26 +6232,38 @@ package body Sem_Util is
       Eloc : Source_Ptr;
 
    begin
-      --  If this is a warning, convert it into an error if we are in code
-      --  subject to SPARK_Mode being set On, unless Warn is True to force a
-      --  warning. The rationale is that a compile-time constraint error should
-      --  lead to an error instead of a warning when SPARK_Mode is On, but in
-      --  a few cases we prefer to issue a warning and generate both a suitable
-      --  run-time error in GNAT and a suitable check message in GNATprove.
-      --  Those cases are those that likely correspond to deactivated SPARK
-      --  code, so that this kind of code can be compiled and analyzed instead
-      --  of being rejected.
-
-      Error_Msg_Warn := Warn or SPARK_Mode /= On;
-
-      --  A static constraint error in an instance body is not a fatal error.
-      --  We choose to inhibit the message altogether, because there is no
-      --  obvious node (for now) on which to post it. On the other hand the
-      --  offending node must be replaced with a constraint_error in any case.
-
       --  No messages are generated if we already posted an error on this node
 
-      if not Error_Posted (N) then
+      if Error_Posted (N) then
+         null;
+
+      --  Skip diagnostics for a statically unevaluated expression, since it
+      --  will never be evaluated.
+
+      elsif Is_Statically_Unevaluated (N) then
+         null;
+
+      --  Suppress error reporting when checking that the expression of a
+      --  static expression function is a potentially static expression,
+      --  because we don't want additional errors being reported during the
+      --  preanalysis of the expression (see Analyze_Expression_Function).
+
+      elsif Checking_Potentially_Static_Expression then
+         null;
+
+      else
+         --  If this is a warning, convert it into an error if we are in code
+         --  subject to SPARK_Mode being set On, unless Warn is True to force a
+         --  warning. The rationale is that a compile-time constraint error
+         --  should lead to an error instead of a warning when SPARK_Mode is
+         --  On, but in a few cases we prefer to issue a warning and generate
+         --  both a suitable run-time error in GNAT and a suitable check
+         --  message in GNATprove. Those cases are those that likely correspond
+         --  to deactivated SPARK code, so that this kind of code can be
+         --  compiled and analyzed instead of being rejected.
+
+         Error_Msg_Warn := Warn or SPARK_Mode /= On;
+
          if Loc /= No_Location then
             Eloc := Loc;
          else
@@ -6302,71 +6314,57 @@ package body Sem_Util is
             Msgc (Msgl) := '!';
          end if;
 
-         --  One more test, skip the warning if the related expression is
-         --  statically unevaluated, since we don't want to warn about what
-         --  will happen when something is evaluated if it never will be
-         --  evaluated.
+         if Present (Ent) then
+            Error_Msg_NEL
+              (Msgc (1 .. Msgl), N, Ent, Eloc, Error_Code);
+         else
+            Error_Msg_NEL
+              (Msgc (1 .. Msgl), N, Etype (N), Eloc, Error_Code);
+         end if;
 
-         --  Suppress error reporting when checking that the expression of a
-         --  static expression function is a potentially static expression,
-         --  because we don't want additional errors being reported during the
-         --  preanalysis of the expression (see Analyze_Expression_Function).
+         --  Emit any extra message as a continuation
 
-         if not Is_Statically_Unevaluated (N)
-           and then not Checking_Potentially_Static_Expression
-         then
-            if Present (Ent) then
-               Error_Msg_NEL
-                 (Msgc (1 .. Msgl), N, Ent, Eloc, Error_Code);
-            else
-               Error_Msg_NEL
-                 (Msgc (1 .. Msgl), N, Etype (N), Eloc, Error_Code);
-            end if;
+         if Extra_Msg /= "" then
+            Error_Msg_N ('\' & Extra_Msg, N);
+         end if;
 
-            --  Emit any extra message as a continuation
+         if Wmsg then
 
-            if Extra_Msg /= "" then
-               Error_Msg_N ('\' & Extra_Msg, N);
-            end if;
+            --  Check whether the context is an Init_Proc
 
-            if Wmsg then
+            if Inside_Init_Proc then
+               declare
+                  Init_Proc_Type : constant Entity_Id :=
+                    Etype (First_Formal (Enclosing_Init_Proc));
 
-               --  Check whether the context is an Init_Proc
+                  Conc_Typ : constant Entity_Id :=
+                    (if Ekind (Init_Proc_Type) = E_Record_Type
+                     then Corresponding_Concurrent_Type (Init_Proc_Type)
+                     else Empty);
 
-               if Inside_Init_Proc then
-                  declare
-                     Init_Proc_Type : constant Entity_Id :=
-                       Etype (First_Formal (Enclosing_Init_Proc));
+               begin
+                  --  For a single concurrent object, avoid referring to
+                  --  its anonymous type in the continuation message.
 
-                     Conc_Typ : constant Entity_Id :=
-                       (if Ekind (Init_Proc_Type) = E_Record_Type
-                        then Corresponding_Concurrent_Type (Init_Proc_Type)
-                        else Empty);
+                  if Present (Conc_Typ)
+                    and then Is_Single_Concurrent_Type (Conc_Typ)
+                  then
+                     Error_Msg ("\Constraint_Error [<<", Eloc, N);
 
-                  begin
-                     --  For a single concurrent object, avoid referring to
-                     --  its anonymous type in the continuation message.
-
-                     if Present (Conc_Typ)
-                       and then Is_Single_Concurrent_Type (Conc_Typ)
-                     then
-                        Error_Msg ("\Constraint_Error [<<", Eloc, N);
-
-                     else
-                        Error_Msg
-                          ("\Constraint_Error will be raised"
-                           & " for objects of this type", Eloc, N);
-                     end if;
-                  end;
-
-               else
-                  Error_Msg ("\Constraint_Error [<<", Eloc, N);
-               end if;
+                  else
+                     Error_Msg
+                       ("\Constraint_Error will be raised"
+                        & " for objects of this type", Eloc, N);
+                  end if;
+               end;
 
             else
-               Error_Msg ("\static expression fails Constraint_Check", Eloc);
-               Set_Error_Posted (N);
+               Error_Msg ("\Constraint_Error [<<", Eloc, N);
             end if;
+
+         else
+            Error_Msg ("\static expression fails Constraint_Check", Eloc);
+            Set_Error_Posted (N);
          end if;
       end if;
 
