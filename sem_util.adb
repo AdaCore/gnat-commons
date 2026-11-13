@@ -6358,15 +6358,9 @@ package body Sem_Util is
                         Error_Msg ("\& [<<", Eloc, N);
 
                      else
-                        if GNATprove_Mode then
-                           Error_Msg
-                             ("\Constraint_Error would have been raised"
-                              & " for objects of this type", Eloc, N);
-                        else
-                           Error_Msg
-                             ("\Constraint_Error will be raised"
-                              & " for objects of this type", Eloc, N);
-                        end if;
+                        Error_Msg
+                          ("\Constraint_Error will be raised"
+                           & " for objects of this type", Eloc, N);
                      end if;
                   end;
 
