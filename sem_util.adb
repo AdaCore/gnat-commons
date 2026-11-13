@@ -6355,7 +6355,7 @@ package body Sem_Util is
                      if Present (Conc_Typ)
                        and then not Comes_From_Source (Conc_Typ)
                      then
-                        Error_Msg ("\& [<<", Eloc, N);
+                        Error_Msg ("\Constraint_Error [<<", Eloc, N);
 
                      else
                         Error_Msg
