@@ -6336,11 +6336,10 @@ package body Sem_Util is
                if Inside_Init_Proc then
                   declare
                      Init_Proc_Type : constant Entity_Id :=
-                       Etype (First_Formal (Current_Scope_No_Loops));
+                       Etype (First_Formal (Enclosing_Init_Proc));
 
                      Conc_Typ : constant Entity_Id :=
-                       (if Present (Init_Proc_Type)
-                          and then Ekind (Init_Proc_Type) = E_Record_Type
+                       (if Ekind (Init_Proc_Type) = E_Record_Type
                         then Corresponding_Concurrent_Type (Init_Proc_Type)
                         else Empty);
 
