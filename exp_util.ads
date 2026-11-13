@@ -1404,7 +1404,8 @@ package Exp_Util is
    function Unqualified_Unconditional_Parent (N : Node_Id) return Node_Id;
    --  Return the first parent of arbitrary node N that is not a conditional
    --  expression, one of whose dependent expressions is N, and that is not
-   --  a qualified expression, whose expression is N, recursively.
+   --  a qualified expression whose expression is N or an expression with
+   --  actions whose expression is N, recursively.
 
    procedure Update_Primitives_Mapping
      (Inher_Id : Entity_Id;

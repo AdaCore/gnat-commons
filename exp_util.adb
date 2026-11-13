@@ -15404,6 +15404,9 @@ package body Exp_Util is
             when N_Qualified_Expression =>
                null;
 
+            when N_Expression_With_Actions =>
+               exit when Node /= Expression (Parent_Node);
+
             when others =>
                exit;
          end case;

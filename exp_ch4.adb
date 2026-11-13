@@ -5615,6 +5615,10 @@ package body Exp_Ch4 is
       --  we have problems elsewhere, which will be addressed in the future???
 
       if Is_Empty_List (Acts) then
+         if Is_Delayed_Conditional_Expression (Expression (N)) then
+            Unanalyze_Delayed_Conditional_Expression (Expression (N));
+         end if;
+
          Rewrite (N, Relocate_Node (Expression (N)));
          Analyze_And_Resolve (N, Typ);
 
@@ -5693,6 +5697,13 @@ package body Exp_Ch4 is
 
       else
          Insert_Actions (N, Acts);
+
+         --  The enclosing context is now visible to delayed conditionals.
+
+         if Is_Delayed_Conditional_Expression (Expression (N)) then
+            Unanalyze_Delayed_Conditional_Expression (Expression (N));
+         end if;
+
          Rewrite (N, Relocate_Node (Expression (N)));
          Analyze_And_Resolve (N, Typ);
 
