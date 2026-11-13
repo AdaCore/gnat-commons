@@ -6325,7 +6325,7 @@ package body Sem_Util is
          --  Emit any extra message as a continuation
 
          if Extra_Msg /= "" then
-            Error_Msg_N ('\' & Extra_Msg, N);
+            Error_Msg_N ('\' & Extra_Msg, N, Error_Code);
          end if;
 
          if Wmsg then
@@ -6349,21 +6349,22 @@ package body Sem_Util is
                   if Present (Conc_Typ)
                     and then Is_Single_Concurrent_Type (Conc_Typ)
                   then
-                     Error_Msg ("\Constraint_Error [<<", Eloc, N);
+                     Error_Msg ("\Constraint_Error [<<", Eloc, N, Error_Code);
 
                   else
                      Error_Msg
                        ("\Constraint_Error will be raised"
-                        & " for objects of this type", Eloc, N);
+                        & " for objects of this type", Eloc, N, Error_Code);
                   end if;
                end;
 
             else
-               Error_Msg ("\Constraint_Error [<<", Eloc, N);
+               Error_Msg ("\Constraint_Error [<<", Eloc, N, Error_Code);
             end if;
 
          else
-            Error_Msg ("\static expression fails Constraint_Check", Eloc);
+            Error_Msg
+              ("\static expression fails Constraint_Check", Eloc, Error_Code);
             Set_Error_Posted (N);
          end if;
       end if;
