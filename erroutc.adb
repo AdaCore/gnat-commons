@@ -1668,7 +1668,11 @@ package body Erroutc is
          if Instantiation (Sindex_Loc) /= No_Location
            and then not Suppress_Instance_Location
          then
-            Set_Msg_Str (", instance ");
+            if Inlined_Body (Sindex_Loc) then
+               Set_Msg_Str (", inlined ");
+            else
+               Set_Msg_Str (", instance ");
+            end if;
             Set_Msg_Insertion_Line_Number (Instantiation (Sindex_Loc), Flag);
          end if;
       end if;
