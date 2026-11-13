@@ -375,33 +375,20 @@ package body Sem_Elim is
                      Scop := Scope (Scop);
                   end loop;
 
-                  if Elmt.Entity_Scope (J) /= Chars (Scop) then
-                     if Ekind (Scop) /= E_Protected_Type
-                       or else Comes_From_Source (Scop)
-                     then
-                        goto Continue;
+                  if Elmt.Entity_Scope (J) = Chars (Scop) then
+                     null;
 
-                     --  For single protected declarations, retrieve the source
-                     --  name of the object, which appeared in the Eliminate
-                     --  pragma.
+                  --  For single protected objects, compare against the
+                  --  object's source name used by the Eliminate pragma.
 
-                     else
-                        declare
-                           Decl : constant Node_Id :=
-                             Original_Node (Parent (Scop));
-
-                        begin
-                           if Elmt.Entity_Scope (J) /=
-                             Chars (Defining_Identifier (Decl))
-                           then
-                              if J > 0 then
-                                 null;
-                              end if;
-                              goto Continue;
-                           end if;
-                        end;
-                     end if;
-
+                  elsif Ekind (Scop) = E_Protected_Type
+                    and then Is_Single_Concurrent_Type (Scop)
+                    and then Elmt.Entity_Scope (J) =
+                      Chars (Anonymous_Object (Scop))
+                  then
+                     null;
+                  else
+                     goto Continue;
                   end if;
 
                   Scop := Scope (Scop);

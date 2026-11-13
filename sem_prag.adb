@@ -7117,8 +7117,8 @@ package body Sem_Prag is
             --  For a single protected or a single task object, the error is
             --  issued on the original entity.
 
-            if Ekind (Id) in E_Task_Type | E_Protected_Type then
-               Id := Defining_Identifier (Original_Node (Parent (Id)));
+            if Is_Single_Concurrent_Type (Id) then
+               Id := Anonymous_Object (Id);
             end if;
 
             if Nkind (P) = N_Aspect_Specification
@@ -26865,14 +26865,11 @@ package body Sem_Prag is
 
                if Present (Entity) then
 
-                  --  A single protected or task type is transformed into an
-                  --  anonymous type whose name cannot be used to issue error
-                  --  messages. Recover the original entity of the type.
+                  --  For a single concurrent type, issue diagnostics using
+                  --  the corresponding object's entity.
 
-                  if Ekind (Entity) in E_Protected_Type | E_Task_Type then
-                     Err_Id :=
-                       Defining_Entity
-                         (Original_Node (Unit_Declaration_Node (Entity)));
+                  if Is_Single_Concurrent_Type (Entity) then
+                     Err_Id := Anonymous_Object (Entity);
                   else
                      Err_Id := Entity;
                   end if;

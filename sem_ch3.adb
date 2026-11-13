@@ -12594,29 +12594,11 @@ package body Sem_Ch3 is
       --  Start of processing for Post_Error
 
       begin
-         if not Comes_From_Source (E) then
-            if Ekind (E) in E_Task_Type | E_Protected_Type then
+         if Is_Single_Concurrent_Type (E) then
 
-               --  It may be an anonymous protected type created for a
-               --  single variable. Post error on variable, if present.
+            --  Post the error on the source object of the anonymous type
 
-               declare
-                  Var : Entity_Id;
-
-               begin
-                  Var := First_Entity (Current_Scope);
-                  while Present (Var) loop
-                     exit when Etype (Var) = E
-                       and then Comes_From_Source (Var);
-
-                     Next_Entity (Var);
-                  end loop;
-
-                  if Present (Var) then
-                     E := Var;
-                  end if;
-               end;
-            end if;
+            E := Anonymous_Object (E);
          end if;
 
          --  If a generated entity has no completion, then either previous

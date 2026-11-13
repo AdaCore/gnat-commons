@@ -2748,13 +2748,10 @@ package body Sem_Util is
          --  Special case: if T is the anonymous type created for a single
          --  task or protected object, use the name of the source object.
 
-         if Is_Concurrent_Type (T)
-           and then not Comes_From_Source (T)
-           and then Nkind (N) = N_Object_Declaration
-         then
+         if Is_Single_Concurrent_Type (T) then
             Error_Msg_NE
               ("type of& has incomplete component",
-               N, Defining_Identifier (N));
+               N, Anonymous_Object (T));
          else
             Error_Msg_NE
               ("premature usage of incomplete}",
