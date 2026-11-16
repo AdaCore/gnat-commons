@@ -393,6 +393,13 @@ package body Freeze is
            and then
              (Is_Controlling_Formal (First_Formal (Old_S))
                 or else Is_Class_Wide_Type (Etype (First_Formal (Old_S))))
+
+            --  If the prefix is a task or protected type, this is a regular
+            --  prefixed call rather than a prefix-notation call (that is,
+            --  Object.Operation).
+
+           and then not Is_Task_Type (Etype (Prefix (Nam)))
+           and then not Is_Protected_Type (Etype (Prefix (Nam)))
          then
 
             --  Retrieve the target object, to be added as a first actual
