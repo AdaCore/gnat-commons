@@ -2797,19 +2797,17 @@ package body Exp_Ch3 is
          end loop;
       end if;
 
-      --  If this is a call to initialize the parent component of a derived
-      --  tagged type, indicate that the tag should not be set in the parent.
-      --  This is done via the actual parameter value for the Init_Control
-      --  formal parameter, which is also used to deal with late initialization
-      --  requirements.
-      --
-      --  We pass in Full_Init_Except_Tag unless the caller tells us to do
-      --  otherwise (by passing in a nonempty Init_Control_Actual parameter).
+      --  Use the requested initialization mode, if any. Calls to initialize
+      --  the parent component of a derived tagged type default to preserving
+      --  its tag. An in-place aggregate assignment can also request that the
+      --  ancestor initialization leave the existing object's tags unchanged.
 
       if Is_Tagged_Type (Full_Init_Type)
         and then not Is_CPP_Class (Full_Init_Type)
-        and then Nkind (Id_Ref) = N_Selected_Component
-        and then Chars (Selector_Name (Id_Ref)) = Name_uParent
+        and then
+          (Present (Init_Control_Actual)
+            or else (Nkind (Id_Ref) = N_Selected_Component
+                      and then Chars (Selector_Name (Id_Ref)) = Name_uParent))
       then
          Append_To (Args,
            (if Present (Init_Control_Actual)

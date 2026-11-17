@@ -135,11 +135,11 @@ package Exp_Ch3 is
    --  Constructor_Ref is a call to a constructor subprogram. It is currently
    --  used only to support C++ constructors.
    --
-   --  Init_Control_Actual is Empty except in the case where the init proc
-   --  for a tagged type calls the init proc for its parent type in order
-   --  to initialize its _Parent component. In that case, it is the
-   --  actual parameter value corresponding to the Init_Control formal
-   --  parameter to be used in the call of the parent type's init proc.
+   --  Init_Control_Actual specifies the initialization mode for a tagged
+   --  type's init proc. Use it to preserve the tag when initializing an
+   --  ancestor part of an existing object, or to propagate the mode when
+   --  a tagged init proc calls its parent's init proc. Empty selects the
+   --  default mode for the call.
 
    function Build_Variant_Record_Equality
      (Typ         : Entity_Id;
@@ -216,11 +216,9 @@ package Exp_Ch3 is
    --  depending on the result returned by Has_Late_Init_Component (T1).
    --  In the latter case, the first call does not initialize any
    --  components that require late initialization and the second call
-   --  then performs that deferred initialization.
-
-   --  T2's init proc can also call T1's init proc with the special value
-   --  Discriminant_Init_Only so that only discriminants are initialized.
-
+   --  then performs that deferred initialization. Full_Init_Except_Tag is
+   --  also used for ancestor initialization in an in-place aggregate
+   --  assignment, where the existing object's tags must be preserved.
    --  Strictly speaking, the formal parameter subtype is actually Natural
    --  but calls will only pass in values corresponding to literals of this
    --  enumeration type.
