@@ -168,7 +168,11 @@ package body System.Tasking.Protected_Objects.Entries is
         and then Has_Interrupt_Or_Attach_Handler (Object)
         and then Init_Priority not in System.Interrupt_Priority
       then
-         --  Required by C.3.1(11)
+         --  RM C.3.1(11) requires us to raise Program_Error here. Since we
+         --  have not initialized Object's components, we set Object.Finalized
+         --  to True so Object's finalization is a no-op.
+
+         Object.Finalized := True;
 
          raise Program_Error;
       end if;

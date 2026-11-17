@@ -376,6 +376,10 @@ package body System.Interrupts is
       --           system handler)
 
    begin
+      if Object.Finalized then
+         return;
+      end if;
+
       --  ??? loop to be executed only when we're not doing library level
       --  finalization, since in this case all interrupt tasks are gone.
 

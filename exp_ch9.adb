@@ -13691,10 +13691,10 @@ package body Exp_Ch9 is
                end if;
 
                --  Always create a locale variable to capture the priority.
-               --  The priority is also passed to Install_Restriced_Handlers.
+               --  The priority is also passed to Install_Restricted_Handlers.
                --  Note that it is really necessary to create this variable
                --  explicitly. It might be thought that removing side effects
-               --  would the appropriate approach, but that could generate
+               --  would be the appropriate approach, but that could generate
                --  declarations improperly placed in the enclosing scope.
 
                Prio_Var := Make_Temporary (Loc, 'R', Prio);

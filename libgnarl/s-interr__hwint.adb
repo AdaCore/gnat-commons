@@ -352,6 +352,10 @@ package body System.Interrupts is
 
    procedure Finalize (Object : in out Static_Interrupt_Protection) is
    begin
+      if Object.Finalized then
+         return;
+      end if;
+
       --  ??? loop to be executed only when we're not doing library level
       --  finalization, since in this case all interrupt / signal tasks are
       --  gone.
