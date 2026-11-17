@@ -153,12 +153,11 @@ package body Exp_Ch5 is
    --  Expand_Assign_Array_Bitfield_Fast as appropriate.
 
    procedure Expand_Assign_Record (N : Node_Id);
-   --  N is an assignment of an untagged record value. This routine handles
-   --  the case where the assignment must be made component by component,
-   --  either because the target is not byte aligned, or there is a change
-   --  of representation, or when we have a tagged type with a representation
-   --  clause (this last case is required because holes in the tagged type
-   --  might be filled with components from child types).
+   --  N is an assignment of a record value. Expand it component by component
+   --  if Componentwise_Assignment is set, if either operand may be a
+   --  bit-aligned component, or if the representation changes. A fully
+   --  represented tagged type also requires this expansion because a
+   --  descendant may use gaps in the record for its own components.
 
    procedure Expand_Assign_With_Target_Names (N : Node_Id);
    --  (AI12-0125): N is an assignment statement whose RHS contains occurrences
@@ -1830,12 +1829,13 @@ package body Exp_Ch5 is
       then
          null;
 
-      --  If we have a tagged type that has a complete record representation
-      --  clause, we must do we must do component-wise assignments, since child
-      --  types may have used gaps for their components, and we might be
-      --  dealing with a view conversion.
+      --  Honor an explicit component-wise assignment request. Fully repped
+      --  tagged types also need this because descendants may use gaps for
+      --  their components and the target may be a view conversion.
 
-      elsif Is_Fully_Repped_Tagged_Type (L_Typ) then
+      elsif Componentwise_Assignment (N)
+        or else Is_Fully_Repped_Tagged_Type (L_Typ)
+      then
          null;
 
       --  If neither condition met, then nothing special to do, the back end
@@ -2417,12 +2417,9 @@ package body Exp_Ch5 is
       Exp : Node_Id;
 
    begin
-      --  Special case to check right away, if the Componentwise_Assignment
-      --  flag is set, this is a reanalysis from the expansion of the primitive
-      --  assignment procedure for a tagged type, and all we need to do is to
-      --  expand to assignment of components, because otherwise, we would get
-      --  infinite recursion (since this looks like a tagged assignment which
-      --  would normally try to *call* the primitive assignment procedure).
+      --  Expand an explicit component-wise assignment request directly.
+      --  This avoids recursion when expanding a tagged assignment procedure
+      --  and preserves tags when copying an in-place aggregate's ancestor.
 
       if Componentwise_Assignment (N) then
          Expand_Assign_Record (N);
