@@ -351,10 +351,12 @@ package body Errout is
 
       E_Id := First_Error_Msg;
       while E_Id /= No_Error_Msg loop
-         E_Obj := Errors.Table (E_Id);
-         Insert_Diagnostic (E_Obj.Id);
-         Insert_Switch (E_Obj.Switch);
-         Insert_Restriction (E_Obj.Restriction);
+         if not Errors.Table (E_Id).Deleted then
+            E_Obj := Errors.Table (E_Id);
+            Insert_Diagnostic (E_Obj.Id);
+            Insert_Switch (E_Obj.Switch);
+            Insert_Restriction (E_Obj.Restriction);
+         end if;
 
          Next_Error_Msg (E_Id);
       end loop;

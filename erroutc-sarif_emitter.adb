@@ -1136,15 +1136,17 @@ package body Erroutc.SARIF_Emitter is
 
       E := First_Error_Msg;
       while E /= No_Error_Msg loop
-         if First then
-            First := False;
-         else
-            Write_Char (',');
+         if not Errors.Table (E).Deleted then
+            if First then
+               First := False;
+            else
+               Write_Char (',');
+            end if;
+
+            NL_And_Indent;
+
+            Print_Result (Errors.Table (E));
          end if;
-
-         NL_And_Indent;
-
-         Print_Result (Errors.Table (E));
 
          Next_Error_Msg (E);
       end loop;
