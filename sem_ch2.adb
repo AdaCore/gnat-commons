@@ -93,10 +93,19 @@ package body Sem_Ch2 is
       --  checking on non-overloaded expressions, as otherwise we need to
       --  wait for resolution, and the checking is done in Resolve_Entity_Name.
 
+      --  A package prefix only qualifies the selected entity, which is
+      --  checked independently. An object prefix must still be checked.
+
       if Nkind (N) in N_Expanded_Name | N_Identifier
         and then Present (Entity (N))
         and then Is_Ghost_Entity (Entity (N))
         and then not Is_Overloaded (N)
+        and then not
+          (Is_Package_Or_Generic_Package (Entity (N))
+             and then Present (Parent (N))
+             and then Nkind (Parent (N))
+                        in N_Expanded_Name | N_Selected_Component
+             and then Prefix (Parent (N)) = N)
       then
          Check_Ghost_Context (Entity (N), N);
       end if;
