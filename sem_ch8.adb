@@ -3574,17 +3574,18 @@ package body Sem_Ch8 is
 
          --  A name which has the form A.B can designate an entry of task A, a
          --  protected operation of protected object A, or finally a primitive
-         --  operation of object A. In the later case, A is an object of some
-         --  tagged type, or an access type that denotes one such. To further
-         --  distinguish these cases, note that the scope of a task entry or
-         --  protected operation is type of the prefix.
+         --  operation of object A. In the latter case, A is an object of some
+         --  tagged type, or an access type that denotes one such. Entries are
+         --  identified by their entity kind, and protected subprograms by the
+         --  scope in which they are declared.
 
          --  The prefix could be an overloaded function call that returns both
          --  kinds of operations. This overloading pathology is left to the
          --  dedicated reader ???
 
          declare
-            T : constant Entity_Id := Etype (Prefix (Nam));
+            Renamed_Op : constant Entity_Id := Entity (Selector_Name (Nam));
+            T          : constant Entity_Id := Etype (Prefix (Nam));
 
          begin
             if Present (T)
@@ -3593,7 +3594,14 @@ package body Sem_Ch8 is
                   or else
                     (Is_Access_Type (T)
                       and then Is_Tagged_Type (Designated_Type (T))))
-              and then Scope (Entity (Selector_Name (Nam))) /= T
+
+               --  Tasks and protected types implementing interface types
+               --  have attribute Is_Tagged_Type set to True. Discard renamed
+               --  entities that are entries or protected operations, which
+               --  are handled in the "else" branch.
+
+              and then not Is_Entry (Renamed_Op)
+              and then not Is_Protected_Type (Scope (Renamed_Op))
             then
                Analyze_Renamed_Primitive_Operation
                  (N, New_S, Present (Rename_Spec));
