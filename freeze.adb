@@ -520,6 +520,15 @@ package body Freeze is
 
       if Present (Formal) then
          O_Formal := First_Formal (Old_S);
+
+         --  For a primitive operation given in prefix notation form, the first
+         --  formal of the renamed entity is supplied by the prefix and has no
+         --  counterpart in the profile of the renaming.
+
+         if Present (Pref) then
+            Next_Formal (O_Formal);
+         end if;
+
          Param_Spec := First (Parameter_Specifications (Spec));
          while Present (Formal) loop
             if Is_Entry (Old_S) then
