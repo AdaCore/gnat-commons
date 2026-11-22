@@ -5620,9 +5620,10 @@ package body Sem_Attr is
 
                   --  Transform the attribute and enclosing indexed component
 
-                  Set_Expressions (N, Expressions (Context));
-                  Rewrite   (Context, N);
                   Set_Etype (Context, P_Type);
+                  Set_Expressions (N, Expressions (Context));
+                  Set_Etype (N, P_Type);
+                  Rewrite (Context, N);
 
                   Attr := Context;
                end if;
