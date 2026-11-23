@@ -1466,7 +1466,8 @@ package body Exp_Put_Image is
            Make_Procedure_Call_Statement (Loc,
              Name => New_Occurrence_Of (Libent, Loc),
              Parameter_Associations => New_List (
-               Relocate_Node (F_Arg),
+               Convert_To
+                 (Class_Wide_Type (RTE (RE_Root_Formatter_Type)), F_Arg),
                Relocate_Node (S_Arg),
                Conv,
                New_Occurrence_Of (RTE (RE_Default_Parameters), Loc)));
