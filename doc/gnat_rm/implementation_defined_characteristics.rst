@@ -244,6 +244,23 @@ Feature unimplemented.
 Feature unimplemented.
 
 *
+  "Whether a parameter is passed by copy or by reference.  See 6.2(11)."
+
+In addition to the cases specified by the language where a parameter is
+passed by reference, GNAT also passes by reference every parameter whose
+type has an ``Object_Size`` that either depends on the object or is not
+a compile-time known value. Examples of the former kind are unconstrained
+array types, and discriminated record types whose ``Object_Size`` depends
+on one or more discriminants; examples of the latter kind are constrained
+array types whose number of elements is not known at compile time, and
+record types that are derived from the aforementioned discriminated record
+types by constraining their discriminants with values that are not known
+at compile time. In the other cases not specified by the language, whether
+a parameter is passed by copy or by reference is determined by the calling
+conventions that are usually part of the Application Binary Interface of
+the target platform.
+
+*
   "The circumstances the implementation passes in the null value for a view
   conversion of an access type used as an out parameter.  See 6.4.1(19)."
 
