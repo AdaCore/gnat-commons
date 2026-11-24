@@ -593,24 +593,23 @@ that temporary will be copied onto the target.
 The Size of Discriminated Records with Default Discriminants
 ============================================================
 
-If a discriminated type ``T`` has discriminants with default values, it is
+If a discriminated type has discriminants with default values, it is
 possible to declare an object of this type without providing an explicit
 constraint:
 
 
 .. code-block:: ada
 
-  type Size is range 1..100;
+  subtype Size is Positive range 1..100;
 
   type Rec (D : Size := 15) is record
      Name : String (1..D);
-  end T;
+  end record;
 
   Word : Rec;
 
 
-Such an object is said to be *unconstrained*.
-The discriminant of the object
+Such an object is said to be *unconstrained*. The discriminant of the object
 can be modified by a full assignment to the object, as long as it preserves the
 relation between the value of the discriminant, and the value of the components
 that depend on it:
@@ -660,17 +659,13 @@ is flagged by the compiler with a warning:
 an attempt to create ``Too_Large`` will raise ``Storage_Error``,
 because the required size includes ``Positive'Last``
 bytes. As the first example indicates, the proper approach is to declare an
-index type of 'reasonable' range so that unconstrained objects are not too
+index subtype of 'reasonable' range so that unconstrained objects are not too
 large.
 
-One final wrinkle: if the object is declared to be ``aliased``, or if it is
-created in the heap by means of an allocator, then it is *not*
-unconstrained:
-it is constrained by the default values of the discriminants, and those values
-cannot be modified by full assignment. This is because in the presence of
-aliasing all views of the object (which may be manipulated by different tasks,
-say) must be consistent, so it is imperative that the object, once created,
-remain invariant.
+Note that the above discussion does not apply to an object created in the
+heap by means of an allocator: such an object is constrained by the default
+values of the discriminants, and those values cannot be modified by a full
+assignment.
 
 .. _Image_Values_For_Nonscalar_Types:
 
