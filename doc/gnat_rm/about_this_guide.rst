@@ -14,14 +14,13 @@ GNAT compiler.  It includes information on implementation dependent
 characteristics of GNAT, including all the information required by
 Annex M of the Ada language standard.
 
-GNAT implements Ada 95, Ada 2005, Ada 2012 and Ada 2022, and it may also be
-invoked in Ada 83 compatibility mode.
-By default, GNAT assumes Ada 2012,
-but you can override with a compiler switch
-to explicitly specify the language version.
-(Please refer to the *GNAT User's Guide* for details on these switches.)
-Throughout this manual, references to 'Ada' without a year suffix
-apply to all the Ada versions of the language.
+GNAT implements Ada 95, Ada 2005, Ada 2012 and Ada 2022. You may
+also invoke it in Ada 83 compatibility mode. By default, GNAT assumes
+Ada 2012, but you can use a compiler switch to explicitly specify the
+language version. (Please refer to the *GNAT User's Guide* for details
+on these switches.) Throughout this manual, references to 'Ada' without
+a year suffix apply to all versions of the Ada language starting with
+Ada 95.
 
 Ada is designed to be highly portable.
 In general, a program will have the same effect even when compiled by
@@ -115,20 +114,15 @@ This reference manual contains the following chapters:
 
 * :ref:`gnu_fdl` contains the license for this document.
 
-.. index:: Ada 95 Language Reference Manual
-
-.. index:: Ada 2005 Language Reference Manual
-
 This reference manual assumes a basic familiarity with the Ada 95 language, as
-described in the
-:title:`International Standard ANSI/ISO/IEC-8652:1995`.
-It does not require knowledge of the new features introduced by Ada 2005 or
-Ada 2012.
-All three reference manuals are included in the GNAT documentation
-package.
+described in the :title:`International Standard ANSI/ISO/IEC-8652:1995`.
+It does not require knowledge of the new features introduced by later versions
+of the language. All the reference manuals for the different versions of the
+language starting with Ada 95 are included in the GNAT documentation package.
 
 Conventions
 ===========
+
 .. index:: Conventions, typographical
 
 .. index:: Typographical conventions
@@ -177,10 +171,20 @@ See the following documents for further information on GNAT:
 * :title:`Ada 2005 Reference Manual`, the Ada 2005 programming language standard.
 
 * :title:`Ada 2005 Annotated Reference Manual`, which is an annotated version
-  of the Ada 2005 standard.  The annotations describe
-  detailed aspects of the design decision.
+  of the Ada 2005 standard.  The annotations describe detailed aspects of the
+  design decision.
 
 * :title:`Ada 2012 Reference Manual`, the Ada 2012 programming language standard.
+
+* :title:`Ada 2012 Annotated Reference Manual`, which is an annotated version
+  of the Ada 2012 standard.  The annotations describe detailed aspects of the
+  design decision.
+
+* :title:`Ada 2022 Reference Manual`, the Ada 2022 programming language standard.
+
+* :title:`Ada 2022 Annotated Reference Manual`, which is an annotated version
+  of the Ada 2022 standard.  The annotations describe detailed aspects of the
+  design decision.
 
 * :title:`DEC Ada, Technical Overview and Comparison on DIGITAL Platforms`,
   which contains specific information on compatibility between GNAT and
