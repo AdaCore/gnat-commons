@@ -95,6 +95,13 @@ function Prag (Pragma_Node : Node_Id; Semi : Source_Ptr) return Node_Id is
    --  Same as Check_Optional_Identifier, except that the name is required
    --  to be present and to match the given Id value.
 
+   function Flare_Version_Error return Boolean;
+   --  Detect spellings of the Flare activation pragmas that carry
+   --  a version, embedded in the pragma identifier, which is
+   --  either illegal or not supported (the legal spellings of the
+   --  supported versions are recognized pragmas and are not seen
+   --  here). Post an error and return True in this case.
+
    procedure Process_Restrictions_Or_Restriction_Warnings;
    --  Common processing for Restrictions and Restriction_Warnings pragmas.
    --  For the most part, restrictions need not be processed at parse time,
@@ -247,6 +254,105 @@ function Prag (Pragma_Node : Node_Id; Semi : Source_Ptr) return Node_Id is
       end if;
    end Check_Required_Identifier;
 
+   -------------------------
+   -- Flare_Version_Error --
+   -------------------------
+
+   function Flare_Version_Error return Boolean is
+      Nam : constant String := Get_Name_String (Prag_Name);
+      --  Pragma names are stored in lower case
+
+      Flare_Prefix : constant String := "flare_";
+      Ext_Prefix   : constant String := "extensions_";
+
+      Count         : Natural := 0;
+      Lead_Zero     : Boolean := False;
+      Major_Is_Zero : Boolean := False;
+      Num_First     : Positive;
+      Pos           : Positive;
+
+   begin
+      if Nam'Length <= Flare_Prefix'Length
+        or else Nam (Nam'First ..
+                     Nam'First + Flare_Prefix'Length - 1) /=
+                  Flare_Prefix
+      then
+         return False;
+      end if;
+
+      Pos := Nam'First + Flare_Prefix'Length;
+
+      --  Skip the Extensions_ part of the Flare_Extensions family
+
+      if Nam'Last - Pos + 1 > Ext_Prefix'Length
+        and then Nam (Pos .. Pos + Ext_Prefix'Length - 1) =
+                   Ext_Prefix
+      then
+         Pos := Pos + Ext_Prefix'Length;
+      end if;
+
+      --  What remains must be one or two underscore separated
+      --  numerals, otherwise this is not a Flare version pragma
+      --  and the generic processing applies.
+
+      loop
+         Num_First := Pos;
+         while Pos <= Nam'Last
+           and then Nam (Pos) in '0' .. '9'
+         loop
+            Pos := Pos + 1;
+         end loop;
+
+         if Pos = Num_First then
+            return False;
+         end if;
+
+         Count := Count + 1;
+
+         if Count > 2 then
+            return False;
+         end if;
+
+         if Nam (Num_First) = '0' and then Pos - Num_First > 1 then
+            Lead_Zero := True;
+         end if;
+
+         if Count = 1 then
+            Major_Is_Zero :=
+              Pos - Num_First = 1 and then Nam (Num_First) = '0';
+         end if;
+
+         exit when Pos > Nam'Last;
+
+         if Nam (Pos) /= '_' then
+            return False;
+         end if;
+
+         Pos := Pos + 1;
+      end loop;
+
+      --  Here the pragma is a Flare activation pragma with an
+      --  embedded version. Diagnose why it is not accepted.
+
+      if Lead_Zero then
+         Error_Msg_N
+           ("Flare version numerals must not have leading zeros",
+            Pragma_Identifier (Pragma_Node));
+
+      elsif Count = 1 and then Major_Is_Zero then
+         Error_Msg_N
+           ("a minor version is required for major version 0 "
+            & "of Flare", Pragma_Identifier (Pragma_Node));
+
+      else
+         Error_Msg_N
+           ("no supported version of Flare matches pragma",
+            Pragma_Identifier (Pragma_Node));
+      end if;
+
+      return True;
+   end Flare_Version_Error;
+
    --------------------------------------------------
    -- Process_Restrictions_Or_Restriction_Warnings --
    --------------------------------------------------
@@ -301,14 +407,6 @@ function Prag (Pragma_Node : Node_Id; Semi : Source_Ptr) return Node_Id is
 begin
    Error_Msg_Name_1 := Prag_Name;
 
-   --  Ignore unrecognized pragma. We let Sem post the warning for this, since
-   --  it is a semantic error, not a syntactic one (we have already checked
-   --  the syntax for the unrecognized pragma as required by (RM 2.8(11)).
-
-   if Prag_Id = Pragma_Unknown then
-      return Pragma_Node;
-   end if;
-
    --  Ignore pragma if Ignore_Pragma applies. Also ignore pragma
    --  Default_Scalar_Storage_Order if the -gnatI switch was given.
 
@@ -316,6 +414,14 @@ begin
      or else (Prag_Id = Pragma_Default_Scalar_Storage_Order
                and then Ignore_Rep_Clauses)
    then
+      return Pragma_Node;
+   end if;
+
+   if Prag_Id = Pragma_Unknown then
+      if Flare_Version_Error then
+         return Error;
+      end if;
+
       return Pragma_Node;
    end if;
 
