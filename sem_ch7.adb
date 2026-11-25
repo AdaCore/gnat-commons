@@ -1314,11 +1314,6 @@ package body Sem_Ch7 is
       --  primitive equality operator and, if so, make it so that it will be
       --  used as the predefined operator of the private view of the record.
 
-      procedure Inspect_Abstract_Constructors_Completion (Pkg_Id : Entity_Id);
-      --  For each abstract constructor in the visible part of package Id,
-      --  verify that a non-abstract counterpart exists in the private part
-      --  of the package, and emit an error for each that lacks one.
-
       procedure Inspect_Hidden_Private_Constructors (Pkg_Id : Entity_Id);
       --  Emit an error for each constructor declared in the private part of
       --  package Id that the public view of its type conceals. Two ways:
@@ -1445,65 +1440,6 @@ package body Sem_Ch7 is
             end if;
          end if;
       end Is_Public_Child;
-
-      ----------------------------------------------
-      -- Inspect_Abstract_Constructors_Completion --
-      ----------------------------------------------
-
-      procedure Inspect_Abstract_Constructors_Completion (Pkg_Id : Entity_Id)
-      is
-         First_Priv : constant Entity_Id := First_Private_Entity (Pkg_Id);
-         Vis_E      : Entity_Id          := First_Entity (Pkg_Id);
-
-      begin
-         --  For generic units this check was performed when their declaration
-         --  was analyzed, so there is nothing to check in an instance.
-
-         if In_Instance then
-            return;
-         end if;
-
-         while Present (Vis_E) and then Vis_E /= First_Priv loop
-            if Is_Constructor (Vis_E)
-              and then Is_Abstract_Subprogram (Vis_E)
-
-              --  A generic formal abstract constructor removes a constructor
-              --  requirement from the formal type; it is not completed in the
-              --  private part (the actual type supplies the constructors at
-              --  instantiation), so it is skipped in this completion check.
-
-              and then not Is_Formal_Subprogram (Vis_E)
-            then
-               declare
-                  Hom   : Entity_Id := Get_Name_Entity_Id (Chars (Vis_E));
-                  Found : Boolean   := False;
-
-               begin
-                  while Present (Hom)
-                    and then Scope (Hom) = Scope (Vis_E)
-                  loop
-                     if not Is_Abstract_Subprogram (Hom)
-                       and then Is_Constructor (Hom)
-                       and then Overridden_Operation (Hom) = Vis_E
-                     then
-                        Found := True;
-                        exit;
-                     end if;
-
-                     Hom := Homonym (Hom);
-                  end loop;
-
-                  if not Found then
-                     Error_Msg_N
-                       ("abstract constructor has no declaration in "
-                        & "the private part", Vis_E);
-                  end if;
-               end;
-            end if;
-
-            Next_Entity (Vis_E);
-         end loop;
-      end Inspect_Abstract_Constructors_Completion;
 
       -------------------------------------------
       -- Inspect_Hidden_Private_Constructors --
@@ -2208,7 +2144,6 @@ package body Sem_Ch7 is
       --  whole package specification has been analyzed.
 
       if Is_Enabled (Feature_Constructors) then
-         Inspect_Abstract_Constructors_Completion (Id);
          Inspect_Hidden_Private_Constructors (Id);
          Inspect_Components_Needing_Construction (Id);
       end if;

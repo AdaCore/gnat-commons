@@ -2172,10 +2172,31 @@ what an actual must provide rather than what a type has, and declaring it
 constructor. Such a formal has no completion anywhere. See Constructors and
 generics below.
 
-A concrete declaration in the private part is then required, as in :ada:`E`
-above; omitting it is rejected. The effect of the idiom is therefore to
-*hide* a constructor: the constructor is denied to a client and remains
-available to the package itself and to its private part.
+A concrete declaration in the private part, as in :ada:`E` above, is
+optional. A construct that requires this constructor, such as an object
+declaration, is legal only where the concrete declaration is available.
+Providing it therefore *hides* the constructor from clients while keeping
+it available within the package. Omitting it *removes* the constructor
+entirely.
+
+Removing every constructor is legal and is not diagnosed at the type
+declaration. An object declaration that requires a removed constructor
+is illegal, and the error is reported at that declaration:
+
+.. code-block:: ada
+
+   package F is
+      type T is tagged private;
+
+      procedure T'Constructor (Self : in out T) is abstract;
+      procedure T'Constructor (Self : in out T; From : T) is abstract;
+      --  Removed outright: no completion follows
+
+   private
+      type T is tagged null record;
+
+      Obj : T;   --  Illegal, no parameterless constructor for "T"
+   end F;
 
 Constructors and generics
 ^^^^^^^^^^^^^^^^^^^^^^^^^

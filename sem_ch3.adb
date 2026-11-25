@@ -2518,6 +2518,19 @@ package body Sem_Ch3 is
 
          Obj_Typ := Base_Type (Etype (Id));
 
+         --  Process_Full_View propagates Needs_Construction from the partial
+         --  view to the full view, but not in reverse. Therefore, if a private
+         --  type becomes a by-constructor type only through its completion,
+         --  only its full view carries the flag.
+
+         if Is_Private_Type (Obj_Typ)
+           and then Present (Full_View (Obj_Typ))
+           and then not Needs_Construction (Obj_Typ)
+           and then Needs_Construction (Base_Type (Full_View (Obj_Typ)))
+         then
+            Obj_Typ := Base_Type (Full_View (Obj_Typ));
+         end if;
+
          if not Needs_Construction (Obj_Typ) then
             return;
          end if;
