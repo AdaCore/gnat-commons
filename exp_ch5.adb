@@ -4104,15 +4104,19 @@ package body Exp_Ch5 is
       end if;
 
       --  Check for the situation where we know at compile time which branch
-      --  will be taken.
+      --  will be taken. In CodePeer mode, only eliminate static expressions;
+      --  retain other dead alternatives for the Codepeer analyzer.
 
       --  If the value is static but its subtype is predicated and the value
       --  does not obey the predicate, the value is marked non-static, and
       --  there can be no corresponding static alternative. In that case we
       --  replace the case statement with an exception, regardless of whether
-      --  assertions are enabled or not, unless predicates are ignored.
+      --  assertions are enabled or not, unless predicates are ignored. In
+      --  CodePeer mode, retain nonstatic selectors and their alternatives
+      --  for the Codepeer analyzer.
 
       if Compile_Time_Known_Value (Expr)
+        and then (not CodePeer_Mode or else Is_Static_Expression (Expr))
         and then Has_Predicates (Etype (Expr))
         and then not Predicates_Ignored_In_Codegen (Etype (Expr))
         and then not Is_OK_Static_Expression (Expr)
@@ -4123,6 +4127,7 @@ package body Exp_Ch5 is
          return;
 
       elsif Compile_Time_Known_Value (Expr)
+        and then (not CodePeer_Mode or else Is_Static_Expression (Expr))
         and then (not Has_Predicates (Etype (Expr))
                    or else Is_Static_Expression (Expr))
       then
@@ -4822,9 +4827,14 @@ package body Exp_Ch5 is
 
       --  The following loop deals with constant conditions for the IF. We
       --  need a loop because as we eliminate False conditions, we grab the
-      --  first elsif condition and use it as the primary condition.
+      --  first elsif condition and use it as the primary condition. In
+      --  CodePeer mode, only eliminate static conditions; retain other
+      --  conditions and dead branches for the Codepeer analyzer.
 
-      while Compile_Time_Known_Value (Condition (N)) loop
+      while Compile_Time_Known_Value (Condition (N))
+        and then (not CodePeer_Mode
+                   or else Is_Static_Expression (Condition (N)))
+      loop
 
          --  If condition is True, we can simply rewrite the if statement now
          --  by replacing it by the series of then statements.
@@ -4918,7 +4928,9 @@ package body Exp_Ch5 is
          --  statement
 
          if Present (Condition_Actions (E))
-           or else Compile_Time_Known_Value (Condition (E))
+           or else (Compile_Time_Known_Value (Condition (E))
+                     and then (not CodePeer_Mode
+                                or else Is_Static_Expression (Condition (E))))
          then
             New_If :=
               Make_If_Statement (Sloc (E),
