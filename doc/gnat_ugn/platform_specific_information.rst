@@ -174,6 +174,51 @@ by using the :switch:`--RTS` switch, e.g., :switch:`--RTS=sjlj`
 .. index:: Linux
 .. index:: GNU/Linux
 
+.. _Deploying_applications_with_runtimes:
+
+Deploying Applications together with the Ada Run-Time Libraries
+================================================================
+
+This section describes specifically the deployment of the Ada runtime libraries.
+Optionally, an application may also have other dependencies, such as the C
+library, the math library, some GCC support libraries, or application-specific
+libraries. Distributing those other dependencies follows the same principles,
+but there may be platform- or application-specific considerations which are
+outside of the scope of this manual.
+
+If an application is built with static linking, then the Ada runtime libraries
+are already included in the executable. Deploying it only requires copying the
+linked binary file to the target computer. However, static linking of the
+runtime doesn't guarantee there are no other dependencies that still use
+dynamic linking. When in doubt, use one of the methods below to check.
+
+The instructions below describe the methods for checking dynamic linking
+depending on the host platform. It is important to remember that this is
+the most straightforward method, which only checks the executable's direct
+dependencies. To get full closure, you either have to repeat the procedure for
+each listed dependency or find a tool that automates it. When deciding on
+applicable files you should distinguish the application-specific libraries
+from the system libraries. Anything coming from the GNAT installation tree,
+especially the files from ``adalib`` are eligible. For anything else, you'll
+have to check the documentation of referenced libraries.
+
+When dynamic linking is used on Linux, run ``ldd`` on the executable to list its
+shared library dependencies. Copy the applicable files to the target computer.
+Place them either next to the executable, with the dynamic loader configured to
+search that directory, or in a directory referenced by the
+``LD_LIBRARY_PATH`` environment variable.
+
+On Windows, use a dependency inspection tool such as ``dumpbin /DEPENDENTS`` to
+list the required DLLs. Copy the applicable DLLs to the target computer, either
+next to the executable or to a directory in DLL search path. See Microsoft's
+documentation for details of the DLL search order and related security considerations.
+
+On macOS, use ``otool -L`` to list shared library dependencies. Copy the
+applicable libraries to the target computer and ensure that their install names
+and the executable's run paths allow ``dyld`` to locate them. For relocatable
+deployments, see Apple's documentation on using ``@rpath`` and on run paths
+relative to the executable or library.
+
 .. _GNU_Linux_Topics:
 
 GNU/Linux Topics
