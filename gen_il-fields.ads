@@ -564,7 +564,6 @@ package Gen_IL.Fields is
       Freeze_Node,
       From_Limited_With,
       Full_View,
-      Generic_Homonym,
       Generic_Renamings,
       Ghost_Assertion_Level,
       Has_Activation_Chain_Entity,

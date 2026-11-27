@@ -4952,10 +4952,6 @@ package body Sem_Ch12 is
       Set_Categorization_From_Pragmas (N);
       Set_Is_Pure (Id, Is_Pure (Current_Scope));
 
-      --  Link the declaration of the generic homonym in the generic copy to
-      --  the package it renames, so that it is always resolved properly.
-
-      Set_Generic_Homonym (Id, Defining_Unit_Name (Renaming));
       Set_Entity (Associated_Node (Name (Renaming)), Id);
 
       --  For a library unit, we have reconstructed the entity for the unit,

@@ -1510,12 +1510,6 @@ package Einfo is
 --       E3 then the full view of E1 is E2, and the full view of E2 is E3. See
 --       also Underlying_Type.
 
---    Generic_Homonym
---       Defined in generic packages. The generic homonym is the entity of
---       a renaming declaration inserted in every generic unit. It is used
---       to resolve the name of a local entity that is given by a qualified
---       name, when the generic entity itself is hidden by a local name.
-
 --    Generic_Renamings
 --       Defined in package and subprogram instances. Holds mapping that
 --       associates generic parameters with the corresponding instances, in
@@ -5927,7 +5921,6 @@ package Einfo is
 
    --  E_Package
    --  E_Generic_Package
-   --    Generic_Homonym                      (generic case only)
    --    Associated_Formal_Package
    --    Elaboration_Entity
    --    Related_Instance                     (non-generic case only)

@@ -295,7 +295,6 @@ begin -- Gen_IL.Gen.Gen_Entities
         Sm (Esize, Uint),
         Sm (RM_Size, Uint),
         Sm (Extra_Formal, Node_Id),
-        Sm (Generic_Homonym, Node_Id),
         Sm (Generic_Renamings, Elist_Id),
         Sm (Has_Static_Discriminants, Flag),
         Sm (Inner_Instances, Elist_Id),
@@ -1238,7 +1237,6 @@ begin -- Gen_IL.Gen.Gen_Entities
        (Sm (Abstract_States, Elist_Id),
         Sm (Body_Entity, Node_Id),
         Sm (First_Private_Entity, Node_Id),
-        Sm (Generic_Homonym, Node_Id),
         Sm (Package_Instantiation, Node_Id),
         Sm (SPARK_Aux_Pragma, Node_Id),
         Sm (SPARK_Aux_Pragma_Inherited, Flag)));
