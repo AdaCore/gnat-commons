@@ -960,10 +960,12 @@ package Sem_Util is
       with function Condition (E : Entity_Id) return Boolean;
    function Find_Matching_Constructor
      (Typ : Entity_Id; Allow_Removed : Boolean) return Entity_Id;
-   --  Find a constructor whose profile matches the condition specified by the
-   --  generic Condition function. If Allow_Removed is True, constructors that
-   --  have been removed by marking them abstract are considered as well in the
-   --  search.
+   --  Find a constructor declared in the scope of the base type of Typ whose
+   --  profile satisfies the generic Condition function. The search walks
+   --  entities with the constructor attribute's name, so constructors from
+   --  other scopes are ignored. If Allow_Removed is True, constructors
+   --  removed by being marked abstract are considered as well. Return Empty
+   --  if no matching constructor is found.
 
    procedure Find_Overlaid_Entity
      (N        : Node_Id;

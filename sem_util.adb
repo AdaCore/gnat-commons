@@ -9569,6 +9569,7 @@ package body Sem_Util is
       while Present (Cursor) loop
          if (if not Allow_Removed then not Is_Abstract_Subprogram (Cursor))
            and then Is_Constructor (Cursor)
+           and then Scope (Cursor) = Scope (B_Typ)
            and then Condition (Cursor)
          then
             return Cursor;
