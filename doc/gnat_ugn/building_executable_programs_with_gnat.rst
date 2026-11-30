@@ -8111,23 +8111,24 @@ safety by facilitating dissimilar redundancy through diverse code
 generation techniques, allowing for the creation of two distinct
 binaries from the same source code.
 
-Although both GNAT LLVM and the GCC-based GNAT follow most ABI rules,
-there are some cases where there you may encounter an incompatibility
-between the two compilers.  One such case for the 64-bit Intel X86 is
-a difference in parameter passing when a structure that consists of 64
-bits is passed. The native LLVM handling (and hence that of GNAT LLVM)
-and ``clang`` disagree in this case. GCC follows ``clang``. The formal
-ABI agrees with LLVM.
+GNAT LLVM is known to violate the target ABI when passing records and
+arrays by value, and when returning them. Arguments passed by
+reference are not affected. Moreover, integer arguments are not
+correctly extended to the register width, so that the unused bits may
+not have the correct value according to the ABI. Finally, variadic
+arguments may not comply with the ABI.
 
-In any case, we don't recommend you link code compiled with GNAT LLVM
-to code compiled by the GCC version of GNAT. This is a specific case
-of the general rule that you should compile all your Ada code with the
-same version of GNAT. Both ``gnatmake`` and ``gprbuild`` ensure this
-is done.
+You may run into these ABI incompatibilities if you pass records or
+arrays between C and Ada. In general, we recommend keeping the data
+passed between C and Ada as simple as practical. Note that GNAT LLVM,
+like GNAT GCC, treats ``System.Address`` and derived types as integer
+types for ABI purposes.
 
-You may, however, run into this incompatibility if you pass such a
-record between C and Ada. In general, we recommend keeping the data
-passed between C and Ada as simple as practical.
+We don't recommend you link code compiled with GNAT LLVM to code
+compiled by the GCC version of GNAT. This is a specific case of the
+general rule that you should compile all your Ada code with the same
+version of GNAT. Both ``gnatmake`` and ``gprbuild`` ensure this is
+done.
 
 GNAT LLVM currently provides limited support for debugging data. It
 provides full line number information for declarations and statements,
