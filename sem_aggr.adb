@@ -2730,9 +2730,12 @@ package body Sem_Aggr is
                      begin
                         Freeze_Before (N, E);
 
-                        if Has_Dynamic_Predicate_Aspect (E)
-                          or else Has_Ghost_Predicate_Aspect (E)
-                        then
+                        if Has_Ghost_Predicate_Aspect (E) then
+                           Error_Msg_NE
+                             ("subtype& has ghost predicate, not allowed "
+                              & "in aggregate choice", Choice, E);
+
+                        elsif Has_Dynamic_Predicate_Aspect (E) then
                            Error_Msg_NE
                              ("subtype& has non-static predicate, not allowed "
                               & "in aggregate choice", Choice, E);
@@ -2905,10 +2908,16 @@ package body Sem_Aggr is
                   elsif Nkind (Choice) = N_Subtype_Indication then
                      Resolve_Discrete_Subtype_Indication (Choice, Index_Base);
 
-                     if Has_Dynamic_Predicate_Aspect
+                     if Has_Ghost_Predicate_Aspect
                           (Entity (Subtype_Mark (Choice)))
-                       or else Has_Ghost_Predicate_Aspect
-                                 (Entity (Subtype_Mark (Choice)))
+                     then
+                        Error_Msg_NE
+                          ("subtype& has ghost predicate, not allowed "
+                           & "in aggregate choice",
+                           Choice, Entity (Subtype_Mark (Choice)));
+
+                     elsif Has_Dynamic_Predicate_Aspect
+                             (Entity (Subtype_Mark (Choice)))
                      then
                         Error_Msg_NE
                           ("subtype& has non-static predicate, "
@@ -4504,6 +4513,32 @@ package body Sem_Aggr is
 
       Deep_Choice_Seen : Boolean := False;
 
+      procedure Check_Ghost_Predicate (Choice : Node_Id);
+      --  Reject a subtype with a ghost predicate, with or without a constraint
+
+      ---------------------------
+      -- Check_Ghost_Predicate --
+      ---------------------------
+
+      procedure Check_Ghost_Predicate (Choice : Node_Id) is
+         Mark : Node_Id := Choice;
+      begin
+         if Nkind (Mark) = N_Subtype_Indication then
+            Mark := Subtype_Mark (Mark);
+         end if;
+
+         if Is_Entity_Name (Mark)
+           and then Is_Type (Entity (Mark))
+           and then Has_Ghost_Predicate_Aspect (Entity (Mark))
+         then
+            Error_Msg_NE
+              ("subtype& has ghost predicate, not allowed "
+               & "in delta aggregate choice", Choice, Entity (Mark));
+         end if;
+      end Check_Ghost_Predicate;
+
+   --  Start of processing for Resolve_Delta_Array_Aggregate
+
    begin
       Assoc := First (Deltas);
       while Present (Assoc) loop
@@ -4514,12 +4549,18 @@ package body Sem_Aggr is
                   Error_Msg_N
                     ("OTHERS not allowed in delta aggregate", Choice);
 
-               elsif Nkind (Choice) = N_Subtype_Indication then
-                  Resolve_Discrete_Subtype_Indication
-                    (Choice, Base_Type (Index_Type));
-
                else
-                  Analyze_And_Resolve (Choice, Index_Type);
+                  Analyze (Choice);
+                  Check_Ghost_Predicate (Choice);
+
+                  if not Error_Posted (Choice) then
+                     if Nkind (Choice) = N_Subtype_Indication then
+                        Resolve_Discrete_Subtype_Indication
+                          (Choice, Base_Type (Index_Type));
+                     else
+                        Resolve (Choice, Index_Type);
+                     end if;
+                  end if;
                end if;
 
                Next (Choice);
@@ -4600,6 +4641,7 @@ package body Sem_Aggr is
                   end if;
                end if;
 
+               Check_Ghost_Predicate (Choice);
                Next (Choice);
             end loop;
 

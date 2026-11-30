@@ -14917,6 +14917,10 @@ package body Sem_Ch13 is
             pragma Warnings (Off, Others_Present);
             --  Indicates others present, not used in this case
 
+            procedure Ghost_Predicate_Choice_Error
+              (Choice : Node_Id; Typ : Entity_Id);
+            --  Diagnose a choice whose subtype has a ghost predicate
+
             procedure Non_Static_Choice_Error (Choice : Node_Id);
             --  Error routine invoked by the generic instantiation below when
             --  the variant part has a non static choice.
@@ -14930,10 +14934,25 @@ package body Sem_Ch13 is
 
             package Variant_Choices_Processing is new
               Generic_Check_Choices
-                (Process_Empty_Choice      => No_OP,
-                 Process_Non_Static_Choice => Non_Static_Choice_Error,
-                 Process_Associated_Node   => Process_Declarations);
+                (Process_Empty_Choice           => No_OP,
+                 Process_Non_Static_Choice      => Non_Static_Choice_Error,
+                 Process_Ghost_Predicate_Choice =>
+                   Ghost_Predicate_Choice_Error,
+                 Process_Associated_Node        => Process_Declarations);
             use Variant_Choices_Processing;
+
+            ----------------------------------
+            -- Ghost_Predicate_Choice_Error --
+            ----------------------------------
+
+            procedure Ghost_Predicate_Choice_Error
+              (Choice : Node_Id; Typ : Entity_Id)
+            is
+            begin
+               Error_Msg_NE
+                 ("subtype& has ghost predicate, not allowed "
+                  & "as choice in variant part", Choice, Typ);
+            end Ghost_Predicate_Choice_Error;
 
             -----------------------------
             -- Non_Static_Choice_Error --

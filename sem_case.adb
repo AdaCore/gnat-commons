@@ -3700,7 +3700,10 @@ package body Sem_Case is
 
                         --  Case of predicated subtype
 
-                        if Has_Predicates (E) then
+                        if Has_Ghost_Predicate_Aspect (E) then
+                           Process_Ghost_Predicate_Choice (Choice, E);
+
+                        elsif Has_Predicates (E) then
 
                            --  Use of nonstatic predicate is an error
 
@@ -3709,7 +3712,6 @@ package body Sem_Case is
                                         and then
                                       not Has_Static_Predicate_Aspect (E))
                              or else Has_Dynamic_Predicate_Aspect (E)
-                             or else Has_Ghost_Predicate_Aspect (E)
                            then
                               Bad_Predicated_Subtype_Use
                                 ("cannot use subtype& with nonstatic "
@@ -3750,7 +3752,10 @@ package body Sem_Case is
                         begin
                            E := Entity (Subtype_Mark (Choice));
 
-                           if not Is_OK_Static_Subtype (E) then
+                           if Has_Ghost_Predicate_Aspect (E) then
+                              Process_Ghost_Predicate_Choice (Choice, E);
+
+                           elsif not Is_OK_Static_Subtype (E) then
                               Process_Non_Static_Choice (Choice);
 
                            else

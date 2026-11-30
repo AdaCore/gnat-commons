@@ -1472,6 +1472,10 @@ package body Sem_Ch5 is
       Is_General_Case_Statement : Boolean := False;
       --  Set True (later) if type of case expression is not discrete
 
+      procedure Ghost_Predicate_Choice_Error
+        (Choice : Node_Id; Typ : Entity_Id);
+      --  Diagnose a choice whose subtype has a ghost predicate
+
       procedure Non_Static_Choice_Error (Choice : Node_Id);
       --  Error routine invoked by the generic instantiation below when the
       --  case statement has a non static choice.
@@ -1488,11 +1492,25 @@ package body Sem_Ch5 is
 
       package Check_Case_Choices is new
         Generic_Check_Choices
-          (Process_Empty_Choice      => No_OP,
-           Process_Non_Static_Choice => Non_Static_Choice_Error,
-           Process_Associated_Node   => No_OP);
+          (Process_Empty_Choice           => No_OP,
+           Process_Non_Static_Choice      => Non_Static_Choice_Error,
+           Process_Ghost_Predicate_Choice => Ghost_Predicate_Choice_Error,
+           Process_Associated_Node        => No_OP);
       use Check_Case_Choices;
       --  Instantiation of the generic choice processing package
+
+      ----------------------------------
+      -- Ghost_Predicate_Choice_Error --
+      ----------------------------------
+
+      procedure Ghost_Predicate_Choice_Error
+        (Choice : Node_Id; Typ : Entity_Id)
+      is
+      begin
+         Error_Msg_NE
+           ("subtype& has ghost predicate, not allowed "
+            & "as choice in case statement", Choice, Typ);
+      end Ghost_Predicate_Choice_Error;
 
       -----------------------------
       -- Non_Static_Choice_Error --
@@ -3123,12 +3141,16 @@ package body Sem_Ch5 is
          --  if the predicate is not static, or if it is a non-static subtype
          --  of a statically predicated subtype.
 
-         if Is_Discrete_Type (T)
+         if Has_Ghost_Predicate_Aspect (T) then
+            Error_Msg_NE
+              ("subtype& has ghost predicate, not allowed in loop parameter "
+               & "specification", Discrete_Subtype_Definition (N), T);
+
+         elsif Is_Discrete_Type (T)
            and then Has_Predicates (T)
            and then (not Has_Static_Predicate (T)
                       or else not Is_Static_Subtype (T)
-                      or else Has_Dynamic_Predicate_Aspect (T)
-                      or else Has_Ghost_Predicate_Aspect (T))
+                      or else Has_Dynamic_Predicate_Aspect (T))
          then
             --  Seems a confusing message for the case of a static predicate
             --  with a non-static subtype???

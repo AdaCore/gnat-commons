@@ -117,6 +117,10 @@ package Sem_Case is
       with procedure Process_Non_Static_Choice (Choice : Node_Id);
       --  Processing to carry out for a non static Choice (gives an error msg)
 
+      with procedure Process_Ghost_Predicate_Choice
+        (Choice : Node_Id; Typ : Entity_Id);
+      --  Diagnose use of subtype Typ with a ghost predicate as Choice
+
       with procedure Process_Associated_Node (A : Node_Id);
       --  Associated with each case alternative or record variant A there is
       --  a node or list of nodes that need semantic processing. This routine
