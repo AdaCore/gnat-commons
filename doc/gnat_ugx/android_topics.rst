@@ -60,10 +60,16 @@ GDB
   allows the user to control the debugged program through a command-line
   interface.
 
-GNAT Studio
-  The IDE, which provides a graphical front-end for *gdb*.
+GNAT Studio and VS Code
+  The IDEs, which provide graphical front-ends for *gdb*.
 
-In order to debug, you need to copy *gdbserver* on target. On
+If your target device is directly connected to your development host
+over USB, then ADKA provides a debug interface that takes care of
+setting the connection up. Refer to
+:file:`share/doc/ajis/html/ADKA.html` for more details. If you are not in
+that situation, then the connection needs to be set up manually.
+
+To do so, you first need to copy *gdbserver* on target. On
 Android, a typical location for it would be :file:`/data/local`; you
 can use ADB to copy it there. Note that you need to have root
 access to be able to copy files to the target file system. So you
@@ -85,8 +91,7 @@ port 8888 as an example:
 
 You may then launch your application on target. Android provides
 several ways to install and run an APK; here is one, using ADB again,
-with the example :file:`MyAdaApplication` provided with AJIS; to build
-this example, refer to AJIS User's Guide.
+with the example :file:`MyAdaApplication` provided with AJIS.
 
 ::
 
@@ -110,7 +115,7 @@ gdbserver to it:
 
 Your application is now suspended, waiting for a debugger to attach to it.
 You can now start *gdb* with the command:
-``Debug`` => ``Initialize`` => ``<No Main Program>``.
+``Debug`` => ``Initialize`` => ``no main file``.
 Alternatively, you can run the debugger from the command line.
 
 You are now ready to connect the debugger to the GDB server:
