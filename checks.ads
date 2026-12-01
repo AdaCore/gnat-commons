@@ -216,13 +216,17 @@ package Checks is
    --  of doing operations in Long_Long_Integer or Bignum mode.
 
    procedure Apply_Constraint_Check
-     (N          : Node_Id;
-      Typ        : Entity_Id;
-      No_Sliding : Boolean := False);
+     (N              : Node_Id;
+      Typ            : Entity_Id;
+      No_Sliding     : Boolean := False;
+      No_Discr_Check : Boolean := False);
+
    --  Top-level procedure, calls all the others depending on the class of
    --  Typ. Checks that expression N satisfies the constraint of type Typ.
    --  No_Sliding is only relevant for constrained array types, if set to
    --  True, it checks that indexes are in range.
+   --  If No_Discr_Check is True, then no discriminant check are created by the
+   --  call.
 
    procedure Apply_Discriminant_Check
      (N   : Node_Id;
