@@ -2552,11 +2552,14 @@ package body Exp_Attr is
                   pragma Assert (False);
             end case;
 
-            --  Mark as not public in order to avoid possible linkname
-            --  collisions when Subp is inserted in the Declarations list
-            --  of an N_Compilation_Unit_Aux node.
+            if Nkind (Parent (Decl)) = N_Compilation_Unit_Aux then
 
-            Set_Is_Public (Subp, False);
+               --  Mark as not public in order to avoid possible linkname
+               --  collisions when Subp is inserted in the Declarations list
+               --  of an N_Compilation_Unit_Aux node.
+
+               Set_Is_Public (Subp, False);
+            end if;
 
             Pop_Scope;
          else
