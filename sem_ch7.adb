@@ -2968,10 +2968,15 @@ package body Sem_Ch7 is
    begin
       if not Has_Completion (E)
         and then Nkind (P) = N_Package_Declaration
-        and then (Has_Activation_Chain_Entity (E) or else Has_RACW (E))
+        and then (Has_Activation_Chain_Entity (E)
+                    or else Has_RACW (E)
+                    or else Present (Get_Pragma (E, Pragma_Initial_Condition)))
       then
+         --  Locate the body after the spec so that the initial condition call
+         --  does not appear to precede the body of its checking procedure.
+
          B :=
-           Make_Package_Body (Sloc (E),
+           Make_Package_Body (End_Keyword_Location (P),
              Defining_Unit_Name => Make_Defining_Identifier (Sloc (E),
                Chars => Chars (E)),
              Declarations  => New_List);
@@ -2986,7 +2991,15 @@ package body Sem_Ch7 is
             Decls := Declarations (S);
          end if;
 
-         Append (B, Decls);
+         --  An instance's implicit body belongs at the instantiation, rather
+         --  than at the end of the enclosing declarative part (RM 7.2(5)).
+
+         if Is_Generic_Instance (E) then
+            Insert_After (P, B);
+         else
+            Append (B, Decls);
+         end if;
+
          Analyze (B);
       end if;
    end May_Need_Implicit_Body;

@@ -65,10 +65,11 @@ package Sem_Ch7 is
    --  body.
 
    procedure May_Need_Implicit_Body (E : Entity_Id);
-   --  If a package declaration contains tasks or RACWs and does not require
-   --  a body, create an implicit body at the end of the current declarative
-   --  part to activate those tasks or contain the bodies for the RACW
-   --  calling stubs.
+   --  If a package declaration contains tasks or RACWs, or has an initial
+   --  condition, and does not require a body, create an implicit body at the
+   --  end of the current declarative part (at the instantiation for an
+   --  instance) to activate those tasks, contain the bodies for the RACW
+   --  calling stubs, or check the initial condition.
 
    procedure New_Private_Type (N : Node_Id; Id : Entity_Id; Def : Node_Id);
    --  Common processing for private type declarations and for formal private
