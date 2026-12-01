@@ -12202,7 +12202,16 @@ package body Exp_Ch4 is
       if Is_Access_Type (Target_Type) then
          --  Generate a null access check first for the sake of ACATS c3a0025
 
-         Apply_Constraint_Check (Operand, Target_Type);
+         --  If converting from a CW type, skip discriminant checks that
+         --  Apply_Constraint_Check tries to add: these are handled by
+         --  Resolve_Type_Conversion.
+
+         Apply_Constraint_Check
+           (N => Operand,
+            Typ => Target_Type,
+            No_Discr_Check =>
+              Is_Class_Wide_Type
+                (Designated_Type (Etype (Operand))));
 
          --  In terms of accessibility rules, an anonymous access discriminant
          --  is not considered separate from its parent object.

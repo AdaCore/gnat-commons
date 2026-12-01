@@ -1316,9 +1316,10 @@ package body Checks is
    ----------------------------
 
    procedure Apply_Constraint_Check
-     (N          : Node_Id;
-      Typ        : Entity_Id;
-      No_Sliding : Boolean := False)
+     (N              : Node_Id;
+      Typ            : Entity_Id;
+      No_Sliding     : Boolean := False;
+      No_Discr_Check : Boolean := False)
    is
       Desig_Typ : Entity_Id;
 
@@ -1364,8 +1365,9 @@ package body Checks is
         and then Has_Discriminants (Base_Type (Typ))
         and then Is_Constrained (Typ)
       then
-         Apply_Discriminant_Check (N, Typ);
-
+         if not No_Discr_Check then
+            Apply_Discriminant_Check (N, Typ);
+         end if;
       elsif Is_Access_Type (Typ) then
 
          Desig_Typ := Designated_Type (Typ);
@@ -1393,6 +1395,7 @@ package body Checks is
          elsif Has_Discriminants (Base_Type (Desig_Typ))
            and then Is_Constrained (Desig_Typ)
            and then not Is_Constr_Subt_For_U_Nominal (Desig_Typ)
+           and then not No_Discr_Check
          then
             Apply_Discriminant_Check (N, Typ);
          end if;
@@ -1584,8 +1587,7 @@ package body Checks is
 
       --  Also, if the expression is of an access type whose designated type is
       --  incomplete, then the access value must be null and we suppress the
-      --  check. We also need to suppress it for a class-wide type whose root
-      --  type has no discriminants.
+      --  check.
 
       if Known_Null (N) then
          return;
@@ -1593,10 +1595,7 @@ package body Checks is
       elsif Is_Access_Type (S_Typ) then
          S_Typ := Designated_Type (S_Typ);
 
-         if Ekind (S_Typ) = E_Incomplete_Type
-           or else (Is_Class_Wide_Type (S_Typ)
-                     and then not Has_Discriminants (Root_Type (S_Typ)))
-         then
+         if Ekind (S_Typ) = E_Incomplete_Type then
             return;
          end if;
       end if;
