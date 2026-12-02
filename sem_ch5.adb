@@ -2083,9 +2083,13 @@ package body Sem_Ch5 is
          if Del then
             Analyze_Statements (Tstm);
 
-         --  Compile time known value, not deleting yet
+         --  Compile time known value, not deleting yet. In CodePeer mode,
+         --  nonstatic conditions are retained by the expander, so their
+         --  branches must be expanded normally.
 
-         elsif Compile_Time_Known_Value (Cond) then
+         elsif Compile_Time_Known_Value (Cond)
+           and then (not CodePeer_Mode or else Is_Static_Expression (Cond))
+         then
             Save_In_Deleted_Code := In_Deleted_Code;
 
             --  If condition is True, then analyze the THEN statements and set
