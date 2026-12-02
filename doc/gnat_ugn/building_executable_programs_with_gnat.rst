@@ -1256,15 +1256,6 @@ Alphabetical List of All Switches
   This switch is only supported in the LLVM version of GNAT.
 
 
-.. index:: -fstack-size-section  (llvm)
-
-:switch:`-fstack-size-section`
-  Emits information on each function's stack usage in a new section of the
-  object file.
-
-  This switch is only supported in the LLVM version of GNAT.
-
-
 .. index:: -fgnat-encodings  (gcc)
 
 :switch:`-fgnat-encodings=[all|gdb|minimal]`
@@ -1380,6 +1371,15 @@ Alphabetical List of All Switches
   See :ref:`Stack_Overflow_Checking` for details.
 
 
+.. index:: -fstack-size-section  (llvm)
+
+:switch:`-fstack-size-section`
+  Emits information on each function's stack usage in a new section of the
+  object file.
+
+  This switch is only supported in the LLVM version of GNAT.
+
+
 .. index:: -fstack-usage  (gcc)
 
 :switch:`-fstack-usage`
@@ -1387,7 +1387,7 @@ Alphabetical List of All Switches
   per-subprogram basis. See :ref:`Static_Stack_Usage_Analysis` for details.
 
 
-.. index:: -fzero-init-padding-bits=all
+.. index:: -fzero-init-padding-bits=all  (gcc)
 
 :switch:`-fzero-init-padding-bits=all`
   Makes the compiler generate code that zeroes the padding bits potentially
