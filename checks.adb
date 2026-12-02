@@ -1426,6 +1426,9 @@ package body Checks is
       Cond      : Node_Id;
       T_Typ     : Entity_Id;
 
+      function Is_Mutable_Iterator_Element return Boolean;
+      --  Recognize assignment to a whole element through a container iterator
+
       function Denotes_Explicit_Dereference (Obj : Node_Id) return Boolean;
       --  A heap object with an indefinite subtype is constrained by its
       --  initial value, and assigning to it requires a constraint_check.
@@ -1490,9 +1493,57 @@ package body Checks is
            and then not Is_Constrained (Etype (Comp));
       end Is_Aliased_Unconstrained_Component;
 
+      function Is_Mutable_Iterator_Element return Boolean is
+         Obj : Node_Id := Original_Node (Lhs);
+         Ren : Node_Id;
+         It  : Node_Id;
+         Sc  : Node_Id;
+         T   : Entity_Id;
+      begin
+         loop
+            if not Is_Entity_Name (Obj) or else No (Entity (Obj)) then
+               return False;
+            end if;
+
+            Ren := Parent (Entity (Obj));
+            if Nkind (Ren) /= N_Object_Renaming_Declaration then
+               return False;
+            end if;
+
+            exit when not Comes_From_Source (Ren);
+            Obj := Original_Node (Name (Ren));
+         end loop;
+
+         if Nkind (Name (Ren)) /= N_Explicit_Dereference
+           or else Nkind (Original_Node (Parent (Ren))) /= N_Loop_Statement
+         then
+            return False;
+         end if;
+
+         Sc := Iteration_Scheme (Original_Node (Parent (Ren)));
+         if No (Sc) then
+            return False;
+         end if;
+
+         It := Iterator_Specification (Sc);
+         T := Designated_Type (Etype (Prefix (Name (Ren))));
+         return Present (It)
+           and then Of_Present (It)
+           and then Defining_Identifier (It) = Entity (Obj)
+           and then Has_Defaulted_Discriminants (T)
+           and then not Is_Constrained (T);
+      end Is_Mutable_Iterator_Element;
+
    --  Start of processing for Apply_Discriminant_Check
 
    begin
+      --  Preserve discriminant-changing assignments to mutable elements of
+      --  container iterators, including in-place aggregates.
+
+      if Present (Lhs) and then Is_Mutable_Iterator_Element then
+         return;
+      end if;
+
       if Do_Access then
          T_Typ := Designated_Type (Typ);
       else
