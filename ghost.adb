@@ -2719,6 +2719,48 @@ package body Ghost is
          Record_Ignored_Ghost_Node (N);
       end if;
 
+      --  An underlying full view may have been created before a private type
+      --  completion is marked as Ghost. Mark its declaration as well so that
+      --  its freezing actions remain in the same Ghost region and its code is
+      --  removed when the type is ignored.
+
+      if Mode in Name_Check | Name_Ignore
+        and then Is_Private_Type (Id)
+        and then Present (Underlying_Full_View (Id))
+      then
+         declare
+            Full_Typ : Entity_Id := Underlying_Full_View (Id);
+
+         begin
+            --  An itype has no separate declaration to mark. Its associated
+            --  declaration may be N itself, so only mark the entity.
+
+            while Is_Itype (Full_Typ) loop
+               Set_Ghost_Assertion_Level (Full_Typ, Level);
+
+               if Mode = Name_Check then
+                  Mark_And_Set_Is_Checked_Ghost_Entity (Full_Typ);
+               else
+                  Mark_And_Set_Is_Ignored_Ghost_Entity (Full_Typ);
+               end if;
+
+               --  Completing a private subtype can create another underlying
+               --  full view. Propagate the same Ghost state through the chain.
+
+               exit when
+                 not (Is_Private_Type (Full_Typ)
+                      and then Present (Underlying_Full_View (Full_Typ)));
+
+               Full_Typ := Underlying_Full_View (Full_Typ);
+            end loop;
+
+            if not Is_Itype (Full_Typ) then
+               Mark_Ghost_Declaration_Or_Body
+                 (Declaration_Node (Full_Typ), Mode, Level);
+            end if;
+         end;
+      end if;
+
       --  Mark all formal parameters when the related node denotes a subprogram
       --  or a body. The traversal is performed via the specification because
       --  the related subprogram or body may be unanalyzed.
