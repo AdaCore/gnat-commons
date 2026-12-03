@@ -1387,6 +1387,18 @@ Alphabetical List of All Switches
   per-subprogram basis. See :ref:`Static_Stack_Usage_Analysis` for details.
 
 
+.. index:: -funsafe-math-optimizations  (gcc)
+
+:switch:`-funsafe-math-optimizations`
+  Allows optimizations for floating-point arithmetics that (a) assume
+  that arguments and results are valid and (b) may violate Ada or IEEE
+  standards. This option is not turned on by any :switch:`-O` option
+  besides :switch:`-Ofast` since it can result in incorrect output for
+  programs that depend on an exact implementation of Ada or IEEE rules
+  for math functions.  It may, however, yield faster code for programs
+  that do not require the guarantees of these specifications.
+
+
 .. index:: -fzero-init-padding-bits=all  (gcc)
 
 :switch:`-fzero-init-padding-bits=all`
