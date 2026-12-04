@@ -50,7 +50,7 @@ EOF
 check_env () {
 
     # type returns 0 on success, >0 on failure
-    for cmd in make tee cat clear; do
+    for cmd in make tee cat clear realpath; do
         if ! type $cmd >/dev/null 2>&1; then
             command_not_found $cmd
         fi
