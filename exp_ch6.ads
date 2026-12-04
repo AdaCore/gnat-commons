@@ -168,7 +168,8 @@ package Exp_Ch6 is
 
    function Is_By_Reference_Return_Object (E : Entity_Id) return Boolean;
    --  Return True if E is a return object of a function whose return type is
-   --  required to be passed by reference, as defined in (RM 6.2(4-9)).
+   --  either required to be passed by reference, as defined in RM 6.2(4-9),
+   --  or forced to be passed by reference.
 
    function Is_Secondary_Stack_Return_Object (E : Entity_Id) return Boolean;
    --  Return True if E is a return object of a function whose return type is

@@ -9672,9 +9672,9 @@ package body Exp_Ch3 is
             Rewrite_As_Renaming := True;
          end;
 
-      --  If this is the return object of a function returning a by-reference
-      --  type, convert the declaration to a renaming of the dereference of an
-      --  allocator for the return stack.
+      --  If this is the return object of a function returning a type that is
+      --  passed by reference, convert again the declaration to a renaming of
+      --  the dereference of an allocator, but for the return stack.
 
       --    Result : T [:= <expression>];
 

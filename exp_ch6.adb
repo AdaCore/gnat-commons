@@ -8447,8 +8447,18 @@ package body Exp_Ch6 is
 
    function Is_By_Reference_Return_Object (E : Entity_Id) return Boolean is
    begin
-      return Is_Return_Object (E)
-        and then Is_By_Reference_Type (Etype (Return_Applies_To (Scope (E))));
+      if Is_Return_Object (E) then
+         declare
+            Typ : constant Entity_Id :=
+                    Underlying_Type (Etype (Return_Applies_To (Scope (E))));
+         begin
+            return Is_By_Reference_Type (Typ)
+              or else (Is_Record_Type (Typ)
+                        and then Record_Size_Depends_On_Discriminant (Typ));
+         end;
+      else
+         return False;
+      end if;
    end Is_By_Reference_Return_Object;
 
    --------------------------------------

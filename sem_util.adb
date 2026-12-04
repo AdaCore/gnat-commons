@@ -24757,127 +24757,10 @@ package body Sem_Util is
    function Needs_Secondary_Stack (Id : Entity_Id) return Boolean is
       pragma Assert (if Present (Id) then Ekind (Id) in E_Void | Type_Kind);
 
-      function Caller_Known_Size_Record (Typ : Entity_Id) return Boolean;
-      --  Called for untagged record and protected types. Return True if the
-      --  size of function results is known in the caller for Typ.
-
       function Large_Max_Size_Mutable (Typ : Entity_Id) return Boolean;
       --  Returns True if Typ is a nonlimited record with defaulted
       --  discriminants whose max size makes it unsuitable for allocating on
       --  the primary stack.
-
-      ------------------------------
-      -- Caller_Known_Size_Record --
-      ------------------------------
-
-      function Caller_Known_Size_Record (Typ : Entity_Id) return Boolean is
-         pragma Assert (if Present (Typ) then Typ = Underlying_Type (Typ));
-
-         function Depends_On_Discriminant (Typ : Entity_Id) return Boolean;
-         --  Called for untagged record and protected types. Return True if Typ
-         --  depends on discriminants, either directly when it is unconstrained
-         --  or indirectly when it is constrained by uplevel discriminants.
-
-         -----------------------------
-         -- Depends_On_Discriminant --
-         -----------------------------
-
-         function Depends_On_Discriminant (Typ : Entity_Id) return Boolean is
-            Cons : Elmt_Id;
-
-         begin
-            if Has_Discriminants (Typ) then
-               if not Is_Constrained (Typ) then
-                  return True;
-
-               else
-                  Cons := First_Elmt (Discriminant_Constraint (Typ));
-                  while Present (Cons) loop
-                     if Nkind (Node (Cons)) = N_Identifier
-                       and then Ekind (Entity (Node (Cons))) = E_Discriminant
-                     then
-                        return True;
-                     end if;
-
-                     Next_Elmt (Cons);
-                  end loop;
-               end if;
-            end if;
-
-            return False;
-         end Depends_On_Discriminant;
-
-      --  Start of processing for Caller_Known_Size_Record
-
-      begin
-         --  This is a protected type without Corresponding_Record_Type set,
-         --  typically because expansion is disabled. The safe thing to do is
-         --  to return True, so Needs_Secondary_Stack returns False.
-
-         if No (Typ) then
-            return True;
-         end if;
-
-         --  If either size is specified for the type, then it's known in the
-         --  caller in particular. Note that, even if the clause is confirming,
-         --  this does not change the outcome since the size was already known.
-
-         if Has_Size_Clause (First_Subtype (Typ))
-           or else Has_Object_Size_Clause (First_Subtype (Typ))
-         then
-            return True;
-         end if;
-
-         --  First see if we have a variant part and return False if it depends
-         --  on discriminants.
-
-         if Has_Variant_Part (Typ) and then Depends_On_Discriminant (Typ) then
-            return False;
-         end if;
-
-         --  Then loop over components and return False if their subtype has a
-         --  caller-unknown size, possibly recursively.
-
-         --  ??? This is overly conservative, an array could be nested inside
-         --  some other record that is constrained by nondiscriminants. That
-         --  is, the recursive calls are too conservative.
-
-         declare
-            Comp : Entity_Id;
-
-         begin
-            Comp := First_Component (Typ);
-            while Present (Comp) loop
-               declare
-                  Comp_Type : constant Entity_Id :=
-                                Underlying_Type (Etype (Comp));
-
-               begin
-                  if Is_Record_Type (Comp_Type) then
-                     if not Caller_Known_Size_Record (Comp_Type) then
-                        return False;
-                     end if;
-
-                  elsif Is_Protected_Type (Comp_Type) then
-                     if not Caller_Known_Size_Record
-                              (Corresponding_Record_Type (Comp_Type))
-                     then
-                        return False;
-                     end if;
-
-                  elsif Is_Array_Type (Comp_Type) then
-                     if Size_Depends_On_Discriminant (Comp_Type) then
-                        return False;
-                     end if;
-                  end if;
-               end;
-
-               Next_Component (Comp);
-            end loop;
-         end;
-
-         return True;
-      end Caller_Known_Size_Record;
 
       ------------------------------
       -- Large_Max_Size_Mutable --
@@ -25028,12 +24911,14 @@ package body Sem_Util is
       --  Indefinite (discriminated) record type
 
       elsif Is_Record_Type (Typ) then
-         return not Caller_Known_Size_Record (Typ);
+         return Record_Size_Depends_On_Discriminant (Typ);
 
       --  Indefinite (discriminated) protected type
 
       elsif Is_Protected_Type (Typ) then
-         return not Caller_Known_Size_Record (Corresponding_Record_Type (Typ));
+         return Present (Corresponding_Record_Type (Typ))
+           and then Record_Size_Depends_On_Discriminant
+                      (Corresponding_Record_Type (Typ));
 
       --  Unconstrained array type
 
@@ -29015,6 +28900,114 @@ package body Sem_Util is
          Append_Elmt (Ref, Refs);
       end if;
    end Record_Possible_Part_Of_Reference;
+
+   -----------------------------------------
+   -- Record_Size_Depends_On_Discriminant --
+   -----------------------------------------
+
+   function Record_Size_Depends_On_Discriminant
+     (Typ : Entity_Id) return Boolean
+   is
+      function Depends_On_Discriminant (Typ : Entity_Id) return Boolean;
+      --  Return True if Typ depends on discriminants, either directly when it
+      --  is unconstrained or indirectly when it is constrained by up-level
+      --  discriminants.
+
+      -----------------------------
+      -- Depends_On_Discriminant --
+      -----------------------------
+
+      function Depends_On_Discriminant (Typ : Entity_Id) return Boolean is
+         Cons : Elmt_Id;
+
+      begin
+         if Has_Discriminants (Typ) then
+            if not Is_Constrained (Typ) then
+               return True;
+
+            else
+               Cons := First_Elmt (Discriminant_Constraint (Typ));
+               while Present (Cons) loop
+                  if Nkind (Node (Cons)) = N_Identifier
+                    and then Ekind (Entity (Node (Cons))) = E_Discriminant
+                  then
+                     return True;
+                  end if;
+
+                  Next_Elmt (Cons);
+               end loop;
+            end if;
+         end if;
+
+         return False;
+      end Depends_On_Discriminant;
+
+      --  Local variables
+
+      Comp : Entity_Id;
+
+   --  Start of processing for Record_Size_Depends_On_Discriminant
+
+   begin
+      --  If either size is specified for the type, then it's known in the
+      --  caller in particular. Note that, even if the clause is confirming,
+      --  this does not change the outcome since the size was already known.
+
+      if Has_Size_Clause (First_Subtype (Typ))
+        or else Has_Object_Size_Clause (First_Subtype (Typ))
+      then
+         return False;
+      end if;
+
+      --  First see if we have a variant part in a regular record, and return
+      --  True if it depends on discriminants.
+
+      if Has_Variant_Part (Typ)
+        and then not Is_Unchecked_Union (Typ)
+        and then Depends_On_Discriminant (Typ)
+      then
+         return True;
+      end if;
+
+      --  Then loop over components and return True if their subtype has a
+      --  size that depends on discriminants, possibly recursively.
+
+      --  ??? This is overly conservative, an array could be nested inside
+      --  some other record that is constrained by nondiscriminants. That
+      --  is, the recursive calls are too conservative.
+
+      Comp := First_Component (Typ);
+      while Present (Comp) loop
+         declare
+            Comp_Type : constant Entity_Id :=
+                          Underlying_Type (Etype (Comp));
+
+         begin
+            if Is_Record_Type (Comp_Type) then
+               if Record_Size_Depends_On_Discriminant (Comp_Type) then
+                  return True;
+               end if;
+
+            elsif Is_Protected_Type (Comp_Type) then
+               if Present (Corresponding_Record_Type (Comp_Type))
+                 and then Record_Size_Depends_On_Discriminant
+                            (Corresponding_Record_Type (Comp_Type))
+               then
+                  return True;
+               end if;
+
+            elsif Is_Array_Type (Comp_Type) then
+               if Size_Depends_On_Discriminant (Comp_Type) then
+                  return True;
+               end if;
+            end if;
+         end;
+
+         Next_Component (Comp);
+      end loop;
+
+      return False;
+   end Record_Size_Depends_On_Discriminant;
 
    ----------------
    -- Referenced --

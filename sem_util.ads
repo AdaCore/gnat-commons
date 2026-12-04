@@ -3307,6 +3307,11 @@ package Sem_Util is
    --  protected/task type, the legality of the reference is verified and the
    --  save does not take place.
 
+   function Record_Size_Depends_On_Discriminant
+     (Typ : Entity_Id) return Boolean;
+   --  Return True if the size of record type Typ depends on the value of one
+   --  or more discriminants.
+
    function Referenced (Id : Entity_Id; Expr : Node_Id) return Boolean;
    --  Determine whether entity Id is referenced within expression Expr
 
