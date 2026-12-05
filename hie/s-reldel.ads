@@ -2,11 +2,11 @@
 --                                                                          --
 --                 GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                 --
 --                                                                          --
---                S Y S T E M . R E L A T I V E _ D E L A Y S               --
+--               S Y S T E M . R E L A T I V E _ D E L A Y S                --
 --                                                                          --
---                                  S p e c                                 --
+--                                 S p e c                                  --
 --                                                                          --
---             Copyright (C) 2016-2026, Free Software Foundation, Inc.      --
+--         Copyright (C) 2016-2026, Free Software Foundation, Inc.          --
 --                                                                          --
 -- GNARL is free software; you can  redistribute it  and/or modify it under --
 -- terms of the  GNU General Public License as published  by the Free Soft- --

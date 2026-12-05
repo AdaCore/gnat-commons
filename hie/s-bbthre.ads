@@ -1,13 +1,13 @@
 ------------------------------------------------------------------------------
 --                                                                          --
---                  GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                --
+--                 GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                 --
 --                                                                          --
---                       S Y S T E M . B B . T H R E A D S                  --
+--                    S Y S T E M . B B . T H R E A D S                     --
 --                                                                          --
---                                  S p e c                                 --
+--                                 S p e c                                  --
 --                                                                          --
 --        Copyright (C) 1999-2002 Universidad Politecnica de Madrid         --
---             Copyright (C) 2003-2005 The European Space Agency            --
+--            Copyright (C) 2003-2005 The European Space Agency             --
 --                     Copyright (C) 2003-2026, AdaCore                     --
 --                                                                          --
 -- GNARL is free software; you can  redistribute it  and/or modify it under --

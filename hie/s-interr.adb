@@ -2,9 +2,9 @@
 --                                                                          --
 --                 GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                 --
 --                                                                          --
---                     S Y S T E M . I N T E R R U P T S                    --
+--                    S Y S T E M . I N T E R R U P T S                     --
 --                                                                          --
---                                  B o d y                                 --
+--                                 B o d y                                  --
 --                                                                          --
 --                     Copyright (C) 2001-2026, AdaCore                     --
 --                                                                          --

@@ -2,11 +2,11 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                  A D A . C A L E N D A R . C O N T R O L                 --
+--                 A D A . C A L E N D A R . C O N T R O L                  --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --
---                       Copyright (C) 2020-2026, AdaCore                   --
+--                     Copyright (C) 2020-2026, AdaCore                     --
 --                                                                          --
 -- This specification is derived from the Ada Reference Manual for use with --
 -- GNAT. The copyright notice above, and the license provisions that follow --

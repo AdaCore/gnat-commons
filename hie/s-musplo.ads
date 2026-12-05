@@ -1,8 +1,8 @@
 ------------------------------------------------------------------------------
 --                                                                          --
---                  GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                --
+--                 GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                 --
 --                                                                          --
---    S Y S T E M . M U L T I P R O C E S S O R S . S P I N  _ L O C K S    --
+--    S Y S T E M . M U L T I P R O C E S S O R S . S P I N _ L O C K S     --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

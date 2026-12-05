@@ -4,10 +4,10 @@
 --                                                                          --
 --               S Y S T E M . M U L T I P R O C E S S O R S                --
 --                                                                          --
---                                  B o d y                                 --
+--                                 B o d y                                  --
 --                                                                          --
 --        Copyright (C) 1999-2002 Universidad Politecnica de Madrid         --
---             Copyright (C) 2003-2005 The European Space Agency            --
+--            Copyright (C) 2003-2005 The European Space Agency             --
 --                     Copyright (C) 2003-2026, AdaCore                     --
 --                                                                          --
 -- GNAT is free software;  you can  redistribute it  and/or modify it under --

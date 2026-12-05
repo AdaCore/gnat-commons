@@ -1,10 +1,10 @@
 ------------------------------------------------------------------------------
 --                                                                          --
---                  GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                --
+--                 GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                 --
 --                                                                          --
---                   S Y S T E M . T R A C I N G _ H O O K S                --
+--                 S Y S T E M . T R A C I N G _ H O O K S                  --
 --                                                                          --
---                                  B o d y                                 --
+--                                 B o d y                                  --
 --                                                                          --
 --                     Copyright (C) 2025-2026, AdaCore                     --
 --                                                                          --

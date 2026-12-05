@@ -2,7 +2,7 @@
 --                                                                          --
 --                 GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                 --
 --                                                                          --
---                         A D A . R E A L _ T I M E                        --
+--                        A D A . R E A L _ T I M E                         --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

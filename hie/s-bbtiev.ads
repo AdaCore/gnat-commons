@@ -1,10 +1,10 @@
 ------------------------------------------------------------------------------
 --                                                                          --
---                  GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                --
+--                 GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                 --
 --                                                                          --
---                S Y S T E M . B B . T I M I N G _ E V E N T S             --
+--              S Y S T E M . B B . T I M I N G _ E V E N T S               --
 --                                                                          --
---                                  S p e c                                 --
+--                                 S p e c                                  --
 --                                                                          --
 --                     Copyright (C) 2011-2026, AdaCore                     --
 --                                                                          --

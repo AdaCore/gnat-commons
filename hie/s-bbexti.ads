@@ -1,8 +1,8 @@
 ------------------------------------------------------------------------------
 --                                                                          --
---                  GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                --
+--                 GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                 --
 --                                                                          --
---              S Y S T E M . B B . E X E C U T I O N _ T I M E             --
+--             S Y S T E M . B B . E X E C U T I O N _ T I M E              --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

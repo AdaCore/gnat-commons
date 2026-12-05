@@ -2,9 +2,9 @@
 --                                                                          --
 --                 GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                 --
 --                                                                          --
---               SYSTEM.TASKING.PROTECTED_OBJECTS.SINGLE_ENTRY              --
+--              SYSTEM.TASKING.PROTECTED_OBJECTS.SINGLE_ENTRY               --
 --                                                                          --
---                                  S p e c                                 --
+--                                 S p e c                                  --
 --                                                                          --
 --                     Copyright (C) 1998-2026, AdaCore                     --
 --                                                                          --

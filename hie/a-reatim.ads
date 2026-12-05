@@ -2,11 +2,11 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                         A D A . R E A L _ T I M E                        --
+--                        A D A . R E A L _ T I M E                         --
 --                                                                          --
---                                  S p e c                                 --
+--                                 S p e c                                  --
 --                                                                          --
---                     Copyright (C) 2001-2026, AdaCore                    --
+--                    Copyright (C) 2001-2026, AdaCore                     --
 --                                                                          --
 -- This specification is derived from the Ada Reference Manual for use with --
 -- GNAT. The copyright notice above, and the license provisions that follow --

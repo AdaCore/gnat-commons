@@ -1,12 +1,12 @@
 ------------------------------------------------------------------------------
 --                                                                          --
---                  GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                --
+--                 GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                 --
 --                                                                          --
---                             S Y S T E M . I N I T                        --
+--                          S Y S T E M . I N I T                           --
 --                                                                          --
---                                   S p e c                                --
+--                                 S p e c                                  --
 --                                                                          --
---          Copyright (C) 2003-2026, Free Software Foundation, Inc.         --
+--         Copyright (C) 2003-2026, Free Software Foundation, Inc.          --
 --                                                                          --
 -- GNAT is free software;  you can  redistribute it  and/or modify it under --
 -- terms of the  GNU General Public License as published  by the Free Soft- --

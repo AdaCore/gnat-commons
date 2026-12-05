@@ -4,7 +4,7 @@
 --                                                                          --
 --     S Y S T E M . B B . T H R E A D S . S T A C K _ C H E C K I N G      --
 --                                                                          --
---                                  S p e c                                 --
+--                                 S p e c                                  --
 --                                                                          --
 --               Copyright (C) 2004 The European Space Agency               --
 --                     Copyright (C) 2004-2026, AdaCore                     --

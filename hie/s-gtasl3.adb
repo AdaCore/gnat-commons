@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                 S Y S T E M . G C C . T I . A S H _ L _ 3                --
+--                S Y S T E M . G C C . T I . A S H _ L _ 3                 --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

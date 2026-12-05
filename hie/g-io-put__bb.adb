@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                           G N A T . I O . P U T                          --
+--                          G N A T . I O . P U T                           --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

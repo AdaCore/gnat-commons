@@ -2,7 +2,7 @@
  *                                                                          *
  *                         GNAT RUN-TIME COMPONENTS                         *
  *                                                                          *
- *                 C L E A R _ E X C E P T I O N _ C O U N T                *
+ *                C L E A R _ E X C E P T I O N _ C O U N T                 *
  *                                                                          *
  *                          C Implementation File                           *
  *                                                                          *

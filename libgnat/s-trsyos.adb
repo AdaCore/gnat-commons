@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---       G N A T . T R A C E B A C K . S Y M B O L I C . O S L I B S        --
+--     S Y S T E M . T R A C E B A C K . S Y M B O L I C . O S L I B S      --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --
