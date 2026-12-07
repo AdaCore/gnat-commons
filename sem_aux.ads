@@ -267,9 +267,12 @@ package Sem_Aux is
    --  irregularity compared to other representation aspects, and the cost of
    --  looking up the aspect when needed is small.
 
-   function Has_Variant_Part (Typ : Entity_Id) return Boolean;
+   function Has_Variant_Part
+     (Typ            : Entity_Id;
+      Exclude_Single : Boolean := False) return Boolean;
    --  Return True if the first subtype of Typ is a discriminated record type
-   --  which has a variant part. False otherwise.
+   --  that has a variant part, but exclude the case of a single variant when
+   --  Exclude_Single is True. Otherwise return False.
 
    function In_Generic_Body (Id : Entity_Id) return Boolean;
    --  Determine whether entity Id appears inside a generic body

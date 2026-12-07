@@ -28960,9 +28960,9 @@ package body Sem_Util is
       end if;
 
       --  First see if we have a variant part in a regular record, and return
-      --  True if it depends on discriminants.
+      --  True if it really depends on one or more discriminants.
 
-      if Has_Variant_Part (Typ)
+      if Has_Variant_Part (Typ, Exclude_Single => True)
         and then not Is_Unchecked_Union (Typ)
         and then Depends_On_Discriminant (Typ)
       then

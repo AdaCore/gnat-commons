@@ -709,7 +709,10 @@ package body Sem_Aux is
    -- Has_Variant_Part --
    ----------------------
 
-   function Has_Variant_Part (Typ : Entity_Id) return Boolean is
+   function Has_Variant_Part
+     (Typ            : Entity_Id;
+      Exclude_Single : Boolean := False) return Boolean
+   is
       FSTyp : Entity_Id;
       Decl  : Node_Id;
       TDef  : Node_Id;
@@ -741,9 +744,11 @@ package body Sem_Aux is
 
       if Nkind (CList) /= N_Component_List then
          return False;
-      else
-         return Present (Variant_Part (CList));
       end if;
+
+      return Present (Variant_Part (CList))
+        and then (not Exclude_Single
+                   or else List_Length (Variants (Variant_Part (CList))) > 1);
    end Has_Variant_Part;
 
    ---------------------
