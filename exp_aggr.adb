@@ -7190,20 +7190,24 @@ package body Exp_Aggr is
             if Present (Count_Discrim) then
 
                --  If container aggregate is the expression of an assignment
-               --  statement and the target object is not a formal parameter,
-               --  then retrieve (possibly forcing creation of) the actual
-               --  subtype of the target, from which the count discriminant
-               --  will be obtained. (In the case of a formal parameter, it
-               --  will already have an actual subtype, and we don't want
-               --  to cause generation of another one.)
+               --  statement (including dependent expressions of conditional
+               --  expressions, possibly nested), then retrieve (possibly
+               --  forcing creation of) an actual subtype for the target,
+               --  from which the count discriminant will be obtained.
+               --  This is a convenient way to get the discriminant and
+               --  does not result in setting Actual_Subtype on the target
+               --  object, so will not interfere with later assignments
+               --  to the target, such as when it's a mutable formal
+               --  parameter.
 
-               if Nkind (Parent (N)) = N_Assignment_Statement
-                 and then
-                   not (Is_Entity_Name (Name (Parent (N)))
-                         and then Is_Formal (Entity (Name (Parent (N)))))
-               then
-                  Actual_Subt := Get_Actual_Subtype (Name (Parent (N)));
-               end if;
+               declare
+                  Uncond_Parent : constant Node_Id := Unconditional_Parent (N);
+
+               begin
+                  if Nkind (Uncond_Parent) = N_Assignment_Statement then
+                     Actual_Subt := Get_Actual_Subtype (Name (Uncond_Parent));
+                  end if;
+               end;
 
                --  Find the expression in the discriminant constraint that
                --  corresponds to the count discriminant, and use that for
