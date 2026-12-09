@@ -23408,11 +23408,11 @@ package body Sem_Prag is
             Check_Valid_Configuration_Pragma;
             Check_Arg_Count (0);
 
-            --  Remove backward compatibility if Build_Type is FSF or GPL and
-            --  generate a warning.
+            --  Remove backward compatibility if Build_Type is FSF, GPL or
+            --  Commons and generate a warning.
 
             declare
-               Ignore : constant Boolean := Build_Type in FSF .. GPL;
+               Ignore : constant Boolean := Build_Type in FSF .. Commons;
             begin
                if Ignore then
                   Error_Pragma ("pragma% is ignored, has no effect??");

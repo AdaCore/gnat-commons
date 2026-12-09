@@ -43,6 +43,7 @@ package body Gnatvsn is
       case Build_Type is
          when FSF
             | GPL
+            | Commons
          =>
             return
               "This is free software; see the source for copying conditions." &
@@ -87,6 +88,8 @@ package body Gnatvsn is
             return "Community " & Gnat_Static_Version_String;
          when FSF =>
             return Gnat_Static_Version_String;
+         when Commons =>
+            return "Commons " & Gnat_Static_Version_String;
       end case;
    end Gnat_Version_String;
 
