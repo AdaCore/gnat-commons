@@ -99,8 +99,9 @@ package body Comperr is
          Write_Eol;
       end End_Line;
 
-      Is_GPL_Version : constant Boolean := Gnatvsn.Build_Type = GPL;
-      Is_FSF_Version : constant Boolean := Gnatvsn.Build_Type = FSF;
+      Is_GPL_Version     : constant Boolean := Gnatvsn.Build_Type = GPL;
+      Is_FSF_Version     : constant Boolean := Gnatvsn.Build_Type = FSF;
+      Is_Commons_Version : constant Boolean := Gnatvsn.Build_Type = Commons;
 
    --  Start of processing for Compiler_Abort
 
@@ -296,7 +297,8 @@ package body Comperr is
             --  Otherwise we use the standard fixed text
 
             else
-               if Is_FSF_Version and then GNATprove_Mode then
+               if (Is_FSF_Version or else Is_Commons_Version)
+                 and then GNATprove_Mode then
                   Write_Str
                     ("| Please submit a bug report at the SPARK issue" &
                      " tracker:");
@@ -304,6 +306,17 @@ package body Comperr is
 
                   Write_Str
                     ("| https://github.com/AdaCore/spark2014 .");
+                  End_Line;
+
+               elsif Is_Commons_Version then
+
+                  Write_Str
+                    ("| Please submit a bug report at the GNAT Commons issue" &
+                     " tracker:");
+                  End_Line;
+
+                  Write_Str
+                    ("| https://github.com/AdaCore/gnat-commons/issues/ .");
                   End_Line;
 
                elsif Is_FSF_Version then

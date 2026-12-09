@@ -70,7 +70,8 @@ def get_gnat_build_type():
     if m:
         return {'Gnatpro': 'PRO',
                 'FSF': 'FSF',
-                'GPL': 'GPL'}[m.group(1).strip()]
+                'GPL': 'GPL',
+                'Commons': 'Commons'}[m.group(1).strip()]
     else:
         print('cannot compute GNAT build type')
         sys.exit(1)
