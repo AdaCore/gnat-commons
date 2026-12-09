@@ -298,7 +298,8 @@ package body Comperr is
 
             else
                if (Is_FSF_Version or else Is_Commons_Version)
-                 and then GNATprove_Mode then
+                 and then GNATprove_Mode
+               then
                   Write_Str
                     ("| Please submit a bug report at the SPARK issue" &
                      " tracker:");
