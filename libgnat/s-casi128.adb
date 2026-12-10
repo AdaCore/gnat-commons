@@ -29,9 +29,10 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
-with System.Storage_Elements; use System.Storage_Elements;
+with GNAT.Byte_Swapping;
 
-with Ada.Unchecked_Conversion;
+with System.Address_To_Access_Conversions;
+with System.Storage_Elements; use System.Storage_Elements;
 
 package body System.Compare_Array_Signed_128 is
 
@@ -43,11 +44,11 @@ package body System.Compare_Array_Signed_128 is
    for Uword'Alignment use 1;
    --  Used to process operands when unaligned
 
-   type WP is access Word;
-   type UP is access Uword;
+   package To_Word  is new Address_To_Access_Conversions (Word);
+   package To_Uword is new Address_To_Access_Conversions (Uword);
 
-   function W is new Ada.Unchecked_Conversion (Address, WP);
-   function U is new Ada.Unchecked_Conversion (Address, UP);
+   function Swap_Word  is new GNAT.Byte_Swapping.Swapped16 (Word);
+   function Swap_Uword is new GNAT.Byte_Swapping.Swapped16 (Uword);
 
    ------------------------
    -- Compare_Array_S128 --
@@ -57,7 +58,8 @@ package body System.Compare_Array_Signed_128 is
      (Left      : System.Address;
       Right     : System.Address;
       Left_Len  : Natural;
-      Right_Len : Natural) return Integer
+      Right_Len : Natural;
+      Rev_SSO   : Boolean) return Integer
    is
       Clen : Natural := Natural'Min (Left_Len, Right_Len);
       --  Number of elements left to compare
@@ -73,11 +75,22 @@ package body System.Compare_Array_Signed_128 is
         and then Right mod Storage_Offset (16) = 0
       then
          while Clen /= 0 loop
-            if W (L).all /= W (R).all then
-               if W (L).all > W (R).all then
-                  return +1;
+            if To_Word.To_Pointer (L).all /= To_Word.To_Pointer (R).all then
+               if Rev_SSO then
+                  if Swap_Word (To_Word.To_Pointer (L).all) >
+                       Swap_Word (To_Word.To_Pointer (R).all)
+                  then
+                     return +1;
+                  else
+                     return -1;
+                  end if;
                else
-                  return -1;
+                  if To_Word.To_Pointer (L).all > To_Word.To_Pointer (R).all
+                  then
+                     return +1;
+                  else
+                     return -1;
+                  end if;
                end if;
             end if;
 
@@ -90,11 +103,22 @@ package body System.Compare_Array_Signed_128 is
 
       else
          while Clen /= 0 loop
-            if U (L).all /= U (R).all then
-               if U (L).all > U (R).all then
-                  return +1;
+            if To_Uword.To_Pointer (L).all /= To_Uword.To_Pointer (R).all then
+               if Rev_SSO then
+                  if Swap_Uword (To_Uword.To_Pointer (L).all) >
+                       Swap_Uword (To_Uword.To_Pointer (R).all)
+                  then
+                     return +1;
+                  else
+                     return -1;
+                  end if;
                else
-                  return -1;
+                  if To_Uword.To_Pointer (L).all > To_Uword.To_Pointer (R).all
+                  then
+                     return +1;
+                  else
+                     return -1;
+                  end if;
                end if;
             end if;
 
