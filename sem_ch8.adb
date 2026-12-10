@@ -851,15 +851,13 @@ package body Sem_Ch8 is
                null;
 
             else
-               Subt :=
-                 Make_Defining_Identifier (Loc,
-                   New_External_Name (Chars (Id), 'S', Prefix => 'T'));
+               Subt := Make_Temporary (Loc, 'T');
                Remove_Side_Effects (Nam);
                Insert_Action (N,
                  Make_Subtype_Declaration (Loc,
                    Defining_Identifier => Subt,
                    Subtype_Indication  =>
-                     Make_Subtype_From_Expr (Nam, Typ, Related_Id => Id)));
+                     Make_Subtype_From_Expr (Nam, Typ)));
 
                declare
                   New_Subtype_Mark : constant Node_Id :=

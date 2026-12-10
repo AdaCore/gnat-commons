@@ -1074,8 +1074,8 @@ package Exp_Util is
       Related_Id : Entity_Id := Empty) return Node_Id;
    --  Returns a subtype indication corresponding to the actual type of an
    --  expression E. Unc_Typ is an unconstrained array or record, or a class-
-   --  wide type. Set Related_Id to request external names for the subtype
-   --  and captured array bounds rather than internal temporaries.
+   --  wide type. Set Related_Id to request an external name for the subtype
+   --  rather than an internal temporary.
 
    function Make_Tag_Assignment_From_Type
      (Loc    : Source_Ptr;
@@ -1384,12 +1384,6 @@ package Exp_Util is
    function Small_Integer_Type_For (S : Uint; Uns : Boolean) return Entity_Id;
    --  Return the smallest standard integer type containing at least S bits and
    --  of the signedness given by Uns. See also Integer_Type_For.
-
-   function Source_Suffix_Index (Loc, Decl_Loc : Source_Ptr) return Nat;
-   --  Return the one-based offset of Loc from Decl_Loc in the original
-   --  source. New_External_Name omits a zero index. A source expression
-   --  within its declaration normally has a usable offset. Defensively
-   --  return zero if the locations do not support that interpretation.
 
    function Thunk_Target (Thunk : Entity_Id) return Entity_Id;
    --  Return the entity ultimately called by the thunk, that is to say return

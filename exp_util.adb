@@ -64,7 +64,6 @@ with Sem_SCIL;       use Sem_SCIL;
 with Sem_Type;       use Sem_Type;
 with Sem_Util;       use Sem_Util;
 with Sinfo.Utils;    use Sinfo.Utils;
-with Sinput;         use Sinput;
 with Stand;          use Stand;
 with Stringt;        use Stringt;
 with Tbuild;         use Tbuild;
@@ -11320,12 +11319,7 @@ package body Exp_Util is
             --  Generate:
             --    Low_Bound : constant Base_Type (Index_Typ) := E'First (J);
 
-            Low_Bound :=
-              (if Present (Related_Id)
-               then Make_Defining_Identifier (Loc,
-                      New_External_Name (Chars (Related_Id), "_FIRST", J))
-               else Make_Temporary (Loc, 'B'));
-
+            Low_Bound := Make_Temporary (Loc, 'B');
             Insert_Action (E,
               Make_Object_Declaration (Loc,
                 Defining_Identifier => Low_Bound,
@@ -11342,12 +11336,7 @@ package body Exp_Util is
             --  Generate:
             --    High_Bound : constant Base_Type (Index_Typ) := E'Last (J);
 
-            High_Bound :=
-              (if Present (Related_Id)
-               then Make_Defining_Identifier (Loc,
-                      New_External_Name (Chars (Related_Id), "_LAST", J))
-               else Make_Temporary (Loc, 'B'));
-
+            High_Bound := Make_Temporary (Loc, 'B');
             Insert_Action (E,
               Make_Object_Declaration (Loc,
                 Defining_Identifier => High_Bound,
@@ -12923,10 +12912,10 @@ package body Exp_Util is
         (Loc         : Source_Ptr;
          Id          : Character;
          Related_Nod : Node_Id := Empty) return Entity_Id;
-      --  Create and return an entity for a temporary. Derive its external
-      --  name from Related_Id when present, or from an enclosing renaming or
-      --  slice-initialized object. Otherwise use an internal serial number.
-      --  The entity is marked as internal.
+      --  Create an external symbol of the form xxx_FIRST/_LAST if Related_Nod
+      --  is present (xxx is taken from the Chars field of Related_Nod),
+      --  otherwise it generates an internal temporary. The created temporary
+      --  entity is marked as internal.
 
       function Possible_Side_Effect_In_SPARK (Exp : Node_Id) return Boolean;
       --  Computes whether a side effect is possible in SPARK, which should
@@ -12944,10 +12933,7 @@ package body Exp_Util is
          Related_Nod : Node_Id := Empty) return Entity_Id
       is
          Temp_Id  : Entity_Id;
-         Temp_Nam : Name_Id := No_Name;
-         Ref      : Node_Id;
-         First    : Source_Ptr;
-         Last     : Source_Ptr;
+         Temp_Nam : Name_Id;
          Should_Set_Related_Expression : Boolean := False;
 
       begin
@@ -12987,76 +12973,10 @@ package body Exp_Util is
                Set_Related_Expression (Temp_Id, Related_Nod);
             end if;
 
+         --  Otherwise generate an internal temporary
+
          else
-            declare
-               Decl : constant Node_Id :=
-                 (if Present (Related_Nod)
-                  then Enclosing_Declaration (Related_Nod)
-                  else Empty);
-            begin
-               --  Clients can refer to captured parts of object renamings and
-               --  bounds of slice-initialized objects. Use the declared name
-               --  and source offset rather than an expansion-dependent serial
-               --  number.
-
-               if (Nkind (Decl) = N_Object_Renaming_Declaration
-                    or else
-                      (Nkind (Decl) = N_Object_Declaration
-                        and then Nkind (Expression (Decl)) = N_Slice))
-                 and then Comes_From_Source (Defining_Identifier (Decl))
-                 and then
-                   Comes_From_Source (Original_Node (Related_Nod))
-               then
-                  --  Look through a dereference to identify the declaration
-
-                  Ref := Related_Nod;
-                  if Nkind (Ref) = N_Explicit_Dereference then
-                     Ref := Prefix (Ref);
-                  end if;
-
-                  if Is_Entity_Name (Ref)
-                    and then not Comes_From_Source (Entity (Ref))
-                  then
-                     if Source_Suffix_Index
-                          (Sloc (Related_Nod), Sloc (Decl)) > 0
-                     then
-                        --  Base the new name on the generated declaration
-
-                        Temp_Nam :=
-                          New_External_Name (Chars (Entity (Ref)), Id);
-                     end if;
-                  else
-                     --  Nested expressions can share a starting location.
-                     --  Include the last source location to distinguish them.
-
-                     Sloc_Range (Original_Node (Related_Nod), First, Last);
-                     declare
-                        Start : constant Nat :=
-                          Source_Suffix_Index (First, Sloc (Decl));
-                        Stop  : constant Nat :=
-                          Source_Suffix_Index (Last, Sloc (Decl));
-                     begin
-                        if Start > 0 and then Stop > 0 then
-                           Temp_Nam :=
-                             New_External_Name
-                               (Chars (Defining_Identifier (Decl)), Id, Start);
-
-                           --  'T' stands for "to"
-
-                           Temp_Nam :=
-                             New_External_Name (Temp_Nam, 'T', Stop);
-                        end if;
-                     end;
-                  end if;
-               end if;
-            end;
-
-            if Temp_Nam /= No_Name then
-               Temp_Id := Make_Defining_Identifier (Loc, Temp_Nam);
-               Set_Related_Expression (Temp_Id, Related_Nod);
-            else
-               Temp_Id := Make_Temporary (Loc, Id, Related_Nod);
-            end if;
+            Temp_Id := Make_Temporary (Loc, Id, Related_Nod);
          end if;
 
          Set_Is_Internal (Temp_Id);
@@ -15395,25 +15315,6 @@ package body Exp_Util is
          return Integer_Type_For (S, Uns);
       end if;
    end Small_Integer_Type_For;
-
-   -------------------------
-   -- Source_Suffix_Index --
-   -------------------------
-
-   function Source_Suffix_Index (Loc, Decl_Loc : Source_Ptr) return Nat is
-      Pos   : constant Source_Ptr := Original_Location (Loc);
-      Start : constant Source_Ptr := Original_Location (Decl_Loc);
-   begin
-      if Start > No_Location
-        and then Pos >= Start
-        and then Get_Source_File_Index (Pos) = Get_Source_File_Index (Start)
-      then
-         --  Increment to ensure a positive Suffix_Index parameter
-         return Nat (Pos - Start) + 1;
-      else
-         return 0;
-      end if;
-   end Source_Suffix_Index;
 
    ------------------
    -- Thunk_Target --
