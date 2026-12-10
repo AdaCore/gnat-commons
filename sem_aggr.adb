@@ -2215,7 +2215,8 @@ package body Sem_Aggr is
                else
                   Analyze (Choice);
 
-                  --  Choice can be a subtype name, a range, or an expression
+                  --  Choice can be a subtype name, subtype_indication, range,
+                  --  or expression.
 
                   if Is_Entity_Name (Choice)
                     and then Is_Type (Entity (Choice))
@@ -2223,6 +2224,15 @@ package body Sem_Aggr is
                       Base_Type (Entity (Choice)) = Base_Type (Index_Typ)
                   then
                      null;
+
+                  --  Handle subtype_indications directly (Analyze_And_Resolve
+                  --  expects nodes whose N_Kind is in N_Subexpr).
+
+                  elsif Nkind (Choice) = N_Subtype_Indication then
+                     Analyze (Choice);
+                     Resolve_Discrete_Subtype_Indication (Choice, Index_Typ);
+
+                  --  Choices that are expressions or ranges
 
                   else
                      Analyze_And_Resolve (Choice, Index_Typ);
