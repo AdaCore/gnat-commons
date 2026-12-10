@@ -8110,18 +8110,28 @@ safety by facilitating dissimilar redundancy through diverse code
 generation techniques, allowing for the creation of two distinct
 binaries from the same source code.
 
-GNAT LLVM is known to violate the target ABI when passing records and
-arrays by value, and when returning them. Arguments passed by
-reference are not affected. Moreover, integer arguments are not
-correctly extended to the register width, so that the unused bits may
-not have the correct value according to the ABI. Finally, variadic
-arguments may not comply with the ABI.
+GNAT LLVM is known to violate the target ABI when passing records by
+value, and when returning them. Arguments passed by reference are not
+affected. Moreover, integer arguments are not correctly extended to
+the register width, so that the unused bits may not have the correct
+value according to the ABI. Finally, variadic arguments may not comply
+with the ABI.
 
-You may run into these ABI incompatibilities if you pass records or
-arrays between C and Ada. In general, we recommend keeping the data
-passed between C and Ada as simple as practical. Note that GNAT LLVM,
-like GNAT GCC, treats ``System.Address`` and derived types as integer
-types for ABI purposes.
+You may run into these ABI incompatibilities if you pass records
+between C and Ada. In general, we recommend keeping the data passed
+between C and Ada as simple as practical. Note that GNAT LLVM, like
+GNAT GCC, treats ``System.Address`` and derived types as integer types
+for ABI purposes.
+
+The ABI compliance limitations described above don't apply to the
+RISC-V port of the compiler, which supports by-value record arguments
+and return values, as well as integer extension, in compliance with
+the RISC-V ABI Specification. Variadic arguments are still
+unsupported; this can be worked around with a C wrapper around the
+variadic function that takes a fixed number of arguments. Moreover,
+the implementation-defined pragma ``Import_Valued_Procedure`` is
+currently unsupported for RISC-V; its use cases can be addressed with
+a regular function import.
 
 We don't recommend you link code compiled with GNAT LLVM to code
 compiled by the GCC version of GNAT. This is a specific case of the
