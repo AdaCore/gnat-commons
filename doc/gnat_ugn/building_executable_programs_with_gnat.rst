@@ -2117,27 +2117,26 @@ Alphabetical List of All Switches
 
 :switch:`-gnato??`
   Set default mode for handling generation of code to avoid intermediate
-  arithmetic overflow. Here ``??`` is two digits, a
-  single digit, or nothing. Each digit is one of the digits ``1``
-  through ``3``:
+  arithmetic overflow. Here ``??`` is two digits, a single digit, or
+  nothing. Each digit is one of the digits ``1`` through ``3``:
 
-  ===== ===============================================================
-  Digit Interpretation
-  ----- ---------------------------------------------------------------
-  *1*   All intermediate overflows checked against base type (``STRICT``)
-  *2*   Minimize intermediate overflows (``MINIMIZED``)
-  *3*   Eliminate intermediate overflows (``ELIMINATED``)
-  ===== ===============================================================
+  ===== =================================================================
+  ``1`` All intermediate overflows checked against base type (``STRICT``)
+  ``2`` Minimize intermediate overflows (``MINIMIZED``)
+  ``3`` Eliminate intermediate overflows (``ELIMINATED``)
+  ===== =================================================================
 
-  If only one digit appears, then it applies to all
-  cases; if two digits are given, then the first applies outside
-  assertions, pre/postconditions, and type invariants, and the second
-  applies within assertions, pre/postconditions, and type invariants.
+  If only one digit appears, then it applies to all cases; if two digits
+  are given, then the first applies outside assertions and related
+  constructs (this is equivalent to the ``General`` setting of
+  ``pragma Overflow_Mode``) while the second applies within assertions and
+  related constructs (this is equivalent to the ``Assertions`` setting
+  of ``pragma Overflow_Mode``). See :ref:`Specifying_the_Desired_Mode`
+  for a more detailed description of the different cases.
 
   If no digits follow the :switch:`-gnato`, then it is equivalent to
-  :switch:`-gnato11`,
-  causing all intermediate overflows to be handled in strict
-  mode.
+  :switch:`-gnato11`, causing all intermediate overflows to be handled
+  in strict mode.
 
   This switch also causes arithmetic overflow checking to be performed
   (as though ``pragma Unsuppress (Overflow_Check)`` had been specified).
@@ -2148,8 +2147,6 @@ Alphabetical List of All Switches
 
   Note that division by zero is a separate check that is not
   controlled by this switch (divide-by-zero checking is on by default).
-
-  See also :ref:`Specifying_the_Desired_Mode`.
 
 
 .. index:: -gnatp  (gcc)

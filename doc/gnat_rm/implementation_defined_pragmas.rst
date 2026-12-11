@@ -4518,13 +4518,14 @@ Syntax:
   MODE ::= STRICT | MINIMIZED | ELIMINATED
 
 
-This pragma sets the current overflow mode to the given setting. For details
-of the meaning of these modes, please refer to the
-'Overflow Check Handling in GNAT' appendix in the
-GNAT User's Guide. If only the ``General`` parameter is present,
-the given mode applies to all expressions. If both parameters are present,
-the ``General`` mode applies to expressions outside assertions, and
-the ``Eliminated`` mode applies to expressions within assertions.
+This pragma sets the current overflow mode to the given setting.
+For details of the meaning of these modes, please refer to the
+'Overflow Check Handling in GNAT' section in the GNAT User's Guide.
+If only the ``General`` parameter is present, the given mode applies
+to all expressions. If both parameters are present, the ``General``
+mode applies to expressions outside assertions and related constructs,
+while the ``Assertions`` mode applies to expressions within assertions
+and related constructs.
 
 The case of the ``MODE`` parameter is ignored,
 so ``MINIMIZED``, ``Minimized`` and

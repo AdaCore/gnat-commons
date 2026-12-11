@@ -2711,8 +2711,9 @@ This section explains how to control the handling of overflow checks.
 Background
 ----------
 
-Overflow checks are checks that the compiler may make to ensure
-that intermediate results are not out of range. For example:
+Overflow checks are checks that the compiler may make to ensure that
+intermediate results are not outside of the base range of their type.
+For example:
 
   .. code-block:: ada
 
@@ -2720,8 +2721,8 @@ that intermediate results are not out of range. For example:
      ...
      A := A + 1;
 
-If ``A`` has the value ``Integer'Last``, the addition will cause
-overflow since the result is out of range of the type ``Integer``.
+If ``A`` has the value ``Integer'Last``, the addition will overflow
+since the result is out of the base range of the type ``Integer``.
 In this case, execution will raise ``Constraint_Error`` if checks are
 enabled.
 
@@ -2925,8 +2926,7 @@ Specifying the Desired Mode
 
 .. index:: pragma Overflow_Mode
 
-You can specify
-the desired mode of for handling intermediate overflow using
+You can specify the desired mode for handling intermediate overflow using
 either the ``Overflow_Mode`` pragma or an equivalent compiler switch.
 The pragma has the form:
 
@@ -2944,9 +2944,10 @@ The case is ignored, so ``MINIMIZED``, ``Minimized`` and
 ``minimized`` all have the same effect.
 
 If you only specify the ``General`` parameter, the given ``MODE`` applies
-to expressions both within and outside assertions. If you specify both arguments,
-the value of ``General`` applies to expressions outside assertions,
-and ``Assertions`` applies to expressions within assertions. For example:
+to all expressions. If you specify both arguments, the value of ``General``
+applies to expressions outside assertions and related constructs, while
+the value of ``Assertions`` applies to expressions within assertions and
+related constructs. For example:
 
   .. code-block:: ada
 
@@ -2963,6 +2964,12 @@ the extra overhead for assertion expressions to ensure that
 the behavior at run time matches the expected mathematical
 behavior.
 
+For the specific purpose of overflow modes, and notwithstanding the
+RM 11.4.2(1.1) definition, assertions and related constructs cover
+assert pragmas, preconditions and postconditions, type invariants,
+and default initial conditions; in particular, they do *not* cover
+subtype predicates.
+
 The ``Overflow_Mode`` pragma has the same scoping and placement
 rules as pragma ``Suppress``, so you can use it either as a
 configuration pragma, specifying a default for the whole
@@ -2976,26 +2983,23 @@ overflow checking is enabled or suppressed, use pragma ``Suppress``
 or ``Unsuppress`` in the usual manner.
 
 
-.. index:: -gnato? (gcc)
 .. index:: -gnato?? (gcc)
 
-Additionally, you can use the compiler switch :switch:`-gnato?` or
-:switch:`-gnato??` to control the checking mode default (which you can
-subsequently override using the above pragmas).
+Additionally, you can use the compiler switch :switch:`-gnato??` to
+control the checking mode default (which you can subsequently override
+using the above pragmas). Here ``??`` is two digits, a single digit, or
+nothing. Each digit is one of the digits ``1`` through ``3``:
 
-Here ``?`` is one of the digits ``1`` through ``3``:
+  ===== =================================================================
+  ``1`` All intermediate overflows checked against base type (``STRICT``)
+  ``2`` Minimize intermediate overflows (``MINIMIZED``)
+  ``3`` Eliminate intermediate overflows (``ELIMINATED``)
+  ===== =================================================================
 
-  ====== ======================================================
-  ``1``  use base type for intermediate operations (``STRICT``)
-  ``2``  minimize intermediate overflows (``MINIMIZED``)
-  ``3``  eliminate intermediate overflows (``ELIMINATED``)
-  ====== ======================================================
-
-As with the pragma, if only one digit appears, it applies to all
-cases; if two digits are given, the first applies to expressions outside
-assertions and the second within assertions. Thus the equivalent
-of the example pragma above would be
-:switch:`-gnato23`.
+As with the pragma, if only one digit appears, then it applies to all cases;
+if two digits are given, then the first applies outside assertions and related
+constructs, while the second applies within assertions and related constructs.
+Thus, the equivalent of the example pragma above would be :switch:`-gnato23`.
 
 If you don't provide any digits following the :switch:`-gnato`, it's
 equivalent to :switch:`-gnato11`, causing all intermediate operations
