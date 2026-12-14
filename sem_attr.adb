@@ -2722,10 +2722,12 @@ package body Sem_Attr is
                end if;
             end if;
 
-         --  Ada 2012 : formals in bodies may be incomplete, but no attribute
-         --  legally applies.
+         --  A source attribute cannot have an incomplete formal as its
+         --  prefix. Unnesting still needs its address for the activation
+         --  record.
 
-         elsif Is_Entity_Name (P)
+         elsif Comes_From_Source (N)
+           and then Is_Entity_Name (P)
            and then Is_Formal (Entity (P))
            and then Is_Incomplete_Type (Etype (Etype (P)))
          then
