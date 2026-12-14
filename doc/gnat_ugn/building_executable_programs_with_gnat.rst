@@ -8148,13 +8148,11 @@ for ABI purposes.
 
 The ABI compliance limitations described above don't apply to the
 RISC-V port of the compiler, which supports by-value record arguments
-and return values, as well as integer extension, in compliance with
-the RISC-V ABI Specification. Variadic arguments are still
-unsupported; this can be worked around with a C wrapper around the
-variadic function that takes a fixed number of arguments. Moreover,
-the implementation-defined pragma ``Import_Valued_Procedure`` is
-currently unsupported for RISC-V; its use cases can be addressed with
-a regular function import.
+and return values, as well as integer extension and variadic
+arguments, in compliance with the RISC-V ABI Specification. The
+implementation-defined pragma ``Import_Valued_Procedure`` is currently
+unsupported for RISC-V; its use cases can be addressed with a regular
+function import.
 
 We don't recommend you link code compiled with GNAT LLVM to code
 compiled by the GCC version of GNAT. This is a specific case of the
