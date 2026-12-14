@@ -187,14 +187,8 @@ package Ttypes is
    --  The alignment in storage units of addresses returned by malloc
 
    Bytes_Big_Endian : Boolean := Set_Targ.Bytes_BE /= 0;
-   --  Important note: for Ada purposes, the important setting is the bytes
-   --  endianness (Bytes_Big_Endian), not the bits value (Bits_Big_Endian).
-   --  This is because Ada bit addressing must be compatible with the byte
-   --  ordering (otherwise we would end up with non-contiguous fields). It
-   --  is rare for the two to be different, but if they are, Bits_Big_Endian
-   --  is relevant only for the generation of instructions with bit numbers,
-   --  and thus relevant only to the back end. Note that this is a variable
-   --  rather than a constant, since it can be modified (flipped) by -gnatd8.
+   --  Note that this is a variable rather than a constant, since it can be
+   --  modified (flipped) by -gnatd8.
 
    Target_Short_Enums : constant Boolean := Set_Targ.Short_Enums /= 0;
    --  True if we are in short enums mode, where foreign convention
