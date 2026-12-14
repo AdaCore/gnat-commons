@@ -25172,6 +25172,7 @@ package body Sem_Prag is
                Analyze_If_Present (Pragma_Volatile_Function);
                Analyze_If_Present (Pragma_Global);
                Analyze_If_Present (Pragma_Depends);
+               Analyze_If_Present (Pragma_Side_Effects);
                Analyze_Program_Exit_In_Decl_Part (N);
             end if;
          end Program_Exit;
