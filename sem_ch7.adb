@@ -3922,9 +3922,7 @@ package body Sem_Ch7 is
       --  (so we can use Unit_Requires_Body to check for some other reason).
 
       elsif Is_Package_Or_Generic_Package (Pack_Id)
-        and then Present (Abstract_States (Pack_Id))
-        and then not Is_Null_State
-                       (Node (First_Elmt (Abstract_States (Pack_Id))))
+        and then Has_Non_Null_Abstract_State (Pack_Id)
       then
          Error_Msg_N
            ("info: & requires body (non-null abstract state aspect)?.y?",
