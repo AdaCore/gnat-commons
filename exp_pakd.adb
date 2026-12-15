@@ -1227,17 +1227,17 @@ package body Exp_Pakd is
          --    Obj := Swap (atyp!((Swap (Obj) and Mask1)
          --                         or (shift_left (rhs, Shift))))
 
-         --      where Mask1 is obtained by shifting Cmask left Shift bits
-         --      and then complementing the result.
+         --  where Mask1 is obtained by shifting Cmask left Shift bits and then
+         --  complementing the result.
 
-         --      the "and Mask1" is omitted if rhs is constant and all 1 bits
+         --  the "and Mask1" is omitted if rhs is constant and all 1 bits
 
-         --      the "or ..." is omitted if rhs is constant and all 0 bits
+         --  the "or ..." is omitted if rhs is constant and all 0 bits
 
-         --      rhs is converted to the appropriate type
+         --  rhs is converted to the appropriate type
 
-         --      The result is converted back to the array type, since
-         --      otherwise we lose knowledge of the packed nature.
+         --  The result is converted back to the array type, since otherwise we
+         --  lose knowledge of the packed nature.
 
          --  Determine if right side is all 0 bits or all 1 bits
 
