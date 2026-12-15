@@ -3899,19 +3899,19 @@ package body Exp_Attr is
                             N_Subprogram_Body
                  and then Acts_As_Spec (Parent (Declaration_Node (Pent)))
                then
-                  Store_String_Chars ("B");
+                  Store_String_Char ('B');
 
                --  Case of no body present, always use spec
 
                elsif not Unit_Requires_Body (Pent) then
-                  Store_String_Chars ("S");
+                  Store_String_Char ('S');
 
                --  Otherwise use B for Body_Version, S for spec
 
                elsif Id = Attribute_Body_Version then
-                  Store_String_Chars ("B");
+                  Store_String_Char ('B');
                else
-                  Store_String_Chars ("S");
+                  Store_String_Char ('S');
                end if;
 
                S := End_String;

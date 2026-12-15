@@ -548,7 +548,7 @@ package body Sem_Res is
                Start_String;
 
                if UR_Is_Negative (Expr_Value_R (Expr)) then
-                  Store_String_Chars ("-");
+                  Store_String_Char ('-');
                end if;
 
                Store_String_Chars
