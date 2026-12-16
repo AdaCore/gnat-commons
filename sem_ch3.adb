@@ -12784,9 +12784,6 @@ package body Sem_Ch3 is
                then
                   Post_Error;
                end if;
-
-            elsif not Is_Child_Unit (E) then
-               May_Need_Implicit_Body (E);
             end if;
 
          --  A formal incomplete type (Ada 2012) does not require a completion;

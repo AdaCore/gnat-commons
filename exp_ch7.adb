@@ -61,6 +61,7 @@ with Sem_Aux;        use Sem_Aux;
 with Sem_Ch6;        use Sem_Ch6;
 with Sem_Ch7;        use Sem_Ch7;
 with Sem_Ch8;        use Sem_Ch8;
+with Sem_Prag;       use Sem_Prag;
 with Sem_Res;        use Sem_Res;
 with Sem_Util;       use Sem_Util;
 with Snames;         use Snames;
@@ -4936,6 +4937,195 @@ package body Exp_Ch7 is
       end;
    end Expand_Cleanup_Actions;
 
+   ------------------------------------
+   -- Create_Implicit_Package_Bodies --
+   ------------------------------------
+
+   procedure Create_Implicit_Package_Bodies (N : Node_Id) is
+      function Needs_Implicit_Body (Pack_Id : Entity_Id) return Boolean;
+      --  Determine whether a nested package needs a body for task activation,
+      --  RACW support, an enabled initial condition, or a nested package that
+      --  itself needs an implicit body.
+
+      procedure Create_Bodies_For_Packages (Decls : List_Id);
+      --  Create the implicit bodies needed by package declarations in Decls.
+      --  Ordinary bodies go at the end of the enclosing declarations;
+      --  instance bodies go immediately after their declarations.
+
+      -------------------------
+      -- Needs_Implicit_Body --
+      -------------------------
+
+      function Needs_Implicit_Body (Pack_Id : Entity_Id) return Boolean is
+         IC_Prag : constant Node_Id :=
+                     Get_Pragma (Pack_Id, Pragma_Initial_Condition);
+         E       : Entity_Id;
+
+      --  Start of processing for Needs_Implicit_Body
+
+      begin
+         if Has_Completion (Pack_Id)
+           or else Unit_Requires_Body (Pack_Id)
+         then
+            return False;
+
+         elsif Has_Activation_Chain_Entity (Pack_Id)
+           or else Has_RACW (Pack_Id)
+           or else (Present (IC_Prag)
+                     and then not Is_Ignored_In_Codegen (IC_Prag))
+         then
+            return True;
+         end if;
+
+         --  A package with no elaboration work of its own may still need a
+         --  body to contain a nested package's implicit body. Preserve that
+         --  enclosing body's elaboration point rather than expanding the
+         --  nested body prematurely in its specification.
+
+         E := First_Entity (Pack_Id);
+         while Present (E) loop
+            if Ekind (E) = E_Package
+              and then Needs_Implicit_Body (E)
+            then
+               return True;
+            end if;
+
+            Next_Entity (E);
+         end loop;
+
+         return False;
+      end Needs_Implicit_Body;
+
+      --------------------------------
+      -- Create_Bodies_For_Packages --
+      --------------------------------
+
+      procedure Create_Bodies_For_Packages (Decls : List_Id) is
+         Decl         : Node_Id := First (Decls);
+         Pack_Id      : Entity_Id;
+         Bod          : Node_Id;
+         Loc          : Source_Ptr;
+         Target_Decls : List_Id;
+
+         Saved_SM  : constant SPARK_Mode_Type := SPARK_Mode;
+         Saved_SMP : constant Node_Id := SPARK_Mode_Pragma;
+
+      --  Start of processing for Create_Bodies_For_Packages
+
+      begin
+         while Present (Decl) loop
+            if Nkind (Decl) = N_Package_Declaration then
+               Pack_Id := Defining_Entity (Decl);
+
+               if Needs_Implicit_Body (Pack_Id) then
+                  --  For an instance, the implicit package_body occurs at
+                  --  the place of the instantiation; for ordinary packages,
+                  --  it occurs at the end of the declarative region
+                  --  (RM 7.2(5)).
+                  --
+                  --  We must accordingly set both the sloc (because ABE
+                  --  checks rely on it) and the insertion point (because it
+                  --  determines the actual order of elaboration).
+
+                  if Is_Generic_Instance (Pack_Id) then
+                     Loc := End_Keyword_Location (Decl);
+                  else
+                     Loc := End_Keyword_Location (N);
+                  end if;
+
+                  --  All explicit completions in this declarative region
+                  --  are now known, so supplying the missing body cannot
+                  --  conflict with a later source body.
+
+                  Bod := Make_Package_Body (Loc,
+                    Defining_Unit_Name =>
+                      Make_Defining_Identifier
+                        (Sloc (Pack_Id), Chars (Pack_Id)),
+                    Declarations => New_List);
+                  Set_Corresponding_Spec (Bod, Pack_Id);
+
+                  if Is_Generic_Instance (Pack_Id) then
+                     Insert_After (Decl, Bod);
+                  else
+                     --  For a library spec expanded without its body, put
+                     --  nested implicit bodies in private declarations.
+
+                     if Nkind (N) = N_Package_Declaration then
+                        Target_Decls :=
+                          Private_Declarations (Specification (N));
+
+                        if No (Target_Decls) then
+                           Target_Decls := New_List;
+                           Set_Private_Declarations
+                             (Specification (N), Target_Decls);
+                        end if;
+
+                     --  For other constructs, use their declarations
+
+                     else
+                        Target_Decls := Declarations (N);
+
+                        if No (Target_Decls) then
+                           Target_Decls := New_List;
+                           Set_Declarations (N, Target_Decls);
+                        end if;
+                     end if;
+
+                     Append_To (Target_Decls, Bod);
+                  end if;
+
+                  --  The generated completion must remain outside SPARK
+                  --  when the package's private part switched the mode Off.
+                  --  Restore the enclosing mode before processing siblings.
+
+                  if Present (SPARK_Aux_Pragma (Pack_Id)) then
+                     Install_SPARK_Mode
+                       (Get_SPARK_Mode_From_Annotation
+                          (SPARK_Aux_Pragma (Pack_Id)),
+                        SPARK_Aux_Pragma (Pack_Id));
+                  end if;
+
+                  Analyze (Bod);
+                  Restore_SPARK_Mode (Saved_SM, Saved_SMP);
+               end if;
+            end if;
+
+            Next (Decl);
+         end loop;
+      end Create_Bodies_For_Packages;
+
+   --  Start of processing for Create_Implicit_Package_Bodies
+
+   begin
+      --  Traverse all parts that might contain nested packages
+
+      if Nkind (N) = N_Package_Declaration then
+
+         --  For a library package with no body, create implicit bodies of
+         --  nested packages at the end of private declarations.
+
+         declare
+            Package_Spec : constant Node_Id := Specification (N);
+         begin
+            Create_Bodies_For_Packages (Visible_Declarations (Package_Spec));
+            Create_Bodies_For_Packages (Private_Declarations (Package_Spec));
+         end;
+
+      elsif Nkind (N) = N_Package_Body then
+         declare
+            Package_Spec : constant Node_Id :=
+              Specification (Unit_Declaration_Node (Corresponding_Spec (N)));
+         begin
+            Create_Bodies_For_Packages (Visible_Declarations (Package_Spec));
+            Create_Bodies_For_Packages (Private_Declarations (Package_Spec));
+            Create_Bodies_For_Packages (Declarations (N));
+         end;
+
+      else
+         Create_Bodies_For_Packages (Declarations (N));
+      end if;
+   end Create_Implicit_Package_Bodies;
+
    ---------------------------
    -- Expand_N_Package_Body --
    ---------------------------
@@ -4970,6 +5160,11 @@ package body Exp_Ch7 is
          end if;
 
          Push_Scope (Spec_Id);
+
+         --  All declarations have been analyzed, including any explicit
+         --  completions. Supply the remaining implicit nested bodies.
+
+         Create_Implicit_Package_Bodies (N);
 
          Expand_CUDA_Package (N);
 
@@ -5073,12 +5268,16 @@ package body Exp_Ch7 is
          return;
       end if;
 
-      --  For a package declaration that implies no associated body, generate
-      --  task activation call and RACW supporting bodies now (since we won't
-      --  have a specific separate compilation unit for that).
+      --  A bodyless library unit cannot have a source body (RM 7.2(4)).
+      --  Expand its elaboration code directly in the spec, using internal
+      --  nodes that would not be legal in a source package specification.
+      --  Nested packages may still need implicit bodies. The remote
+      --  caller-stub case also has no body to expand in this compilation.
 
       if No_Body then
          Push_Scope (Id);
+
+         Create_Implicit_Package_Bodies (N);
 
          --  Generate RACW subprogram bodies
 

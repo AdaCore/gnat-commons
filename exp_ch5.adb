@@ -3462,6 +3462,13 @@ package body Exp_Ch5 is
 
    procedure Expand_N_Block_Statement (N : Node_Id) is
    begin
+      --  All explicit completions are now known. Reinstall the block scope
+      --  to analyze implicit nested package bodies before qualifying names.
+
+      Push_Scope (Entity (Identifier (N)));
+      Create_Implicit_Package_Bodies (N);
+      Pop_Scope;
+
       Qualify_Entity_Names (N);
    end Expand_N_Block_Statement;
 

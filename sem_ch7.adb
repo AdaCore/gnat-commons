@@ -1202,12 +1202,10 @@ package body Sem_Ch7 is
 
       if not Body_Required then
 
-         --  If the package spec does not require an explicit body, then there
-         --  are not entities requiring completion in the language sense. Call
-         --  Check_Completion now to ensure that nested package declarations
-         --  that require an implicit body get one. (In the case where a body
-         --  is required, Check_Completion is called at the end of the body's
-         --  declarative part.)
+         --  Check nested declarations for missing required completions even
+         --  when there is no enclosing package body. Optional implicit package
+         --  bodies are supplied later during expansion, after all explicit
+         --  completions in their enclosing declarative region are known.
 
          Check_Completion;
 
@@ -2954,55 +2952,6 @@ package body Sem_Ch7 is
          return True;
       end if;
    end Is_Visible_Dependent;
-
-   ----------------------------
-   -- May_Need_Implicit_Body --
-   ----------------------------
-
-   procedure May_Need_Implicit_Body (E : Entity_Id) is
-      P     : constant Node_Id := Unit_Declaration_Node (E);
-      S     : constant Node_Id := Parent (P);
-      B     : Node_Id;
-      Decls : List_Id;
-
-   begin
-      if not Has_Completion (E)
-        and then Nkind (P) = N_Package_Declaration
-        and then (Has_Activation_Chain_Entity (E)
-                    or else Has_RACW (E)
-                    or else Present (Get_Pragma (E, Pragma_Initial_Condition)))
-      then
-         --  Locate the body after the spec so that the initial condition call
-         --  does not appear to precede the body of its checking procedure.
-
-         B :=
-           Make_Package_Body (End_Keyword_Location (P),
-             Defining_Unit_Name => Make_Defining_Identifier (Sloc (E),
-               Chars => Chars (E)),
-             Declarations  => New_List);
-
-         if Nkind (S) = N_Package_Specification then
-            if Present (Private_Declarations (S)) then
-               Decls := Private_Declarations (S);
-            else
-               Decls := Visible_Declarations (S);
-            end if;
-         else
-            Decls := Declarations (S);
-         end if;
-
-         --  An instance's implicit body belongs at the instantiation, rather
-         --  than at the end of the enclosing declarative part (RM 7.2(5)).
-
-         if Is_Generic_Instance (E) then
-            Insert_After (P, B);
-         else
-            Append (B, Decls);
-         end if;
-
-         Analyze (B);
-      end if;
-   end May_Need_Implicit_Body;
 
    ----------------------
    -- New_Private_Type --

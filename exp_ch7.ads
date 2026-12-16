@@ -31,6 +31,13 @@ package Exp_Ch7 is
    procedure Expand_N_Package_Body        (N : Node_Id);
    procedure Expand_N_Package_Declaration (N : Node_Id);
 
+   procedure Create_Implicit_Package_Bodies (N : Node_Id);
+   --  Supply nested package bodies needed for task activation, RACW support,
+   --  or initial condition checks, after all explicit completions are known.
+   --  N is an executable body, block, or library spec expanded without its
+   --  body. A library unit's own elaboration work stays in its specification;
+   --  this routine only creates bodies for nested packages.
+
    -----------------------------
    -- Finalization Management --
    -----------------------------

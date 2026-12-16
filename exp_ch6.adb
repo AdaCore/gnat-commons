@@ -6165,6 +6165,13 @@ package body Exp_Ch6 is
          Spec_Id := Body_Id;
       end if;
 
+      --  All explicit completions are now known. Reinstall the subprogram
+      --  scope to analyze any implicit nested package bodies.
+
+      Push_Scope (Spec_Id);
+      Create_Implicit_Package_Bodies (N);
+      Pop_Scope;
+
       --  If this is a Pure function which has any parameters whose root type
       --  is System.Address, reset the Pure indication.
       --  This check is also performed when the subprogram is frozen, but we

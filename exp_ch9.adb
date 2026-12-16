@@ -7862,6 +7862,13 @@ package body Exp_Ch9 is
 
    procedure Expand_N_Entry_Body (N : Node_Id) is
    begin
+      --  Reinstall the entry scope to supply implicit nested package bodies
+      --  after all explicit completions have been analyzed.
+
+      Push_Scope (Corresponding_Spec (N));
+      Create_Implicit_Package_Bodies (N);
+      Pop_Scope;
+
       --  Associate discriminals with the next protected operation body to be
       --  expanded.
 
@@ -11380,6 +11387,14 @@ package body Exp_Ch9 is
       if No (Task_Body_Procedure (Ttyp)) then
          return;
       end if;
+
+      --  Supply implicit nested package bodies in the task scope before
+      --  rewriting the task body as its implementing procedure. All explicit
+      --  completions in the declarations are now known.
+
+      Push_Scope (Ttyp);
+      Create_Implicit_Package_Bodies (N);
+      Pop_Scope;
 
       --  Add renaming declarations for discriminals and a declaration for the
       --  entry family index (if applicable).
