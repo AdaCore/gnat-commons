@@ -6442,10 +6442,9 @@ Linker switches can be specified after :switch:`-largs` builder switch.
 .. index:: -fuse-ld=name
 
 :switch:`-fuse-ld={name}`
-  Linker to be used. The default is ``bfd`` for :file:`ld.bfd`; ``gold``
-  (for :file:`ld.gold`) and ``mold`` (for :file:`ld.mold`) are more
-  recent and faster alternatives, but only available on GNU/Linux
-  platforms.
+  Select the linker. The default is ``bfd`` (:file:`ld.bfd`).
+  On GNU/Linux, ``mold`` (:file:`ld.mold`) can link programs faster
+  than ``bfd``.
 
 .. _Binding_with_gnatbind:
 
