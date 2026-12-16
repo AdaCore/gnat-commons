@@ -13053,8 +13053,24 @@ package body Sem_Res is
       Index_Type    : Entity_Id;
       Slice_Subtype : Entity_Id;
       Drange        : constant Node_Id := Discrete_Range (N);
+      Decl          : constant Node_Id := Enclosing_Declaration (N);
+      Related_Id    : Entity_Id := Empty;
+      Suffix_Index  : Int := 0;
 
    begin
+      --  A client's use of an object can reference this subtype's bounds.
+      --  Give the subtype a name independent of earlier expansion choices.
+
+      if Nkind (Decl) in N_Object_Declaration | N_Object_Renaming_Declaration
+        and then Comes_From_Source (Defining_Identifier (Decl))
+        and then Comes_From_Source (Original_Node (N))
+      then
+         Suffix_Index := Source_Suffix_Index (Sloc (Drange), Sloc (Decl));
+         if Suffix_Index > 0 then
+            Related_Id := Defining_Identifier (Decl);
+         end if;
+      end if;
+
       Index_Type := Base_Type (Etype (Drange));
 
       if Is_Entity_Name (Drange) then
@@ -13084,7 +13100,10 @@ package body Sem_Res is
             end;
          end if;
 
-         Index_Subtype := Create_Itype (Subtype_Kind (Ekind (Index_Type)), N);
+         Index_Subtype :=
+           Create_Itype (Subtype_Kind (Ekind (Index_Type)), N,
+             Related_Id => Related_Id, Suffix => 'I',
+             Suffix_Index => Suffix_Index);
 
          --  Take a new copy of Drange (where bounds have been rewritten to
          --  reference side-effect-free names). Using a separate tree ensures
@@ -13104,7 +13123,10 @@ package body Sem_Res is
          Set_Is_Constrained (Index_Subtype);
       end if;
 
-      Slice_Subtype := Create_Itype (E_Array_Subtype, N);
+      Slice_Subtype :=
+        Create_Itype (E_Array_Subtype, N,
+          Related_Id => Related_Id, Suffix => 'S',
+          Suffix_Index => Suffix_Index);
 
       Index := New_Occurrence_Of (Index_Subtype, Loc);
       Set_Etype (Index, Index_Subtype);
