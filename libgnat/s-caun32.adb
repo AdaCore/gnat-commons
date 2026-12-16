@@ -29,12 +29,14 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
-with GNAT.Byte_Swapping;
-
 with System.Address_To_Access_Conversions;
+with System.Byte_Swapping; use System.Byte_Swapping;
 with System.Storage_Elements; use System.Storage_Elements;
 
 package body System.Compare_Array_Unsigned_32 is
+
+   pragma Suppress (Range_Check);
+   --  Required for the manual byte swapping below
 
    type Word is mod 2 ** 32;
    for Word'Size use 32;
@@ -47,8 +49,8 @@ package body System.Compare_Array_Unsigned_32 is
    package To_Word  is new Address_To_Access_Conversions (Word);
    package To_Uword is new Address_To_Access_Conversions (Uword);
 
-   function Swap_Word  is new GNAT.Byte_Swapping.Swapped4 (Word);
-   function Swap_Uword is new GNAT.Byte_Swapping.Swapped4 (Uword);
+   function Swap_W (X : Word) return Word is (Word (Bswap_32 (U32 (X))));
+   function Swap_U (X : Uword) return Uword is (Uword (Bswap_32 (U32 (X))));
 
    -----------------------
    -- Compare_Array_U32 --
@@ -80,8 +82,8 @@ package body System.Compare_Array_Unsigned_32 is
          while Clen /= 0 loop
             if To_Word.To_Pointer (L).all /= To_Word.To_Pointer (R).all then
                if Rev_SSO then
-                  if Swap_Word (To_Word.To_Pointer (L).all) >
-                       Swap_Word (To_Word.To_Pointer (R).all)
+                  if Swap_W (To_Word.To_Pointer (L).all) >
+                       Swap_W (To_Word.To_Pointer (R).all)
                   then
                      return +1;
                   else
@@ -108,8 +110,8 @@ package body System.Compare_Array_Unsigned_32 is
          while Clen /= 0 loop
             if To_Uword.To_Pointer (L).all /= To_Uword.To_Pointer (R).all then
                if Rev_SSO then
-                  if Swap_Uword (To_Uword.To_Pointer (L).all) >
-                       Swap_Uword (To_Uword.To_Pointer (R).all)
+                  if Swap_U (To_Uword.To_Pointer (L).all) >
+                       Swap_U (To_Uword.To_Pointer (R).all)
                   then
                      return +1;
                   else

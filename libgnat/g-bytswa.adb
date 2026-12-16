@@ -77,19 +77,6 @@ package body GNAT.Byte_Swapping is
       return As_Item (Bswap_64 (As_U64 (Input)));
    end Swapped8;
 
-   ---------------
-   -- Swapped16 --
-   ---------------
-
-   function Swapped16 (Input : Item) return Item is
-      function As_U128 is new Unchecked_Conversion (Item, U128);
-      function As_Item is new Unchecked_Conversion (U128, Item);
-      pragma Compile_Time_Warning (Item'Max_Size_In_Storage_Elements /= 16,
-        "storage size must be 16 bytes");
-   begin
-      return As_Item (Bswap_128 (As_U128 (Input)));
-   end Swapped16;
-
    -----------
    -- Swap2 --
    -----------
@@ -122,16 +109,5 @@ package body GNAT.Byte_Swapping is
    begin
       X := Bswap_64 (X);
    end Swap8;
-
-   ------------
-   -- Swap16 --
-   ------------
-
-   procedure Swap16 (Location : System.Address) is
-      X : U128;
-      for X'Address use Location;
-   begin
-      X := Bswap_128 (X);
-   end Swap16;
 
 end GNAT.Byte_Swapping;

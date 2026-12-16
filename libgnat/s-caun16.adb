@@ -29,12 +29,14 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
-with GNAT.Byte_Swapping;
-
 with System.Address_To_Access_Conversions;
+with System.Byte_Swapping; use System.Byte_Swapping;
 with System.Storage_Elements; use System.Storage_Elements;
 
 package body System.Compare_Array_Unsigned_16 is
+
+   pragma Suppress (Range_Check);
+   --  Required for the manual byte swapping below
 
    type Word is mod 2 ** 32;
    for Word'Size use 32;
@@ -52,8 +54,8 @@ package body System.Compare_Array_Unsigned_16 is
    package To_Half  is new Address_To_Access_Conversions (Half);
    package To_Uhalf is new Address_To_Access_Conversions (Uhalf);
 
-   function Swap_Half  is new GNAT.Byte_Swapping.Swapped2 (Half);
-   function Swap_Uhalf is new GNAT.Byte_Swapping.Swapped2 (Uhalf);
+   function Swap_H (X : Half) return Half is (Half (Bswap_16 (U16 (X))));
+   function Swap_U (X : Uhalf) return Uhalf is (Uhalf (Bswap_16 (U16 (X))));
 
    -----------------------
    -- Compare_Array_U16 --
@@ -99,8 +101,8 @@ package body System.Compare_Array_Unsigned_16 is
          while Clen /= 0 loop
             if To_Half.To_Pointer (L).all /= To_Half.To_Pointer (R).all then
                if Rev_SSO then
-                  if Swap_Half (To_Half.To_Pointer (L).all) >
-                       Swap_Half (To_Half.To_Pointer (R).all)
+                  if Swap_H (To_Half.To_Pointer (L).all) >
+                       Swap_H (To_Half.To_Pointer (R).all)
                   then
                      return +1;
                   else
@@ -127,8 +129,8 @@ package body System.Compare_Array_Unsigned_16 is
          while Clen /= 0 loop
             if To_Uhalf.To_Pointer (L).all /= To_Uhalf.To_Pointer (R).all then
                if Rev_SSO then
-                  if Swap_Uhalf (To_Uhalf.To_Pointer (L).all) >
-                       Swap_Uhalf (To_Uhalf.To_Pointer (R).all)
+                  if Swap_U (To_Uhalf.To_Pointer (L).all) >
+                       Swap_U (To_Uhalf.To_Pointer (R).all)
                   then
                      return +1;
                   else
