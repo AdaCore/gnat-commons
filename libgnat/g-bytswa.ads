@@ -29,7 +29,7 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
---  Simple routines for swapping the bytes of 16-, 32-, 64- and 128-bit objects
+--  Simple routines for swapping the bytes of 16-, 32-, and 64-bit objects
 
 --  The generic functions should be instantiated with types that are of a size
 --  in bytes corresponding to the name of the generic. For example, a 2-byte
@@ -189,11 +189,6 @@ package GNAT.Byte_Swapping is
    function Swapped8 (Input : Item) return Item;
    --  Return the 8-byte value of Input with the bytes swapped
 
-   generic
-      type Item is limited private;
-   function Swapped16 (Input : Item) return Item;
-   --  Return the 16-byte value of Input with the bytes swapped
-
    procedure Swap2 (Location : System.Address);
    --  Swap the first 2 bytes of the object starting at the address specified
    --  by Location.
@@ -206,11 +201,6 @@ package GNAT.Byte_Swapping is
    --  Swap the first 8 bytes of the object starting at the address specified
    --  by Location.
 
-   procedure Swap16 (Location : System.Address);
-   --  Swap the first 16 bytes of the object starting at the address specified
-   --  by Location.
-
-   pragma Inline (Swap2, Swap4, Swap8, Swap16);
-   pragma Inline (Swapped2, Swapped4, Swapped8, Swapped16);
+   pragma Inline (Swap2, Swap4, Swap8, Swapped2, Swapped4, Swapped8);
 
 end GNAT.Byte_Swapping;
