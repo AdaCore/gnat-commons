@@ -1765,8 +1765,8 @@ package Opt is
 
    Time_Slice_Set : Boolean := False;
    --  GNATBIND
-   --  Set True if a pragma Time_Slice is processed in the main unit, or
-   --  if the -gnatTnn switch is present to set a time slice value.
+   --  Set True if a pragma Time_Slice is processed in the main unit, or if the
+   --  -Tnn switch is present to set a time slice value.
 
    Time_Slice_Value : Nat;
    --  GNATBIND
@@ -1774,7 +1774,7 @@ package Opt is
    --  Time_Slice pragma has been processed. Set to the time slice value in
    --  microseconds. Negative values are stored as zero, and the value is not
    --  larger than 1_000_000_000 (1000 seconds). Values larger than this are
-   --  reset to this maximum. This can also be set with the -gnatTnn switch.
+   --  reset to this maximum. This can also be set with the -Tnn switch.
 
    Tolerate_Consistency_Errors : Boolean := False;
    --  GNATBIND
