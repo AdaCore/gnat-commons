@@ -3399,7 +3399,6 @@ ADA_EXCLUDE_FILES=$(filter-out \
 rts-err: ; $(RTSERR)
 
 setup-rts: rts-err force
-	@echo "LLVM_BUILD=$(LLVM_BUILD)"
 	$(RMDIR) $(RTSDIR)
 	$(MKDIR) $(RTSDIR)
 	$(CHMOD) u+w $(RTSDIR)
