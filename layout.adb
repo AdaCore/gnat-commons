@@ -1107,11 +1107,15 @@ package body Layout is
                   null;
 
                --  Now we come to the cases where we have inherited alignment
-               --  and size, and overridden the size but not the alignment.
+               --  and size, and overridden the size but not the alignment,
+               --  either directly or with an enumeration representation
+               --  clause.
 
                elsif Has_Attribute_Clause (FST, Attribute_Size)
                  or else Has_Attribute_Clause (FST, Attribute_Object_Size)
                  or else Has_Attribute_Clause (E, Attribute_Object_Size)
+                 or else (Is_Enumeration_Type (FST)
+                           and then Has_Enumeration_Rep_Clause (FST))
                then
                   --  This is tricky, it might be thought that we should try to
                   --  inherit the alignment, since that's what the RM implies,
