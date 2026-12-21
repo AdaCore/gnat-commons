@@ -5174,12 +5174,6 @@ package body Exp_Ch6 is
      --  cause a temporary to be created.
 
    begin
-      --  The decision will be made after the EWA node is expanded
-
-      if Nkind (Par) = N_Expression_With_Actions then
-         return;
-      end if;
-
       --  Optimization: if the returned value is returned again, then no need
       --  to copy/readjust/finalize, we can just pass the value through (see
       --  Expand_Simple_Function_Return), and thus no attachment is needed.
@@ -5199,15 +5193,17 @@ package body Exp_Ch6 is
 
       if Nkind (Par) in N_Object_Declaration | N_Delta_Aggregate
         and then Expression (Par) = N
+        and then not Use_Sec_Stack
       then
-         if not Use_Sec_Stack then
-            return;
-         end if;
+         return;
+      end if;
 
       --  Note that object declarations are also distributed into conditional
       --  expressions, but we may be invoked before this distribution is done.
 
-      elsif Is_Distributable_Declaration  (Uncond_Par) then
+      if Is_Distributable_Declaration (Uncond_Par)
+        and then not Use_Sec_Stack
+      then
          return;
       end if;
 

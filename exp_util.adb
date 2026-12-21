@@ -15543,6 +15543,9 @@ package body Exp_Util is
             when N_If_Expression =>
                exit when Node = First (Expressions (Parent_Node));
 
+            when N_Expression_With_Actions =>
+               exit when Node /= Expression (Parent_Node);
+
             when others =>
                exit;
          end case;
