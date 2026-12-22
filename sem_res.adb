@@ -103,15 +103,6 @@ package body Sem_Res is
    -- Local Subprograms --
    -----------------------
 
-   procedure Apply_Check_To_Dependent_Expression
-     (Expr : Node_Id;
-      Typ  : Entity_Id);
-   --  When a dependent expression is of a subtype different from the context
-   --  subtype, insert a qualification to ensure the generation of a constraint
-   --  check, except for array types for which we apply a length check, given
-   --  that the context in general allows sliding, while a qualified expression
-   --  forces equality of bounds.
-
    procedure Check_Discriminant_Use (N : Node_Id);
    --  Enforce the restrictions on the use of discriminants when constraining
    --  a component of a discriminated type (record or concurrent type).
@@ -473,39 +464,6 @@ package body Sem_Res is
            Scope_Suppress;
       end if;
    end Analyze_And_Resolve;
-
-   -----------------------------------------
-   -- Apply_Check_To_Dependent_Expression --
-   -----------------------------------------
-
-   procedure Apply_Check_To_Dependent_Expression
-     (Expr : Node_Id;
-      Typ  : Entity_Id)
-   is
-      Expr_Typ : constant Entity_Id  := Etype (Expr);
-      Loc      : constant Source_Ptr := Sloc (Expr);
-
-   begin
-      if Expr_Typ = Typ
-        or else Is_Tagged_Type (Typ)
-        or else Is_Access_Type (Typ)
-        or else not Is_Constrained (Typ)
-        or else Inside_A_Generic
-      then
-         null;
-
-      elsif Is_Array_Type (Typ) then
-         Apply_Length_Check (Expr, Typ);
-
-      else
-         Rewrite (Expr,
-           Make_Qualified_Expression (Loc,
-             Subtype_Mark => New_Occurrence_Of (Typ, Loc),
-             Expression   => Relocate_Node (Expr)));
-
-         Analyze_And_Resolve (Expr, Typ);
-      end if;
-   end Apply_Check_To_Dependent_Expression;
 
    ----------------------------
    -- Check_Discriminant_Use --
@@ -7887,6 +7845,7 @@ package body Sem_Res is
    procedure Resolve_Case_Expression (N : Node_Id; Typ : Entity_Id) is
       Alt      : Node_Id;
       Alt_Expr : Node_Id;
+      Alt_Typ  : Entity_Id;
       Is_Dyn   : Boolean;
 
    begin
@@ -7899,8 +7858,22 @@ package body Sem_Res is
          end if;
 
          Resolve_Dependent_Expression (N, Alt_Expr, Typ);
+
          Check_Unset_Reference (Alt_Expr);
-         Apply_Check_To_Dependent_Expression (Alt_Expr, Typ);
+         Alt_Typ := Etype (Alt_Expr);
+
+         --  When the expression is of a scalar subtype different from the
+         --  result subtype, then insert a conversion to ensure the generation
+         --  of a constraint check.
+
+         if Is_Scalar_Type (Alt_Typ) and then Alt_Typ /= Typ then
+            Rewrite (Alt_Expr, Convert_To (Typ, Alt_Expr));
+            Analyze_And_Resolve (Alt_Expr, Typ);
+
+         elsif Is_Array_Type (Typ) then
+            Apply_Length_Check (Alt_Expr, Typ);
+         end if;
+
          Next (Alt);
       end loop;
 
@@ -9782,6 +9755,46 @@ package body Sem_Res is
    procedure Resolve_If_Expression (N : Node_Id; Typ : Entity_Id) is
       Condition : constant Node_Id := First (Expressions (N));
 
+      procedure Apply_Check (Expr : Node_Id; Result_Type : Entity_Id);
+      --  When a dependent expression is of a subtype different from
+      --  the context subtype, then insert a qualification to ensure
+      --  the generation of a constraint check. This was previously
+      --  for scalar types. For array types apply a length check, given
+      --  that the context in general allows sliding, while a qualified
+      --  expression forces equality of bounds.
+
+      -----------------
+      -- Apply_Check --
+      -----------------
+
+      procedure Apply_Check (Expr : Node_Id; Result_Type : Entity_Id) is
+         Expr_Typ : constant Entity_Id  := Etype (Expr);
+         Loc      : constant Source_Ptr := Sloc (Expr);
+
+      begin
+         if Expr_Typ = Typ
+           or else Is_Tagged_Type (Typ)
+           or else Is_Access_Type (Typ)
+           or else not Is_Constrained (Typ)
+           or else Inside_A_Generic
+         then
+            null;
+
+         elsif Is_Array_Type (Typ) then
+            Apply_Length_Check (Expr, Typ);
+
+         else
+            Rewrite (Expr,
+              Make_Qualified_Expression (Loc,
+                Subtype_Mark => New_Occurrence_Of (Result_Type, Loc),
+                Expression   => Relocate_Node (Expr)));
+
+            Analyze_And_Resolve (Expr, Result_Type);
+         end if;
+      end Apply_Check;
+
+      --  Local variables
+
       Else_Expr : Node_Id;
       Then_Expr : Node_Id;
 
@@ -9824,8 +9837,9 @@ package body Sem_Res is
       Check_Unset_Reference (Condition);
 
       Resolve_Dependent_Expression (N, Then_Expr, Result_Type);
+
       Check_Unset_Reference (Then_Expr);
-      Apply_Check_To_Dependent_Expression (Then_Expr, Result_Type);
+      Apply_Check (Then_Expr, Result_Type);
 
       Else_Expr := Next (Then_Expr);
 
@@ -9833,8 +9847,9 @@ package body Sem_Res is
 
       if Present (Else_Expr) then
          Resolve_Dependent_Expression (N, Else_Expr, Result_Type);
+
          Check_Unset_Reference (Else_Expr);
-         Apply_Check_To_Dependent_Expression (Else_Expr, Result_Type);
+         Apply_Check (Else_Expr, Result_Type);
 
          --  Apply RM 4.5.7 (17/3): whether the expression is statically or
          --  dynamically tagged must be known statically.
