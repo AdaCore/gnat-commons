@@ -5193,17 +5193,15 @@ package body Exp_Ch6 is
 
       if Nkind (Par) in N_Object_Declaration | N_Delta_Aggregate
         and then Expression (Par) = N
-        and then not Use_Sec_Stack
       then
-         return;
-      end if;
+         if not Use_Sec_Stack then
+            return;
+         end if;
 
       --  Note that object declarations are also distributed into conditional
       --  expressions, but we may be invoked before this distribution is done.
 
-      if Is_Distributable_Declaration (Uncond_Par)
-        and then not Use_Sec_Stack
-      then
+      elsif Is_Distributable_Declaration (Uncond_Par) then
          return;
       end if;
 
