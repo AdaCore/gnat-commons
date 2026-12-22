@@ -1077,12 +1077,21 @@ package body Exp_Ch4 is
          --  Needs_Finalization (DesigT) may differ from Needs_Finalization (T)
          --  if one of the two types is class-wide, and the other is not.
 
+         --  Note that we really need to test the expression of the qualified
+         --  expression of the allocator for the presence of a function call,
+         --  and not the ultimately unqualified expression Exp here, to match
+         --  Expand_Ctrl_Function_Call which looks through the first qualified
+         --  expression only, as well as Expand_Simple_Function_Return which
+         --  does not look through qualified expression to find function calls
+         --  and, therefore, may create an allocator for the return stack with
+         --  a qualified expression nested in that of the allocator.
+
          if Needs_Finalization (DesigT)
            and then Needs_Finalization (T)
            and then not Is_Inherently_Limited_Type (T)
            and then not Aggr_In_Place
            and then not Delayed_Cond_Expr
-           and then Nkind (Exp) /= N_Function_Call
+           and then Nkind (Expression (Expression (N))) /= N_Function_Call
            and then not Special_Return
          then
             declare
