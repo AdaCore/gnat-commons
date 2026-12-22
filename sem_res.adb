@@ -487,9 +487,10 @@ package body Sem_Res is
 
    begin
       if Expr_Typ = Typ
-        or else Is_Tagged_Type (Typ)
-        or else Is_Access_Type (Typ)
         or else not Is_Constrained (Typ)
+        or else Is_Access_Type (Typ)
+        or else (Is_Record_Type (Typ) and then not Has_Discriminants (Typ))
+        or else Is_Tagged_Type (Typ)
         or else Inside_A_Generic
       then
          null;
