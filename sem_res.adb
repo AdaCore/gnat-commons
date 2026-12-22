@@ -103,21 +103,14 @@ package body Sem_Res is
    -- Local Subprograms --
    -----------------------
 
-   --  Second pass (top-down) type checking and overload resolution procedures
-   --  Typ is the type required by context. These procedures propagate the
-   --  type information recursively to the descendants of N. If the node is not
-   --  overloaded, its Etype is established in the first pass. If overloaded,
-   --  the Resolve routines set the correct type. For arithmetic operators, the
-   --  Etype is the base type of the context.
-
-   --  Note that Resolve_Attribute is separated off in Sem_Attr
-
-   function Has_Applicable_User_Defined_Literal
-     (N   : Node_Id;
-      Typ : Entity_Id) return Boolean;
-   --  Check whether N is a literal or a named number, and whether Typ has a
-   --  user-defined literal aspect that may apply to N. In this case, replace
-   --  N with a call to the corresponding function and return True.
+   procedure Apply_Check_To_Dependent_Expression
+     (Expr : Node_Id;
+      Typ  : Entity_Id);
+   --  When a dependent expression is of a subtype different from the context
+   --  subtype, insert a qualification to ensure the generation of a constraint
+   --  check, except for array types for which we apply a length check, given
+   --  that the context in general allows sliding, while a qualified expression
+   --  forces equality of bounds.
 
    procedure Check_Discriminant_Use (N : Node_Id);
    --  Enforce the restrictions on the use of discriminants when constraining
@@ -145,6 +138,13 @@ package body Sem_Res is
    --  the root type of the operands is Standard.Boolean, then a check is made
    --  for restriction No_Direct_Boolean_Operators. This procedure also handles
    --  the style check for Style_Check_Boolean_And_Or.
+
+   function Has_Applicable_User_Defined_Literal
+     (N   : Node_Id;
+      Typ : Entity_Id) return Boolean;
+   --  Check whether N is a literal or a named number, and whether Typ has a
+   --  user-defined literal aspect that may apply to N. In this case, replace
+   --  N with a call to the corresponding function and return True.
 
    function Is_Atomic_Non_VFA_Ref_With_Address (N : Node_Id) return Boolean;
    --  N is either an indexed component or a selected component. Return true
@@ -219,6 +219,15 @@ package body Sem_Res is
    procedure Resolve_Op_Concat_Rest (N : Node_Id; Typ : Entity_Id);
    --  Does the "rest" of the work of Resolve_Op_Concat, after the left operand
    --  has been resolved. See Resolve_Op_Concat for details.
+
+   --  Second pass (top-down) type checking and overload resolution procedures
+   --  Typ is the type required by context. These procedures propagate the
+   --  type information recursively to the descendants of N. If the node is not
+   --  overloaded, its Etype is established in the first pass. If overloaded,
+   --  the Resolve routines set the correct type. For arithmetic operators, the
+   --  Etype is the base type of the context.
+
+   --  Note that Resolve_Attribute is separated off in Sem_Attr
 
    procedure Resolve_Allocator                 (N : Node_Id; Typ : Entity_Id);
    procedure Resolve_Arithmetic_Op             (N : Node_Id; Typ : Entity_Id);
@@ -465,180 +474,38 @@ package body Sem_Res is
       end if;
    end Analyze_And_Resolve;
 
-   -------------------------------------
-   -- Has_Applicable_User_Defined_Literal --
-   -------------------------------------
+   -----------------------------------------
+   -- Apply_Check_To_Dependent_Expression --
+   -----------------------------------------
 
-   function Has_Applicable_User_Defined_Literal
-     (N   : Node_Id;
-      Typ : Entity_Id) return Boolean
+   procedure Apply_Check_To_Dependent_Expression
+     (Expr : Node_Id;
+      Typ  : Entity_Id)
    is
-      Loc  : constant Source_Ptr := Sloc (N);
-      Literal_Aspect_Map :
-        constant array (N_Numeric_Or_String_Literal) of Aspect_Id :=
-          (N_Integer_Literal             => Aspect_Integer_Literal,
-           N_Interpolated_String_Literal => Aspect_String_Literal,
-           N_Real_Literal                => Aspect_Real_Literal,
-           N_String_Literal              => Aspect_String_Literal);
-
-      Named_Number_Aspect_Map : constant array (Named_Kind) of Aspect_Id :=
-        (E_Named_Integer => Aspect_Integer_Literal,
-         E_Named_Real    => Aspect_Real_Literal);
-
-      Lit_Aspect : Aspect_Id;
-
-      Callee : Entity_Id;
-      Name   : Node_Id;
-      Param1 : Node_Id;
-      Param2 : Node_Id;
-      Params : List_Id;
-      Call   : Node_Id;
-      Expr   : Node_Id;
+      Expr_Typ : constant Entity_Id  := Etype (Expr);
+      Loc      : constant Source_Ptr := Sloc (Expr);
 
    begin
-      if (Nkind (N) in N_Numeric_Or_String_Literal
-                     | N_Interpolated_String_Literal
-           and then Present
-            (Find_Aspect (Typ, Literal_Aspect_Map (Nkind (N)))))
-        or else
-          (Nkind (N) = N_Identifier
-            and then Is_Named_Number (Entity (N))
-            and then
-              Present
-                (Find_Aspect
-                  (Typ, Named_Number_Aspect_Map (Ekind (Entity (N))))))
+      if Expr_Typ = Typ
+        or else Is_Tagged_Type (Typ)
+        or else Is_Access_Type (Typ)
+        or else not Is_Constrained (Typ)
+        or else Inside_A_Generic
       then
-         Lit_Aspect :=
-           (if Nkind (N) = N_Identifier
-            then Named_Number_Aspect_Map (Ekind (Entity (N)))
-            else Literal_Aspect_Map (Nkind (N)));
-         Callee :=
-           Entity (Expression (Find_Aspect (Typ, Lit_Aspect)));
-         Name := Make_Identifier (Loc, Chars (Callee));
+         null;
 
-         --  It seems that we shouldn't need to retrieve the corresponding
-         --  primitive for a derived type at this point, because it should
-         --  have been determined earlier by Inherit_Nonoverridable_Aspects,
-         --  but the wrapper function created for a literal function when the
-         --  type is frozen gets created too late, so we search again at this
-         --  point. Would be nice to find a way to avoid this. ???
-
-         if Is_Derived_Type (Typ) then
-            Callee :=
-              Corresponding_Op_Of_Derived_Type
-                (Ancestor_Op     => Callee,
-                 Descendant_Type => Base_Type (Typ));
-         end if;
-
-         --  Handle an identifier that denotes a named number.
-
-         if Nkind (N) = N_Identifier then
-            Expr := Expression (Declaration_Node (Entity (N)));
-
-            if Ekind (Entity (N)) = E_Named_Integer then
-               UI_Image (Expr_Value (Expr), Decimal);
-               Start_String;
-               Store_String_Chars
-                 (UI_Image_Buffer (1 .. UI_Image_Length));
-               Param1 := Make_String_Literal (Loc, End_String);
-               Params := New_List (Param1);
-
-            else
-               UI_Image (Norm_Num (Expr_Value_R (Expr)), Decimal);
-               Start_String;
-
-               if UR_Is_Negative (Expr_Value_R (Expr)) then
-                  Store_String_Char ('-');
-               end if;
-
-               Store_String_Chars
-                 (UI_Image_Buffer (1 .. UI_Image_Length));
-               Param1 := Make_String_Literal (Loc, End_String);
-
-               --  Note: Set_Etype is called below on Param1
-
-               UI_Image (Norm_Den (Expr_Value_R (Expr)), Decimal);
-               Start_String;
-               Store_String_Chars
-                 (UI_Image_Buffer (1 .. UI_Image_Length));
-               Param2 := Make_String_Literal (Loc, End_String);
-               Set_Etype (Param2, Standard_String);
-
-               Params := New_List (Param1, Param2);
-
-               if Present (Related_Expression (Callee)) then
-                  Callee := Related_Expression (Callee);
-               else
-                  Error_Msg_NE
-                    ("cannot resolve & for a named real", N, Callee);
-                  return False;
-               end if;
-            end if;
-
-         elsif Nkind (N) = N_String_Literal then
-            Param1 := Make_String_Literal (Loc, Strval (N));
-            Params := New_List (Param1);
-
-         elsif Nkind (N) = N_Interpolated_String_Literal then
-            Param1 := New_Copy_Tree (N);
-            Params := New_List (Param1);
-
-         else
-            Param1 :=
-              Make_String_Literal
-                (Loc, String_From_Numeric_Literal (N));
-            Params := New_List (Param1);
-         end if;
-
-         Call :=
-           Make_Function_Call
-             (Sloc                   => Loc,
-              Name                   => Name,
-              Parameter_Associations => Params);
-
-         Set_Entity (Name, Callee);
-         Set_Is_Overloaded (Name, False);
-
-         if Lit_Aspect = Aspect_String_Literal then
-            Set_Etype (Param1, Standard_Wide_Wide_String);
-         else
-            Set_Etype (Param1, Standard_String);
-         end if;
-
-         Set_Etype (Call, Etype (Callee));
-
-         --  Conversion not needed if the result type of the call is class-wide
-         --  or if the result type matches the context type.
-
-         if not Is_Class_Wide_Type (Typ)
-           and then Base_Type (Etype (Call)) /= Base_Type (Typ)
-         then
-            --  Conversion may be needed in case of an inherited
-            --  aspect of a derived type. For a null extension, we
-            --  use a null extension aggregate instead because the
-            --  downward type conversion would be illegal.
-
-            if Is_Null_Extension_Of
-                 (Descendant => Typ,
-                  Ancestor   => Etype (Call))
-            then
-               Call := Make_Extension_Aggregate (Loc,
-                         Ancestor_Part       => Call,
-                         Null_Record_Present => True);
-            else
-               Call := Convert_To (Typ, Call);
-            end if;
-         end if;
-
-         Rewrite (N, Call);
-
-         Analyze_And_Resolve (N, Typ);
-         return True;
+      elsif Is_Array_Type (Typ) then
+         Apply_Length_Check (Expr, Typ);
 
       else
-         return False;
+         Rewrite (Expr,
+           Make_Qualified_Expression (Loc,
+             Subtype_Mark => New_Occurrence_Of (Typ, Loc),
+             Expression   => Relocate_Node (Expr)));
+
+         Analyze_And_Resolve (Expr, Typ);
       end if;
-   end Has_Applicable_User_Defined_Literal;
+   end Apply_Check_To_Dependent_Expression;
 
    ----------------------------
    -- Check_Discriminant_Use --
@@ -1493,6 +1360,181 @@ package body Sem_Res is
          Set_Etype (N, Any_String);
       end if;
    end Check_Parameterless_Call;
+
+   -------------------------------------
+   -- Has_Applicable_User_Defined_Literal --
+   -------------------------------------
+
+   function Has_Applicable_User_Defined_Literal
+     (N   : Node_Id;
+      Typ : Entity_Id) return Boolean
+   is
+      Loc  : constant Source_Ptr := Sloc (N);
+      Literal_Aspect_Map :
+        constant array (N_Numeric_Or_String_Literal) of Aspect_Id :=
+          (N_Integer_Literal             => Aspect_Integer_Literal,
+           N_Interpolated_String_Literal => Aspect_String_Literal,
+           N_Real_Literal                => Aspect_Real_Literal,
+           N_String_Literal              => Aspect_String_Literal);
+
+      Named_Number_Aspect_Map : constant array (Named_Kind) of Aspect_Id :=
+        (E_Named_Integer => Aspect_Integer_Literal,
+         E_Named_Real    => Aspect_Real_Literal);
+
+      Lit_Aspect : Aspect_Id;
+
+      Callee : Entity_Id;
+      Name   : Node_Id;
+      Param1 : Node_Id;
+      Param2 : Node_Id;
+      Params : List_Id;
+      Call   : Node_Id;
+      Expr   : Node_Id;
+
+   begin
+      if (Nkind (N) in N_Numeric_Or_String_Literal
+                     | N_Interpolated_String_Literal
+           and then Present
+            (Find_Aspect (Typ, Literal_Aspect_Map (Nkind (N)))))
+        or else
+          (Nkind (N) = N_Identifier
+            and then Is_Named_Number (Entity (N))
+            and then
+              Present
+                (Find_Aspect
+                  (Typ, Named_Number_Aspect_Map (Ekind (Entity (N))))))
+      then
+         Lit_Aspect :=
+           (if Nkind (N) = N_Identifier
+            then Named_Number_Aspect_Map (Ekind (Entity (N)))
+            else Literal_Aspect_Map (Nkind (N)));
+         Callee :=
+           Entity (Expression (Find_Aspect (Typ, Lit_Aspect)));
+         Name := Make_Identifier (Loc, Chars (Callee));
+
+         --  It seems that we shouldn't need to retrieve the corresponding
+         --  primitive for a derived type at this point, because it should
+         --  have been determined earlier by Inherit_Nonoverridable_Aspects,
+         --  but the wrapper function created for a literal function when the
+         --  type is frozen gets created too late, so we search again at this
+         --  point. Would be nice to find a way to avoid this. ???
+
+         if Is_Derived_Type (Typ) then
+            Callee :=
+              Corresponding_Op_Of_Derived_Type
+                (Ancestor_Op     => Callee,
+                 Descendant_Type => Base_Type (Typ));
+         end if;
+
+         --  Handle an identifier that denotes a named number.
+
+         if Nkind (N) = N_Identifier then
+            Expr := Expression (Declaration_Node (Entity (N)));
+
+            if Ekind (Entity (N)) = E_Named_Integer then
+               UI_Image (Expr_Value (Expr), Decimal);
+               Start_String;
+               Store_String_Chars
+                 (UI_Image_Buffer (1 .. UI_Image_Length));
+               Param1 := Make_String_Literal (Loc, End_String);
+               Params := New_List (Param1);
+
+            else
+               UI_Image (Norm_Num (Expr_Value_R (Expr)), Decimal);
+               Start_String;
+
+               if UR_Is_Negative (Expr_Value_R (Expr)) then
+                  Store_String_Char ('-');
+               end if;
+
+               Store_String_Chars
+                 (UI_Image_Buffer (1 .. UI_Image_Length));
+               Param1 := Make_String_Literal (Loc, End_String);
+
+               --  Note: Set_Etype is called below on Param1
+
+               UI_Image (Norm_Den (Expr_Value_R (Expr)), Decimal);
+               Start_String;
+               Store_String_Chars
+                 (UI_Image_Buffer (1 .. UI_Image_Length));
+               Param2 := Make_String_Literal (Loc, End_String);
+               Set_Etype (Param2, Standard_String);
+
+               Params := New_List (Param1, Param2);
+
+               if Present (Related_Expression (Callee)) then
+                  Callee := Related_Expression (Callee);
+               else
+                  Error_Msg_NE
+                    ("cannot resolve & for a named real", N, Callee);
+                  return False;
+               end if;
+            end if;
+
+         elsif Nkind (N) = N_String_Literal then
+            Param1 := Make_String_Literal (Loc, Strval (N));
+            Params := New_List (Param1);
+
+         elsif Nkind (N) = N_Interpolated_String_Literal then
+            Param1 := New_Copy_Tree (N);
+            Params := New_List (Param1);
+
+         else
+            Param1 :=
+              Make_String_Literal
+                (Loc, String_From_Numeric_Literal (N));
+            Params := New_List (Param1);
+         end if;
+
+         Call :=
+           Make_Function_Call
+             (Sloc                   => Loc,
+              Name                   => Name,
+              Parameter_Associations => Params);
+
+         Set_Entity (Name, Callee);
+         Set_Is_Overloaded (Name, False);
+
+         if Lit_Aspect = Aspect_String_Literal then
+            Set_Etype (Param1, Standard_Wide_Wide_String);
+         else
+            Set_Etype (Param1, Standard_String);
+         end if;
+
+         Set_Etype (Call, Etype (Callee));
+
+         --  Conversion not needed if the result type of the call is class-wide
+         --  or if the result type matches the context type.
+
+         if not Is_Class_Wide_Type (Typ)
+           and then Base_Type (Etype (Call)) /= Base_Type (Typ)
+         then
+            --  Conversion may be needed in case of an inherited
+            --  aspect of a derived type. For a null extension, we
+            --  use a null extension aggregate instead because the
+            --  downward type conversion would be illegal.
+
+            if Is_Null_Extension_Of
+                 (Descendant => Typ,
+                  Ancestor   => Etype (Call))
+            then
+               Call := Make_Extension_Aggregate (Loc,
+                         Ancestor_Part       => Call,
+                         Null_Record_Present => True);
+            else
+               Call := Convert_To (Typ, Call);
+            end if;
+         end if;
+
+         Rewrite (N, Call);
+
+         Analyze_And_Resolve (N, Typ);
+         return True;
+
+      else
+         return False;
+      end if;
+   end Has_Applicable_User_Defined_Literal;
 
    ----------------------------------------
    -- Is_Atomic_Non_VFA_Ref_With_Address --
@@ -7845,7 +7887,6 @@ package body Sem_Res is
    procedure Resolve_Case_Expression (N : Node_Id; Typ : Entity_Id) is
       Alt      : Node_Id;
       Alt_Expr : Node_Id;
-      Alt_Typ  : Entity_Id;
       Is_Dyn   : Boolean;
 
    begin
@@ -7858,22 +7899,8 @@ package body Sem_Res is
          end if;
 
          Resolve_Dependent_Expression (N, Alt_Expr, Typ);
-
          Check_Unset_Reference (Alt_Expr);
-         Alt_Typ := Etype (Alt_Expr);
-
-         --  When the expression is of a scalar subtype different from the
-         --  result subtype, then insert a conversion to ensure the generation
-         --  of a constraint check.
-
-         if Is_Scalar_Type (Alt_Typ) and then Alt_Typ /= Typ then
-            Rewrite (Alt_Expr, Convert_To (Typ, Alt_Expr));
-            Analyze_And_Resolve (Alt_Expr, Typ);
-
-         elsif Is_Array_Type (Typ) then
-            Apply_Length_Check (Alt_Expr, Typ);
-         end if;
-
+         Apply_Check_To_Dependent_Expression (Alt_Expr, Typ);
          Next (Alt);
       end loop;
 
@@ -9755,46 +9782,6 @@ package body Sem_Res is
    procedure Resolve_If_Expression (N : Node_Id; Typ : Entity_Id) is
       Condition : constant Node_Id := First (Expressions (N));
 
-      procedure Apply_Check (Expr : Node_Id; Result_Type : Entity_Id);
-      --  When a dependent expression is of a subtype different from
-      --  the context subtype, then insert a qualification to ensure
-      --  the generation of a constraint check. This was previously
-      --  for scalar types. For array types apply a length check, given
-      --  that the context in general allows sliding, while a qualified
-      --  expression forces equality of bounds.
-
-      -----------------
-      -- Apply_Check --
-      -----------------
-
-      procedure Apply_Check (Expr : Node_Id; Result_Type : Entity_Id) is
-         Expr_Typ : constant Entity_Id  := Etype (Expr);
-         Loc      : constant Source_Ptr := Sloc (Expr);
-
-      begin
-         if Expr_Typ = Typ
-           or else Is_Tagged_Type (Typ)
-           or else Is_Access_Type (Typ)
-           or else not Is_Constrained (Typ)
-           or else Inside_A_Generic
-         then
-            null;
-
-         elsif Is_Array_Type (Typ) then
-            Apply_Length_Check (Expr, Typ);
-
-         else
-            Rewrite (Expr,
-              Make_Qualified_Expression (Loc,
-                Subtype_Mark => New_Occurrence_Of (Result_Type, Loc),
-                Expression   => Relocate_Node (Expr)));
-
-            Analyze_And_Resolve (Expr, Result_Type);
-         end if;
-      end Apply_Check;
-
-      --  Local variables
-
       Else_Expr : Node_Id;
       Then_Expr : Node_Id;
 
@@ -9837,9 +9824,8 @@ package body Sem_Res is
       Check_Unset_Reference (Condition);
 
       Resolve_Dependent_Expression (N, Then_Expr, Result_Type);
-
       Check_Unset_Reference (Then_Expr);
-      Apply_Check (Then_Expr, Result_Type);
+      Apply_Check_To_Dependent_Expression (Then_Expr, Result_Type);
 
       Else_Expr := Next (Then_Expr);
 
@@ -9847,9 +9833,8 @@ package body Sem_Res is
 
       if Present (Else_Expr) then
          Resolve_Dependent_Expression (N, Else_Expr, Result_Type);
-
          Check_Unset_Reference (Else_Expr);
-         Apply_Check (Else_Expr, Result_Type);
+         Apply_Check_To_Dependent_Expression (Else_Expr, Result_Type);
 
          --  Apply RM 4.5.7 (17/3): whether the expression is statically or
          --  dynamically tagged must be known statically.
