@@ -21049,18 +21049,19 @@ package body Sem_Util is
             --  A view conversion of a tagged object is an object reference
 
             when N_Type_Conversion =>
-               if Ada_Version <= Ada_2012 then
-                  --  A view conversion of a tagged object is an object
-                  --  reference.
+               --  AI12-0226: A value conversion of an object is an object.
+               --  We also consider conversions generated during expansion
+               --  to be transparent in earlier versions of the language.
+
+               if Ada_Version >= Ada_2022 or else Conversion_OK (N) then
+                  return Is_Object_Reference (Expression (N));
+
+               --  A view conversion of a tagged object is an object reference
+
+               else
                   return Is_Tagged_Type (Etype (Subtype_Mark (N)))
                     and then Is_Tagged_Type (Etype (Expression (N)))
                     and then Is_Object_Reference (Expression (N));
-
-               else
-                  --  AI12-0226: In Ada 2022 a value conversion of an object is
-                  --  an object.
-
-                  return Is_Object_Reference (Expression (N));
                end if;
 
             --  An unchecked type conversion is considered to be an object if

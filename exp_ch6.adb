@@ -4664,34 +4664,35 @@ package body Exp_Ch6 is
 
       --  If the subprogram is a renaming, or if it is inherited, replace it in
       --  the call with the name of the actual subprogram being called. If this
-      --  is a dispatching call, the run-time decides what to call. The Alias
-      --  attribute does not apply to entries.
+      --  is a dispatching call, the replacement will be done at run time.
 
-      if Nkind (Call_Node) /= N_Entry_Call_Statement
+      if Present (Parent_Subp)
         and then No (Controlling_Argument (Call_Node))
-        and then Present (Parent_Subp)
         and then not Is_Direct_Deep_Call (Subp)
       then
-         if Present (Inherited_From_Formal (Subp)) then
-            Parent_Subp := Inherited_From_Formal (Subp);
-         else
-            Parent_Subp := Ultimate_Alias (Parent_Subp);
-         end if;
+         --  First deal with the peculiar case of untagged formal derived types
 
-         --  The below setting of Entity is suspect, see F109-018 discussion???
+         declare
+            From_Formal : constant Entity_Id := Inherited_From_Formal (Subp);
+
+         begin
+            if Present (From_Formal) then
+               Parent_Subp := From_Formal;
+            else
+               Parent_Subp := Ultimate_Alias (Parent_Subp);
+            end if;
+         end;
+
+         --  Now do the direct replacement of the Entity of the Name
 
          Set_Entity (Name (Call_Node), Parent_Subp);
 
          --  Inspect all formals of derived subprogram Subp. Compare parameter
          --  types with the parent subprogram and check whether an actual may
          --  need a type conversion to the corresponding formal of the parent
-         --  subprogram.
+         --  subprogram. But that's not necessary for intrinsic subprograms.
 
-         --  Not clear whether intrinsic subprograms need such conversions. ???
-
-         if not Is_Intrinsic_Subprogram (Parent_Subp)
-           or else Is_Generic_Instance (Parent_Subp)
-         then
+         if not Is_Intrinsic_Subprogram (Parent_Subp) then
             declare
                procedure Convert (Act : Node_Id; Typ : Entity_Id);
                --  Rewrite node Act as a type conversion of Act to Typ. Analyze
@@ -4794,6 +4795,40 @@ package body Exp_Ch6 is
                   Next_Formal (Parent_Formal);
                end loop;
             end;
+
+            --  In the case of an inherited function returning the type that is
+            --  derived, changing the Entity of the Name above has introduced a
+            --  type mismatch between the call node and the new entity, that we
+            --  fix for the code generator by introducing a type conversion.
+
+            if Base_Type (Etype (Call_Node)) /= Base_Type (Etype (Parent_Subp))
+              and then not
+                (From_Limited_With (Etype (Parent_Subp))
+                  and then
+                    Non_Limited_View (Etype (Parent_Subp)) = Etype (Call_Node))
+            then
+               declare
+                  Typ : constant Entity_Id := Etype (Call_Node);
+
+               begin
+                  --  Restore type consistency for the call node
+
+                  Set_Etype (Name (Call_Node), Etype (Parent_Subp));
+                  Set_Etype (Call_Node, Etype (Parent_Subp));
+
+                  --  Rewrite it as an OK conversion and block its reanalysis
+
+                  Rewrite (Call_Node, OK_Convert_To (Typ, Call_Node));
+                  Set_Analyzed (Expression (Call_Node));
+
+                  --  Analyze the conversion
+
+                  Analyze_And_Resolve (Call_Node, Typ, Suppress => All_Checks);
+                  pragma Assert (Nkind (Call_Node) = N_Type_Conversion);
+
+                  Call_Node := Expression (Call_Node);
+               end;
+            end if;
          end if;
 
          Orig_Subp := Subp;
@@ -7680,9 +7715,10 @@ package body Exp_Ch6 is
          --  Also do this in the case of explicit dereferences, which can occur
          --  due to rewritings of function calls with controlled results.
 
-         if Nkind (N) = N_Function_Call
+         if Nkind (N) in N_Explicit_Dereference
+                       | N_Function_Call
+                       | N_Type_Conversion
            or else Nkind (Original_Node (N)) = N_Function_Call
-           or else Nkind (N) = N_Explicit_Dereference
          then
             pragma Assert (Ada_Version >= Ada_2012);
             --  Functions with '[in] out' parameters are only allowed in Ada
