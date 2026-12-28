@@ -133,6 +133,10 @@ package body Adabkend is
                   Optimize_Size := 1;
                   Optimization_Level := 2;  -- Consistent with gcc setting
 
+               elsif Switch_Chars (Last) = 'z' then
+                  Optimize_Size := 2;
+                  Optimization_Level := 2;  -- Consistent with gcc setting
+
                elsif Switch_Chars (Last) in '0' .. '3' then
                   Optimization_Level :=
                     Character'Pos (Switch_Chars (Last)) - Character'Pos ('0');

@@ -1420,8 +1420,8 @@ package Opt is
    Optimize_Size : Int;
    pragma Import (C, Optimize_Size, "optimize_size");
    --  GNAT
-   --  Constant reflecting setting of -Os (optimize for size). Set to nonzero
-   --  in -Os mode and set to zero otherwise.
+   --  Constant reflecting setting of -Os and -Oz (optimize for size).
+   --  Set to 1 in -Os mode, 2 in -Oz mode, and zero otherwise.
 
    Output_File_Name_Present : Boolean := False;
    --  GNATBIND, GNAT, GNATMAKE
